@@ -1,0 +1,18 @@
+# Réglages propres au Raspberry Pi (s'ajoutent à docker-compose.yml).
+# Imprimante USB : le dossier /dev/usb est partagé plutôt que le seul fichier lp0, pour que FAMIVERSE
+# démarre même imprimante débranchée et la retrouve quand on la rebranche.
+services:
+  famiverse:
+    environment:
+      # Accès à distance : « tailscale serve » tourne sur le Pi et transmet l'adresse réelle des appareils.
+      - TRUSTED_PROXY=gateway
+    volumes:
+      - /dev/usb:/dev/usb
+      # Copie des sauvegardes sur le disque USB du Pi (décision du 4 déc. 2026). Le dossier doit exister
+      # et appartenir à l'utilisateur 1000 ; s'il est absent ou en lecture seule, la copie est signalée
+      # « inaccessible » dans Sauvegardes, sans bloquer la sauvegarde elle-même.
+      - /media/usb/famiverse-backups:/backup-external
+    device_cgroup_rules:
+      - "c 180:* rmw"   # imprimantes USB (/dev/usb/lp*)
+    group_add:
+      - "7"             # groupe « lp » du Raspberry Pi, propriétaire de /dev/usb/lp0

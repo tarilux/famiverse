@@ -1,0 +1,2 @@
+/* Tablette : « la connexion se termine bientôt » (ne bloque pas la page). */
+.tablet-closing { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 90; max-width: 90vw; background: #2a1e5c; color: #fff; border: 2px solid #ffd166; border-radius: 999px; padding: 10px 22px; font-weight: 700; text-align: center; pointer-events: none; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }

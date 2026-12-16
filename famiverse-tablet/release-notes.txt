@@ -1,0 +1,1 @@
+Première version : tableau du jour, photos, veille, détection d'approche et connexion avec déconnexion automatique.

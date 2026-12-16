@@ -1,0 +1,13 @@
+# Atelier de construction de l'APK FAMIVERSE TV (rien à installer sur le PC à part Docker).
+FROM eclipse-temurin:17-jdk-jammy
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip wget >/dev/null && rm -rf /var/lib/apt/lists/*
+ENV ANDROID_HOME=/opt/android-sdk GRADLE_HOME=/opt/gradle
+RUN mkdir -p $ANDROID_HOME/cmdline-tools && cd /tmp \
+ && wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O tools.zip \
+ && unzip -q tools.zip -d $ANDROID_HOME/cmdline-tools && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest && rm tools.zip \
+ && yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null \
+ && $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" >/dev/null \
+ && wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip -O gradle.zip \
+ && unzip -q gradle.zip -d /opt && mv /opt/gradle-8.7 $GRADLE_HOME && rm gradle.zip
+ENV PATH=$PATH:/opt/gradle/bin:$ANDROID_HOME/build-tools/34.0.0
+WORKDIR /src

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#1a1240" />
+<title>FAMIVERSE</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 30% 0%, #2a1b6e, #120c33 60%); color: #f4f1ff; font-family: system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  .card { max-width: 420px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; padding: 28px; }
+  h1 { font-size: 1.3rem; margin: 16px 0 8px; } p { color: #c3bbe6; line-height: 1.5; margin: 6px 0; }
+  button { margin-top: 16px; background: #f6c453; color: #1a1240; border: 0; border-radius: 999px; padding: 12px 24px; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  [dir=rtl] { margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="/logo.svg" width="72" height="72" alt="" />
+  <h1>FAMIVERSE n'est pas joignable</h1>
+  <p>Vérifiez que cet appareil est connecté au Wi-Fi de la maison, puis réessayez.</p>
+  <div dir="rtl" lang="ar"><h1>لا يمكن الوصول إلى FAMIVERSE</h1><p>تحقق من أن هذا الجهاز متصل بشبكة Wi-Fi المنزل، ثم أعد المحاولة.</p></div>
+  <button onclick="location.reload()">Réessayer · أعد المحاولة</button>
+</div>
+</body>
+</html>

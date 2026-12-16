@@ -1,0 +1,32 @@
+# FAMIVERSE — lancement avec Docker Compose.
+# Les données (base, photos, sauvegardes) sont dans le volume Docker « famiverse-data », ou dans le dossier indiqué par FAMIVERSE_DATA.
+services:
+  famiverse:
+    build: .
+    image: famiverse:local
+    container_name: ${FAMIVERSE_CONTAINER:-famiverse}
+    restart: unless-stopped
+    ports:
+      - "${FAMIVERSE_PORT:-8090}:8090"
+      # HTTPS avec le certificat de la maison (à installer une fois sur chaque appareil).
+      - "${FAMIVERSE_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - "${FAMIVERSE_DATA:-famiverse-data}:/data"
+    environment:
+      - TZ=Africa/Casablanca
+      - LOG_LEVEL=info
+      # Imprimante : /dev/usb/lp0 sur le Raspberry Pi ; « file:/data/printer-sim » pour essayer sans imprimante.
+      - PRINTER_DEVICE=${FAMIVERSE_PRINTER:-file:/data/printer-sim}
+      # Copie des sauvegardes vers un dossier externe monté dans le conteneur (disque USB, NAS) — vide = pas de copie.
+      - BACKUP_EXTERNAL_DIR=${FAMIVERSE_BACKUP_EXTERNAL:-}
+      # Adresses du serveur écrites dans le certificat HTTPS (adresse IP du Pi, nom du Pi…), séparées par des virgules.
+      - TLS_HOSTS=${FAMIVERSE_TLS_HOSTS:-localhost,127.0.0.1}
+    mem_limit: 384m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  famiverse-data:

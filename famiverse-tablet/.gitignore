@@ -1,0 +1,7 @@
+.gradle/
+build/
+app/build/
+dist/
+local.properties
+# La clé de signature ne doit jamais être publiée (mais doit être sauvegardée !)
+signing/

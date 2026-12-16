@@ -1,0 +1,30 @@
+{
+  "source": "Liste fournie par Papa le 5 déc. 2026",
+  "periods": [
+    { "kind": "public_holiday", "label": "Aïd Al Wahda", "start": "2026-10-31", "end": "2026-10-31" },
+    { "kind": "public_holiday", "label": "Anniversaire de la Marche verte", "start": "2026-11-06", "end": "2026-11-06" },
+    { "kind": "public_holiday", "label": "Fête de l'Indépendance", "start": "2026-11-18", "end": "2026-11-18" },
+    { "kind": "public_holiday", "label": "Nouvel An", "start": "2027-01-01", "end": "2027-01-01" },
+    { "kind": "public_holiday", "label": "Manifeste de l'Indépendance", "start": "2027-01-11", "end": "2027-01-11" },
+    { "kind": "public_holiday", "label": "Nouvel An amazigh", "start": "2027-01-14", "end": "2027-01-14" },
+    { "kind": "public_holiday", "label": "Aïd al-Fitr", "start": "2027-03-10", "end": "2027-03-10" },
+    { "kind": "public_holiday", "label": "Aïd al-Fitr (2e jour)", "start": "2027-03-11", "end": "2027-03-11" },
+    { "kind": "public_holiday", "label": "Fête du Travail", "start": "2027-05-01", "end": "2027-05-01" },
+    { "kind": "public_holiday", "label": "Aïd al-Adha", "start": "2027-05-17", "end": "2027-05-17" },
+    { "kind": "public_holiday", "label": "Aïd al-Adha (2e jour)", "start": "2027-05-18", "end": "2027-05-18" },
+    { "kind": "public_holiday", "label": "1er Moharram", "start": "2027-06-06", "end": "2027-06-06" },
+    { "kind": "public_holiday", "label": "Fête du Trône", "start": "2027-07-30", "end": "2027-07-30" },
+    { "kind": "public_holiday", "label": "Anniversaire de la récupération d'Oued Eddahab", "start": "2027-08-14", "end": "2027-08-14" },
+    { "kind": "public_holiday", "label": "Aïd al-Mawlid", "start": "2027-08-15", "end": "2027-08-15" },
+    { "kind": "public_holiday", "label": "Révolution du Roi et du Peuple", "start": "2027-08-20", "end": "2027-08-20" },
+    { "kind": "public_holiday", "label": "Fête de la Jeunesse", "start": "2027-08-21", "end": "2027-08-21" },
+    { "kind": "public_holiday", "label": "Aïd Al Wahda", "start": "2027-10-31", "end": "2027-10-31" },
+    { "kind": "public_holiday", "label": "Anniversaire de la Marche verte", "start": "2027-11-06", "end": "2027-11-06" },
+    { "kind": "public_holiday", "label": "Fête de l'Indépendance", "start": "2027-11-18", "end": "2027-11-18" },
+    { "kind": "school_holiday", "label": "Premières vacances mi-trimestrielles", "start": "2026-10-18", "end": "2026-10-25" },
+    { "kind": "school_holiday", "label": "Deuxièmes vacances mi-trimestrielles", "start": "2026-12-06", "end": "2026-12-13" },
+    { "kind": "school_holiday", "label": "Vacances semestrielles", "start": "2027-01-24", "end": "2027-01-31" },
+    { "kind": "school_holiday", "label": "Troisièmes vacances mi-trimestrielles", "start": "2027-03-21", "end": "2027-03-28" },
+    { "kind": "school_holiday", "label": "Quatrièmes vacances mi-trimestrielles", "start": "2027-05-09", "end": "2027-05-16" }
+  ]
+}

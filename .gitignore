@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+*.tsbuildinfo
+.env
+# Données de la famille : jamais dans le dépôt
+data/
+data-*/
+*.db
+*.db-wal
+*.db-shm
+*.tar.gz
+# Clés de signature des applis Android
+signing/
+*.jks
+*.keystore
+keystore.properties
+local.properties
+*.key
+*.pem

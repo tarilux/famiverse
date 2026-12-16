@@ -1,0 +1,56 @@
+/* Tablette (Redmi Pad SE 8.7, couchée) : tableau du jour. Tailles en vh/vw, comme la télé. */
+.tb, .tb-sleep, .tb-photos { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tb { transition: none; }
+.tb-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2vh; padding: 2.5vh 2vw 1.5vh; box-sizing: border-box; font-size: 2.9vh; }
+.tb-board h2 { font-size: 3.3vh; margin: 0; font-weight: 800; }
+.tb-board p { margin: 0; line-height: 1.35; }
+.tb-board h2 { line-height: 1.3; }
+.tb-dim { opacity: 0.78; }
+.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 2vw; }
+.tb-time { font-size: 10vh; font-weight: 800; line-height: 1; direction: ltr; }
+.tb-date { font-size: 3.3vh; }
+.tb-date::first-letter { text-transform: uppercase; }
+.tb-center { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 1vh; }
+.tb-message { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 700; }
+.tb-hbd { font-size: 4vh; font-weight: 800; }
+.tb-weather { display: flex; align-items: center; gap: 1vw; }
+.tb-weather b { font-size: 5.5vh; line-height: 1; }
+.tb-wicon { font-size: 8vh; line-height: 1; }
+.tb-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 1.4vw; }
+.tb-children { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.2vw; min-height: 0; }
+.tb-side { display: flex; flex-direction: column; gap: 1.5vh; min-height: 0; }
+/* Pas de flou (backdrop-filter) ici : trop lourd pour une petite tablette allumée en permanence. */
+.tb-card { background: rgba(20, 12, 60, 0.42); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 2.5vh; padding: 1.8vh 1vw; display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; }
+.tb-side { font-size: 2.6vh; }
+.tb-side h2 { font-size: 2.9vh; }
+.tb-side .tb-card { flex: 0 1 auto; overflow: hidden; gap: 0.7vh; padding-top: 1.4vh; padding-bottom: 1.4vh; }
+.tb-side .tb-grow { flex: 1 0 19vh; overflow-y: auto; }
+.tb-child header { display: flex; align-items: center; gap: 0.8vw; }
+.tb-child h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
+.tb-child.tb-long h2 { font-size: 2.35vh; }
+.tb-count { font-weight: 800; white-space: nowrap; }
+.tv-face.tb-face { width: 7vh; height: 7vh; font-size: 4vh; border-width: 0.4vh; box-shadow: none; }
+.tb-child ul { list-style: none; margin: 0; padding: 0.6vh 0; display: flex; flex-direction: column; gap: 1.1vh; overflow-y: auto; min-height: 0; }
+.tb-child ul, .tb-grow { scrollbar-width: none; }
+.tb-child li { display: flex; gap: 0.6vw; align-items: flex-start; line-height: 1.25; }
+.tb-child.tb-many ul { font-size: 2.35vh; gap: 0.7vh; }
+.tb-child.tb-many li { line-height: 1.2; }
+.tb-title { min-width: 0; overflow-wrap: anywhere; }
+.tb-done .tb-title { opacity: 0.7; }
+.tb-bravo { font-weight: 800; text-align: center; }
+.tb-line { display: flex; gap: 0.8vw; align-items: baseline; }
+.tb-when { flex: none; min-width: 4.6vw; opacity: 0.78; }
+.tb-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tb-days { white-space: nowrap; }
+.tb-foot { display: flex; justify-content: space-between; align-items: center; font-size: 2.6vh; }
+.tb-foot-btns { display: flex; align-items: center; gap: 1vw; }
+.tb-foot button { min-height: 44px; min-width: 44px; padding: 0 1.2vw; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.tb-foot button.tb-update { background: #ffd166; color: #2a1e5c; border-color: transparent; }
+.tb-cam { font-size: 2.6vh; opacity: 0.85; }
+.tb-cam-corner { position: absolute; bottom: 2vh; inset-inline-end: 2vw; z-index: 5; }
+.tb-toast { position: absolute; bottom: 10vh; left: 50%; transform: translateX(-50%); background: #a3193d; color: #fff; padding: 2vh 2vw; border-radius: 2vh; font-size: 3.2vh; font-weight: 700; max-width: 80vw; }
+/* Veille : gris très foncé sur noir. */
+.tb-sleep { background: #000; color: #2c2c30; transition: none; }
+.tb-sleep > div { position: absolute; direction: ltr; }
+.tb-sleep-time { font-size: 18vh; font-weight: 700; line-height: 1; }
+.tb-sleep .tb-cam { font-size: 2vh; opacity: 0.25; filter: grayscale(1); }
