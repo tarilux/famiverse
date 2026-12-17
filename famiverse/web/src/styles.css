@@ -544,3 +544,138 @@ html[data-theme='light'] .month-day .dots i.mk-bday { box-shadow: none; }
 .bilan-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .bilan-stats > div { display: flex; flex-direction: column; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--glass); }
 .bilan-stats span { font-size: 0.8rem; color: var(--text-dim); }
+
+/* =====================================================================
+   Peaufiner (décisions de Papa, 17 déc. 2026) : nouveau style des pages enfants,
+   inspiré de inspiration-design/ (fond crème, cartes blanches à bord coloré, gros boutons,
+   barre du bas flottante bordée d'or, médaillons de badges, écran « Bravo ! »).
+   Le mode sombre reste disponible avec les mêmes formes.
+   ===================================================================== */
+html[data-role='child'] { --kid-card: rgba(255, 255, 255, 0.08); --kid-ink-on-green: #1f4d05; --kid-orange: #ff9a52;
+  --kc-violet: #a98bff; --kc-rose: #ff8fa8; --kc-turq: #3fd6c6; --kc-gold: #f6c453;
+  --kp-violet: rgba(169, 139, 255, 0.18); --kp-rose: rgba(255, 143, 168, 0.18); --kp-turq: rgba(63, 214, 198, 0.18); --kp-gold: rgba(246, 196, 83, 0.2); }
+html[data-role='child'][data-theme='light'] {
+  --night: #fffaf3; --night-2: #fff4e6; --text: #2a1e5c; --text-dim: #6e6690; --kid-card: #ffffff; --kid-orange: #f07a2a;
+  --glass: #ffffff; --glass-strong: #ffffff; --glass-border: rgba(80, 50, 160, 0.12); --shadow: 0 6px 18px rgba(120, 90, 40, 0.08);
+  --kc-violet: #b7a6ff; --kc-rose: #ffb3c2; --kc-turq: #7fdcd2; --kc-gold: #f3cf7a;
+  --kp-violet: #ece6ff; --kp-rose: #ffe6ec; --kp-turq: #e2f6f3; --kp-gold: #fff1cf;
+}
+html[data-role='child'][data-theme='light'] body {
+  background: radial-gradient(900px 500px at 100% -10%, rgba(255, 214, 150, 0.35), transparent 60%), linear-gradient(180deg, #fffaf3, #fff4e6);
+  background-attachment: fixed;
+}
+html[data-role='child'][data-theme='light'] .topbar { background: rgba(255, 250, 243, 0.92); }
+.kid-ui .card { backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 22px; }
+.kid-ui h1, .kid-ui h2 { font-weight: 900; }
+.kid-sec { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 1.25rem; }
+.kid-sec > span:first-child { font-size: 1.6rem; }
+
+/* En-tête « Bonjour Lina ! » */
+.kid-hello { display: flex; align-items: center; gap: 14px; }
+.kid-hello .avatar { box-shadow: 0 6px 16px rgba(124, 77, 255, 0.3); flex: none; }
+.kid-hello .hello-title { font-size: 1.75rem; line-height: 1.1; }
+.kid-level { color: var(--text-dim); font-weight: 700; }
+.kid-ui .hello-chip { background: var(--kid-card); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); }
+
+/* « Mon objectif » */
+.kid-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; text-decoration: none; color: inherit;
+  background: var(--kid-card); border: 2.5px solid var(--kc-gold); box-shadow: 0 5px 0 var(--kc-gold); }
+.kid-goal b { font-size: 1.1rem; }
+.kid-goal-pic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2.1rem; background: #2a1e5c; flex: none; }
+.kid-goal-left { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: 0.95rem; }
+.kid-goal-left big { color: var(--kid-orange); font-size: 1.8rem; font-weight: 900; line-height: 1; }
+.kid-goal-left > span:last-child { margin-inline-start: auto; font-size: 1.5rem; }
+.progress.kid-bar { display: block; height: 12px; }
+.progress.kid-bar > span { display: block; height: 100%; border-radius: 999px; background: #8fd94a; transition: width 0.6s ease; }
+
+/* Cartes de mission : pastille ronde, bord coloré, bouton sur la même ligne */
+.kid-ui .mission-card { flex-wrap: nowrap; padding: 12px 14px; border-width: 2px; border-style: solid; background: var(--kid-card); }
+.kid-ui .mission-card .mission-picto { width: 52px; height: 52px; min-width: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 1.7rem; }
+.kid-ui .mission-card .mission-picto.big { width: 72px; height: 72px; min-width: 72px; font-size: 2.6rem; }
+.kid-ui .mission-card .mission-picto.big img { width: 72px; height: 72px; border-radius: 50%; }
+.kid-ui .mission-card .mission-title { font-size: 1.05rem; }
+.kid-ui .mission-card .small .coin, .kid-ui .mission-card .small .xp { color: var(--kid-orange); }
+.kid-ui .mission-action { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.kc-violet { border-color: var(--kc-violet) !important; } .kc-violet .mission-picto { background: var(--kp-violet); }
+.kc-rose { border-color: var(--kc-rose) !important; } .kc-rose .mission-picto { background: var(--kp-rose); }
+.kc-turq { border-color: var(--kc-turq) !important; } .kc-turq .mission-picto { background: var(--kp-turq); }
+.kc-gold { border-color: var(--kc-gold) !important; } .kc-gold .mission-picto { background: var(--kp-gold); }
+.kid-ui .mission-card .btn.gold { background: #8fd94a; color: var(--kid-ink-on-green); box-shadow: 0 4px 0 #4e9a1b; border-radius: 16px; }
+.kid-ui .mission-card .btn.gold:active { transform: translateY(3px); box-shadow: 0 1px 0 #4e9a1b; }
+.kid-ui .mission-card.st-validated { border-style: dashed; opacity: 0.8; }
+.kid-ui .mission-card.st-validated .mission-title { text-decoration: none; }
+.chip.kid-wait { background: rgba(255, 154, 82, 0.18); color: var(--kid-orange); font-size: 0.95rem; padding: 8px 12px; }
+.chip.kid-done { background: rgba(143, 217, 74, 0.22); color: #4e9a1b; font-size: 0.95rem; padding: 8px 12px; }
+html[data-theme='dark'] .chip.kid-done { color: #a6e86a; }
+.kid-ui .moment-head { background: transparent; border-color: transparent; }
+.kid-ui .moment.now > .moment-head { background: var(--kid-card); border-color: var(--kc-turq); }
+
+/* Barre du bas flottante, bordée d'or */
+@media (max-width: 960px) {
+  html[data-role='child'] .kid-ui .bottom-nav { inset-inline: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px 4px; border-radius: 30px;
+    border: 2.5px solid var(--kc-gold); background: var(--kid-card); box-shadow: 0 8px 22px rgba(246, 185, 59, 0.25); }
+  html[data-role='child'][data-theme='dark'] .kid-ui .bottom-nav { background: rgba(29, 20, 82, 0.95); }
+  html[data-role='child'] .kid-ui .bottom-nav a.active { background: transparent; color: var(--kid-orange); font-weight: 900; }
+  .kid-ui .bottom-nav a:not(.active) .nav-ico { filter: grayscale(0.9); opacity: 0.7; }
+  .kid-ui .shell { padding-bottom: 120px; }
+}
+
+/* Boutique */
+.kid-ui .kid-wallet { gap: 14px; justify-content: flex-start !important; }
+.kid-cup { font-size: 3.2rem; line-height: 1; }
+.kid-coins { font-size: 1.4rem; }
+.kid-xpbar > div { background: linear-gradient(90deg, #7c4dff, #4a7dff) !important; }
+.kid-ui .can-buy { border-width: 2px; }
+.kid-ui .can-buy-item { flex-basis: 156px; align-items: center; text-align: center; border-width: 2px; border-style: solid; background: var(--kid-card); border-radius: 20px; }
+.can-buy-pic { width: 100%; height: 84px; border-radius: 14px; display: grid; place-items: center; font-size: 3rem; }
+.can-buy-item.kc-violet .can-buy-pic { background: var(--kp-violet); } .can-buy-item.kc-rose .can-buy-pic { background: var(--kp-rose); }
+.can-buy-item.kc-turq .can-buy-pic { background: var(--kp-turq); } .can-buy-item.kc-gold .can-buy-pic { background: var(--kp-gold); }
+.kid-ui .can-buy-item .btn.gold, .kid-ui .reward-card .btn.gold { border-radius: 14px; box-shadow: 0 4px 0 #d59a1c; }
+.arch-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.arch { flex: 1 0 104px; max-width: 160px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 6px 12px; text-align: center;
+  border: 2px solid; border-radius: 60px 60px 18px 18px; background: var(--kid-card); color: inherit; text-decoration: none; font-size: 0.9rem; }
+.arch-pic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; }
+.arch.kc-violet .arch-pic { background: var(--kp-violet); } .arch.kc-rose .arch-pic { background: var(--kp-rose); }
+.arch.kc-turq .arch-pic { background: var(--kp-turq); } .arch.kc-gold .arch-pic { background: var(--kp-gold); }
+
+/* Badges : bandeau violet, vague, médaillons */
+.badge-hero { margin: -16px -16px 0; padding: 18px 16px 54px; color: #fff; text-align: center; position: relative;
+  background: linear-gradient(135deg, #7c4dff, #4a7dff); border-radius: 0 0 50% 50% / 0 0 34px 34px; }
+.badge-hero h1 { margin: 0 0 6px; font-size: 1.35rem; color: #fff; }
+.badge-hero-sub { opacity: 0.9; font-size: 0.9rem; }
+.medal-row { display: flex; justify-content: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+.medal-row .medal-tile { color: #fff; }
+.medal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 8px; }
+.medal-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-align: center; padding: 4px; }
+.medal-tile b { font-size: 0.85rem; line-height: 1.2; }
+.medal { position: relative; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 2.2rem; flex: none; }
+.medal.big { width: 110px; height: 110px; font-size: 3.2rem; }
+.medal.got { box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.35), 0 5px 12px rgba(0, 0, 0, 0.15); }
+.medal.off { border: 3px dashed rgba(120, 110, 160, 0.4); background: var(--kid-card); }
+.medal.off > span { filter: grayscale(1); opacity: 0.45; }
+.hero-medal.off { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.12); }
+.hero-medal.off > span { opacity: 0.75; }
+.medal-tick, .medal-count { position: absolute; inset-inline-end: -4px; bottom: -2px; min-width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center;
+  font-style: normal; font-weight: 900; font-size: 0.85rem; border: 3px solid var(--kid-card, #fff); }
+.medal-tick { background: #22b14c; color: #fff; }
+.medal-count { background: #fff; color: #ff4f78; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+.medal-ring { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); transform: rotate(-90deg); }
+.medal-ring circle { fill: none; stroke: #f6c453; stroke-width: 2.6; stroke-linecap: round; }
+
+/* Écran « Bravo ! » */
+.bravo-backdrop { z-index: 60; display: grid; place-items: center; }
+.bravo { position: relative; width: min(320px, 92vw); margin-top: 70px; padding-top: 82px; text-align: center; background: var(--kid-card, #fff);
+  border-radius: 28px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); animation: bravo-pop 0.45s cubic-bezier(.2, 1.4, .4, 1); }
+html[data-theme='dark'] .bravo { background: #241a5e; }
+.bravo-medal { position: absolute; top: -70px; left: 50%; transform: translateX(-50%); width: 148px; height: 148px; border-radius: 50%; border: 8px solid var(--kid-card, #fff);
+  background: radial-gradient(circle, #ffd86b 0 36%, #7c4dff 37% 70%, #5a2fd6 71%); display: grid; place-items: center; font-size: 3rem; }
+html[data-theme='dark'] .bravo-medal { border-color: #241a5e; }
+.bravo-kicker { font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; font-weight: 900; color: var(--text-dim); }
+.bravo h2 { margin: 4px 12px; font-size: 1.6rem; }
+.bravo p { margin: 0 16px; }
+.bravo-low { margin-top: 16px; padding: 30px 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff;
+  background: linear-gradient(135deg, #7c4dff, #4a7dff); border-radius: 50% 50% 28px 28px / 28px 28px 28px 28px; }
+.bravo-low b { font-size: 1.4rem; }
+.btn.bravo-btn { margin-top: 10px; background: #fff; color: #2a1e5c; border-radius: 16px; padding: 12px 30px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2); }
+@keyframes bravo-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bravo { animation: none; } }

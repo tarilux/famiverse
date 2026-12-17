@@ -3,7 +3,7 @@ import { BirthdayStrip } from './Birthdays';
 import { AgendaStrip } from './Agenda';
 import { MenuStrip } from './Meals';
 import { Link, useNavigate } from 'react-router';
-import { api, type DayMoment, type Delegation, type Occurrence, type Profile, type Sibling } from '../api';
+import { api, type DayMoment, type Delegation, type Goal, type Occurrence, type Profile, type Reward, type Sibling } from '../api';
 import { Alert, Avatar, useErrorText } from '../components/ui';
 import { usePauses } from '../components/Pauses';
 import { useI18n } from '../i18n';
@@ -137,6 +137,49 @@ export function currentMoment(timeZone?: string, now = new Date()): DayMoment {
   return h < 12 ? 'morning' : h < 18 ? 'after_school' : h < 21 ? 'evening' : 'bedtime';
 }
 
+/** Couleurs des cartes de mission (Peaufiner, 17 déc. 2026) : bordure et pastille, en alternance. */
+const KID_COLORS = ['violet', 'rose', 'turq', 'gold'] as const;
+
+/**
+ * « Mon objectif » (décision de Papa, 17 déc. 2026) : l'objectif commun s'il y en a un,
+ * sinon la récompense la plus proche que l'enfant ne peut pas encore payer.
+ */
+function KidGoalCard() {
+  const { t, tr } = useI18n();
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [next, setNext] = useState<{ r: Reward; have: number; price: number } | null>(null);
+  useEffect(() => {
+    Promise.all([api.goals(), api.rewards()]).then(([g, r]) => {
+      const open = g.goals.find((x) => x.status === 'open') ?? g.goals[0] ?? null;
+      setGoal(open);
+      const have = r.wallet?.available ?? 0;
+      const priced = r.rewards.filter((x) => x.offer?.remaining !== 0).map((x) => ({ r: x, price: x.offer?.price ?? x.costCoins }));
+      const n = priced.filter((x) => x.price > have).sort((a, b) => a.price - b.price)[0];
+      setNext(n ? { r: n.r, have, price: n.price } : null);
+    }).catch(() => undefined);
+  }, []);
+  const item = goal
+    ? { title: tr(goal.title), have: goal.collected, price: goal.targetCoins, ico: '🤝', common: true }
+    : next ? { title: tr(next.r.title), have: next.have, price: next.price, ico: '🎁', common: false } : null;
+  if (!item) return null;
+  const pct = Math.min(100, Math.round((Math.max(0, item.have) / item.price) * 100));
+  const left = Math.max(0, item.price - item.have);
+  return (
+    <section className="stack" style={{ gap: 10 }}>
+      <h2 className="kid-sec"><span aria-hidden="true">🎯</span>{t(item.common ? 'kid.commonGoal' : 'kid.myGoal')}</h2>
+      <Link to="/boutique" className="kid-goal">
+        <span className="kid-goal-pic" aria-hidden="true">{item.ico}</span>
+        <span className="stack" style={{ gap: 4, flex: 1 }}>
+          <b>{item.title}</b>
+          <span className="progress kid-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${pct}%` }} /></span>
+          <span className="small dim">🪙 {t('kid.goalOf', { a: Math.max(0, item.have), b: item.price })}</span>
+        </span>
+        <span className="kid-goal-left">{left > 0 ? <><big>{left}</big> {t(item.common ? 'kid.goalLeftCommon' : 'kid.goalLeft')}</> : t('kid.goalReady')}<span aria-hidden="true"> 🚀</span></span>
+      </Link>
+    </section>
+  );
+}
+
 function ChildHome() {
   const { t, tr, formatDate } = useI18n();
   const { currentFor } = usePauses();
@@ -191,8 +234,8 @@ function ChildHome() {
   const habits = list?.filter((o) => o.kind === 'habit' && !o.optional) ?? [];
   const bonus = list?.filter((o) => o.optional) ?? [];
   const weekDone = (taskId: number) => week.filter((o) => o.taskId === taskId && o.status === 'validated').length;
-  const card = (o: Occurrence) => (
-    <div key={o.id} className={`card mission-card st-${o.status} ${young ? 'young' : ''}`}>
+  const card = (o: Occurrence, i = 0) => (
+    <div key={o.id} className={`card mission-card st-${o.status} ${young ? 'young' : ''} kc-${KID_COLORS[i % KID_COLORS.length]}`}>
       <div className={`mission-picto ${young ? 'big' : ''}`} aria-hidden="true">
         {young && o.photoUrl ? <img src={o.photoUrl} alt="" /> : o.picto}
       </div>
@@ -225,8 +268,9 @@ function ChildHome() {
             {o.status === 'rejected' && <button className="btn" onClick={() => void done(o)}>{t('child.retry')}</button>}
           </>
         )}
-        {o.status === 'submitted' && <span className="chip">{t('child.waiting')}</span>}
-        {o.status === 'validated' && <span className="chip ok">✓ {t('child.earned', { coins: o.coinsAwarded ?? 0, xp: o.xpAwarded ?? 0 })}</span>}
+        {/* Peaufiner (décision de Papa, 17 déc. 2026) : « ⏳ En attente » jusqu'à la validation, puis « ✓ Fait ». */}
+        {o.status === 'submitted' && <span className="chip kid-wait" title={t('child.waiting')}>{t('kid.waiting')}</span>}
+        {o.status === 'validated' && <span className="chip ok kid-done" title={t('child.earned', { coins: o.coinsAwarded ?? 0, xp: o.xpAwarded ?? 0 })}>{t('kid.done')}</span>}
         {o.status === 'excused' && <span className="chip">{t('occ.status.excused')}</span>}
       </div>
     </div>
@@ -246,12 +290,16 @@ function ChildHome() {
   };
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="hello row">
-        <h1 className="hello-title">{small ? t('child.welcomeSmall', { name: me.firstName }) : t('child.welcome', { name: me.firstName })}</h1>
-        <span className="row" style={{ gap: 8 }}>
-          <span className="chip hello-chip coin" title={t('child.coins')}>🪙 {me.balance!.coins}</span>
-          <span className="chip hello-chip xp" title={t('child.xp')}>⚡ {me.balance!.xp}</span>
-        </span>
+      <div className="hello kid-hello">
+        <Avatar profile={me} size={76} />
+        <div className="stack" style={{ gap: 4, flex: 1, minWidth: 0 }}>
+          <h1 className="hello-title">{small ? t('child.welcomeSmall', { name: me.firstName }) : t('child.welcome', { name: me.firstName })}</h1>
+          {me.level && <span className="kid-level">🏅 {t('kid.levelLine', { n: me.level.number, name: tr(me.level.name) })}</span>}
+          <span className="row" style={{ gap: 8 }}>
+            <span className="chip hello-chip coin" title={t('child.coins')}>🪙 {me.balance!.coins}</span>
+            <span className="chip hello-chip xp" title={t('child.xp')}>⚡ {me.balance!.xp}</span>
+          </span>
+        </div>
       </div>
       <Alert kind="error">{error}</Alert>
       {incoming.length > 0 && (
@@ -271,7 +319,9 @@ function ChildHome() {
           ))}
         </section>
       )}
+      <KidGoalCard />
       <section className="stack" aria-label={t('child.todayMissions')}>
+        {daily.length > 0 && <h2 className="kid-sec"><span aria-hidden="true">🧩</span>{t('kid.missions')} <span className="dim">({daily.filter(todo).length})</span></h2>}
         {pause && <div className="card"><b>⏸️ {t('pause.childUntil', { date: formatDate(pause.to) })}</b>{pause.reason ? <p className="dim small">{pause.reason}</p> : null}</div>}
         {list && daily.length === 0 && !pause && !bonus.length && <div className="card"><p>{t('child.noMissions')}</p></div>}
         {groups.map(({ m, items }) => {
@@ -287,7 +337,7 @@ function ChildHome() {
                 <span className={`moment-count ${done === items.length ? 'all' : ''}`}>{done === items.length ? '✓ ' : ''}{done} / {items.length}</span>
                 <span className="chev" aria-hidden="true">▾</span>
               </button>
-              {open && <div className="stack moment-items">{items.map(card)}</div>}
+              {open && <div className="stack moment-items">{items.map((o, i) => card(o, i))}</div>}
             </div>
           );
         })}
@@ -297,7 +347,7 @@ function ChildHome() {
         <section className="stack">
           <h2>⭐ {t('opt.title')}</h2>
           <span className="dim small">{t('opt.childHelp')}</span>
-          {bonus.map(card)}
+          {bonus.map((o, i) => card(o, i + 1))}
         </section>
       )}
       <ChildMessagesCard />
@@ -306,7 +356,6 @@ function ChildHome() {
       <BirthdayStrip />
       <div className="card"><LevelCard child={me} /></div>
       <OfferStrip />
-      <GoalStrip />
       <BadgeStrip />
       <ChildPrintButtons />
       {giving && (

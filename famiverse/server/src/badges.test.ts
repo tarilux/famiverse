@@ -127,6 +127,24 @@ describe('Badges automatiques', () => {
   });
 });
 
+describe('Progression vers les badges (Peaufiner, 17 déc. 2026)', () => {
+  it('donne « où en est l’enfant » pour les badges chiffrés, plafonné à l’objectif', async () => {
+    type B = { code: string; progress: { current: number; target: number } | null };
+    const get = async (cookie: string) => (await kit.call('GET', '/api/badges', { cookie })).json.badges as B[];
+    const r = await get(f.lina);
+    // Lina a déjà au moins 10 missions validées : plafonné à 10.
+    expect(r.find((b) => b.code === 'missions_10')!.progress).toEqual({ current: 10, target: 10 });
+    const s = await kit.call('POST', '/api/children', { cookie: f.papa, body: { firstName: 'Rayan', birthDate: '2016-01-01', pin: '6666' } });
+    const id = s.json.child?.id ?? s.json.user?.id ?? s.json.id;
+    const before = (await badges(f.papa, id) as unknown as B[]).find((b) => b.code === 'missions_10')!.progress;
+    expect(before).toEqual({ current: 0, target: 10 });
+    await validate([await mission(id, today), await mission(id, today)]);
+    const after = await badges(f.papa, id) as unknown as B[];
+    expect(after.find((b) => b.code === 'missions_10')!.progress).toEqual({ current: 2, target: 10 });
+    expect(after.find((b) => b.code === 'birthday')?.progress ?? null).toBeNull();
+  });
+});
+
 describe('Badges attribués par un parent', () => {
   it('badge royal avec un motif', async () => {
     const royal = (await badges(f.papa, f.linaId)).find((b) => b.code === 'royal')!;

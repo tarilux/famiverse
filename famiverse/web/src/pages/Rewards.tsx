@@ -28,7 +28,7 @@ function RequestStatus({ r }: { r: RewardRequest }) {
 // ===================================================================== Enfant : la boutique
 export function Shop() {
   const { t, tr, formatDate } = useI18n();
-  const { refresh } = useSession();
+  const { refresh, user } = useSession();
   const errText = useErrorText();
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
@@ -65,8 +65,20 @@ export function Shop() {
   return (
     <div className="stack" style={{ gap: 20 }}>
       <h1>🛍️ {t('shop.title')}</h1>
-      <div className="card row" style={{ justifyContent: 'space-between' }}>
-        <div className="stat"><b className="coin">🪙 {wallet.balance}</b><span>{t('shop.wallet')}</span></div>
+      <div className="card row kid-wallet" style={{ justifyContent: 'space-between' }}>
+        <span className="kid-cup" aria-hidden="true">🏆</span>
+        <div className="stack" style={{ gap: 4, flex: 1, minWidth: 0 }}>
+          {user?.level && <span className="kid-level">{t('kid.levelLine', { n: user.level.number, name: tr(user.level.name) })}</span>}
+          <b className="coin kid-coins">🪙 {wallet.balance} <span className="small dim">{t('shop.wallet')}</span></b>
+          {user?.level && user.balance && (() => {
+            const l = user.level; const xp = user.balance.xp;
+            const pct = l.nextThreshold === null ? 100 : Math.round(((xp - l.xpThreshold) / (l.nextThreshold - l.xpThreshold)) * 100);
+            return (<>
+              <div className="progress thin kid-xpbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${pct}%` }} /></div>
+              <span className="small dim">{l.nextThreshold === null ? t('child.maxLevel') : t('kid.xpToNext', { n: l.nextThreshold - xp, next: l.number + 1 })}</span>
+            </>);
+          })()}
+        </div>
         {wallet.pending > 0 && (
           <div className="stack" style={{ gap: 2 }}>
             <span className="small">{t('shop.reserved', { n: wallet.pending })}</span>
@@ -81,8 +93,9 @@ export function Shop() {
           {affordable.length > 0 && (<>
             <h2 style={{ margin: 0 }}>🎁 {t('shop.canBuy')}</h2>
             <div className="can-buy-row">
-              {affordable.slice(0, 8).map((r) => (
-                <button key={r.id} type="button" className="can-buy-item" onClick={() => setAsk(r)}>
+              {affordable.slice(0, 8).map((r, i) => (
+                <button key={r.id} type="button" className={`can-buy-item kc-${['gold', 'turq', 'rose', 'violet'][i % 4]}`} onClick={() => setAsk(r)}>
+                  <span className="can-buy-pic" aria-hidden="true">{catIcon(cats.find((c) => c.id === r.categoryId))}</span>
                   <b>{tr(r.title)}</b>
                   <span className="coin">🪙 {priceOf(r)}</span>
                   <span className="btn gold small" aria-hidden="true">{t('shop.want')}</span>
@@ -121,8 +134,23 @@ export function Shop() {
       )}
 
       {rewards.length === 0 && <div className="card"><p className="dim">{t('shop.empty')}</p></div>}
+      {/* Catégories en arche (Peaufiner, 17 déc. 2026) : un toucher descend jusqu'à la catégorie. */}
+      {groupByCategory(rewards, cats).length > 1 && (
+        <section className="stack" style={{ gap: 10 }}>
+          <h2 className="kid-sec" style={{ margin: 0 }}><span aria-hidden="true">🗂️</span>{t('kid.allRewards')}</h2>
+          <div className="arch-row">
+            {groupByCategory(rewards, cats).map((g, i) => (
+              <a key={g.cat?.id ?? 'none'} href={`#cat-${g.cat?.id ?? 'none'}`} className={`arch kc-${['rose', 'gold', 'turq', 'violet'][i % 4]}`}
+                onClick={(e) => { e.preventDefault(); document.getElementById(`cat-${g.cat?.id ?? 'none'}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                <span className="arch-pic" aria-hidden="true">{catIcon(g.cat)}</span>
+                <b>{g.cat ? tr(g.cat.name) : t('rewards.noCategory')}</b>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       {groupByCategory(rewards, cats).map((g) => (
-        <section key={g.cat?.id ?? 'none'} className="stack">
+        <section key={g.cat?.id ?? 'none'} id={`cat-${g.cat?.id ?? 'none'}`} className="stack" style={{ scrollMarginTop: 80 }}>
           <h2 style={{ margin: 0 }}>{catIcon(g.cat)} {g.cat ? tr(g.cat.name) : t('rewards.noCategory')}</h2>
           <div className="reward-grid">
             {g.items.map((r) => {

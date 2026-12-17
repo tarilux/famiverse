@@ -114,6 +114,46 @@ export function evaluateBadges(db: DB, childId: number): number[] {
   return awarded;
 }
 
+/**
+ * Où en est l'enfant pour chaque badge automatique chiffré (Peaufiner, décision de Papa du 17 déc. 2026 :
+ * « badges les plus proches » en haut de la page Badges). Mêmes mesures que evaluateBadges.
+ */
+export function badgeProgress(db: DB, childId: number, rules: { id: number; rule: string | null }[]): Map<number, { current: number; target: number }> {
+  const out = new Map<number, { current: number; target: number }>();
+  const child = db.prepare('SELECT family_id FROM user WHERE id = ?').get(childId) as { family_id: number } | undefined;
+  if (!child) return out;
+  const tz = familyTimezone(db, child.family_id);
+  const today = todayIn(tz);
+  let occs: ValidatedOcc[] | null = null;
+  const validated = () => (occs ??= db.prepare(`SELECT o.scheduled_date, o.submitted_at, o.due_at, t.tags FROM occurrence o
+      JOIN task t ON t.id = o.task_id WHERE o.child_id = ? AND o.status = 'validated'`).all(childId) as ValidatedOcc[]);
+  let streak: number | null = null;
+  const bal = (db.prepare('SELECT coins_balance, coins_earned_total FROM child_balance WHERE child_id = ?').get(childId) ??
+    { coins_balance: 0, coins_earned_total: 0 }) as { coins_balance: number; coins_earned_total: number };
+  for (const b of rules) {
+    if (!b.rule) continue;
+    const r = JSON.parse(b.rule) as BadgeRule;
+    let current: number | null = null;
+    switch (r.type) {
+      case 'validated_count': {
+        if (r.no_reminder) break;
+        let list = validated();
+        if (r.tag) list = list.filter((o) => (JSON.parse(o.tags) as string[]).includes(r.tag!));
+        if (r.on_time) list = list.filter((o) => onTime(o, tz));
+        current = list.length; break;
+      }
+      case 'streak_days': current = (streak ??= bestStreak(db, childId, today)); break;
+      case 'coins_earned_total': current = bal.coins_earned_total; break;
+      case 'coins_balance': current = Math.max(0, bal.coins_balance); break;
+      case 'collective_goals': current = (db.prepare(`SELECT COUNT(DISTINCT g.id) AS n FROM reward_goal g
+          JOIN reward_goal_contribution c ON c.goal_id = g.id AND c.child_id = ? WHERE g.status IN ('reached','given')`).get(childId) as { n: number }).n; break;
+      default: break;
+    }
+    if (current !== null && 'min' in r) out.set(b.id, { current: Math.min(current, r.min), target: r.min });
+  }
+  return out;
+}
+
 /** Après un mouvement d'XP ou de pièces : prévient l'enfant s'il change de niveau, puis vérifie les badges. */
 export function afterLedgerChange(db: DB, childId: number, xpBefore: number): void {
   const xp = (db.prepare('SELECT xp_total FROM child_balance WHERE child_id = ?').get(childId) as { xp_total: number }).xp_total;

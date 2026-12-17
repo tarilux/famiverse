@@ -4,7 +4,7 @@ import type { AppContext } from '../app.js';
 import { assertCanAccessChild, requireParent, requireUser } from '../auth.js';
 import { todayIn } from '../lib/age.js';
 import { audit } from '../lib/audit.js';
-import { evaluateBadges, yearlyCategory } from '../lib/badges.js';
+import { evaluateBadges, yearlyCategory, badgeProgress } from '../lib/badges.js';
 import { AppError, badRequest, notFound } from '../lib/errors.js';
 import { notify } from '../lib/notify.js';
 import { familyTimezone } from '../lib/profiles.js';
@@ -30,10 +30,12 @@ export async function badgeRoutes(app: FastifyInstance, { db }: AppContext): Pro
         WHERE active = 1 AND (family_id IS NULL OR family_id = ?) ORDER BY sort, id`).all(u.familyId) as Record<string, unknown>[];
     const awards = db.prepare(`SELECT cb.id, cb.badge_id, cb.awarded_at, cb.context_year, cb.reason, a.first_name AS by_name
         FROM child_badge cb LEFT JOIN user a ON a.id = cb.awarded_by WHERE cb.child_id = ? ORDER BY cb.awarded_at`).all(childId) as Record<string, unknown>[];
+    const progress = badgeProgress(db, childId, badges as { id: number; rule: string | null }[]);
     return {
       badges: badges.map((b) => ({
         id: b.id, code: b.code, category: b.category, name: JSON.parse(b.name as string), description: JSON.parse(b.description as string),
         illustration: b.illustration ?? null, automatic: b.rule !== null, manualAllowed: b.manual_allowed === 1,
+        progress: progress.get(b.id as number) ?? null,
         awards: awards.filter((a) => a.badge_id === b.id).map((a) => ({
           id: a.id, awardedAt: a.awarded_at, contextYear: a.context_year ?? null, reason: a.reason ?? null, awardedBy: a.by_name ?? null,
         })),

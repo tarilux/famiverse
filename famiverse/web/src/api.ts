@@ -139,6 +139,8 @@ export interface BadgeAward { id: number; awardedAt: string; contextYear: number
 export interface Badge {
   id: number; code: string; category: BadgeCategory; name: Text; description: Text; illustration: string | null;
   automatic: boolean; manualAllowed: boolean; awards: BadgeAward[];
+  /** Où en est l'enfant (badges automatiques chiffrés). */
+  progress?: { current: number; target: number } | null;
 }
 export interface Level { number: number; name: Text; xpThreshold: number }
 

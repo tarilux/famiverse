@@ -8,11 +8,18 @@ import { Logo } from './Logo';
 import { NotificationBell, NotificationCountProvider } from '../pages/Notifications';
 import { Avatar, LanguageSwitch } from './ui';
 import { moreLinks } from '../pages/More';
+import { useEffect } from 'react';
+import { Bravo } from './Bravo';
 
 export function Layout() {
   const { t } = useI18n();
   const { user, logout, setUser } = useSession();
   const { pathname } = useLocation();
+  // Peaufiner (17 déc. 2026) : le nouveau style (fond crème, cartes à bord coloré…) s'applique d'abord aux enfants.
+  useEffect(() => {
+    if (user?.role === 'child') document.documentElement.dataset.role = 'child';
+    else delete document.documentElement.dataset.role;
+  }, [user?.role]);
   if (!user) return null;
   // Barre avec images (décision de Papa, 17 déc. 2026) : 5 boutons ; les autres pages sont dans « Plus ».
   // « Mon profil » reste aussi accessible par l'avatar en haut.
@@ -33,7 +40,7 @@ export function Layout() {
   );
   return (
     <NotificationCountProvider>
-    <div className={user.role === 'child' && user.ageBand ? `band-${user.ageBand}` : ''}>
+    <div className={user.role === 'child' ? `kid-ui ${user.ageBand ? `band-${user.ageBand}` : ''}` : ''}>
       <header className="topbar">
         <div className="brand"><Logo size={36} /> <span className="hide-compact">{t('app.name')}</span></div>
         {nav('nav desktop')}
@@ -50,6 +57,7 @@ export function Layout() {
       </header>
       <main className="shell"><Outlet /></main>
       {nav('bottom-nav')}
+      {user.role === 'child' && <Bravo />}
     </div>
     </NotificationCountProvider>
   );
