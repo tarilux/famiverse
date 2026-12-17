@@ -13,6 +13,7 @@ import { activityRoutes } from './routes/activity.js';
 import { runAutoPrint } from './lib/print/auto.js';
 import { applyPendingRestore, BackupService, runAutoBackup } from './lib/backup.js';
 import { backupRoutes } from './routes/backups.js';
+import { runAlerts } from './lib/alerts.js';
 import { adminRoutes } from './routes/admin.js';
 import { documentRoutes } from './routes/documents.js';
 import { delegationRoutes } from './routes/delegations.js';
@@ -97,7 +98,9 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
       try { checkNewVersions(db, config.dataDir); } catch (e) { app.log.error(e, 'mises à jour des applis'); }
       void print.kick();
       const fam = db.prepare('SELECT id FROM family ORDER BY id LIMIT 1').get() as { id: number } | undefined;
-      runAutoBackup(db, backup, fam ? familyTimezone(db, fam.id) : 'Africa/Casablanca').catch((e) => app.log.error(e, 'sauvegarde automatique'));
+      const tz = fam ? familyTimezone(db, fam.id) : 'Africa/Casablanca';
+      const alerts = () => { try { runAlerts(db, backup, { dataDir: config.dataDir, externalDir: config.backupExternalDir ?? null, timezone: tz }); } catch (e) { app.log.error(e, 'alertes'); } };
+      runAutoBackup(db, backup, tz).catch((e) => app.log.error(e, 'sauvegarde automatique')).finally(alerts);
     };
     const timers = [setInterval(tick, 60_000), setInterval(() => void print.kick(), 15_000)];
     setTimeout(tick, 5_000).unref();

@@ -101,6 +101,14 @@ function useNotificationText() {
             detail: typeof p.reason === 'string' ? t('notif.reason', { reason: p.reason }) : null };
         }
         if (p.event === 'birthday_bonus') return { text: t('bday.notifBonus', { coins: num(p.coins), xp: num(p.xp) }), detail: null };
+        // Alertes de sécurité (super administrateur seulement, 17 déc. 2026)
+        if (p.event === 'alert' || p.event === 'alert_resolved') {
+          const code = str(p.code) as 'backup_failed' | 'external_failed' | 'disk_low';
+          if (p.event === 'alert_resolved') return { text: t('alert.resolved', { what: t(`alert.what.${code}`) }), detail: null };
+          const disks = Array.isArray(p.disks) ? (p.disks as { disk: 'sd' | 'usb'; freeGb: number }[])
+            .map((d) => t(`alert.disk.${d.disk}`, { n: String(d.freeGb).replace('.', ',') })).join(' · ') : null;
+          return { text: t(`alert.${code}`), detail: code === 'disk_low' ? disks : null };
+        }
         return { text: t('notif.other'), detail: null };
       case 'message_new': return { text: t('notif.message_new'), detail: null };
       case 'family_event':
@@ -163,6 +171,7 @@ function targetOf(n: AppNotification, role: 'parent' | 'child'): string {
   if (n.type === 'family_event' && n.payload.goalId) return role === 'parent' ? '/boutique?vue=objectifs' : '/boutique';
   if (n.type === 'family_event' && n.payload.event === 'agenda_reminder') return '/agenda';
   if (n.type === 'family_event' && n.payload.event === 'app_update') return '/tele';
+  if (n.type === 'system' && typeof n.payload.event === 'string' && n.payload.event.startsWith('alert')) return '/sauvegardes';
   if (role === 'parent') return n.type === 'mission_submitted' || n.type === 'mission_missed' || n.type.startsWith('delegation_') ? '/valider' : n.type === 'reward_requested' ? '/boutique' : '/';
   if (n.type.startsWith('reward_')) return '/boutique';
   if (n.type === 'badge_unlocked' || n.type === 'level_up') return '/badges';
@@ -229,7 +238,7 @@ export function NotificationsPage() {
           return (
             <div key={g.key} className={`card notif ${unread ? 'unread' : ''}`}>
               <button type="button" className="notif-main" onClick={() => void open(g)}>
-                <span className="notif-icon" aria-hidden="true">{ICON[g.items[0].type] ?? '🔔'}</span>
+                <span className="notif-icon" aria-hidden="true">{String(g.items[0].payload.event ?? '').startsWith('alert') ? '🛡️' : ICON[g.items[0].type] ?? '🔔'}</span>
                 <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
                   <b>{main}</b>
                   {detail && <span className="small">{detail}</span>}

@@ -1575,6 +1575,15 @@ const fr = {
   "errors.tv.pair_busy": "Trop de demandes en cours. Réessayez dans quelques minutes.",
   "nav.more": "Plus",
   "more.messages": "Messages aux enfants",
+  "alert.backup_failed": "⚠️ La sauvegarde de la nuit a échoué. Touchez ici pour en refaire une.",
+  "alert.external_failed": "⚠️ La copie de la sauvegarde sur le disque USB a échoué (disque débranché ou plein ?).",
+  "alert.disk_low": "⚠️ Disque presque plein : faites de la place.",
+  "alert.disk.sd": "carte SD du Pi : {n} Go libres",
+  "alert.disk.usb": "disque USB : {n} Go libres",
+  "alert.resolved": "✅ Réglé : {what}.",
+  "alert.what.backup_failed": "la sauvegarde fonctionne de nouveau",
+  "alert.what.external_failed": "la copie sur le disque USB fonctionne de nouveau",
+  "alert.what.disk_low": "il y a de nouveau assez de place sur les disques",
 } as const;
 
 export default fr;

@@ -49,6 +49,7 @@ interface Manifest {
 export const BACKUP_DIRS = ['uploads', 'prints'] as const; // dossiers de /data inclus dans la sauvegarde
 const DB_FILE = 'famiverse.db';
 const KEEP_PRE_RESTORE = 3;
+export const EXTERNAL_KEEP = 60;
 
 const sha256File = (file: string) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
@@ -80,6 +81,8 @@ export class BackupService {
   private busy: string | null = null;
   /** Dernier jour où la sauvegarde automatique a été tentée (évite de réessayer chaque minute après un échec). */
   lastAutoAttempt: string | null = null;
+  /** Erreur de la dernière sauvegarde automatique, effacée à la suivante réussie (sert aux alertes). */
+  lastAutoError: string | null = null;
 
   constructor(private db: DB, private o: BackupOptions) {
     this.dir = path.join(o.dataDir, 'backups');
@@ -279,11 +282,20 @@ export class BackupService {
       if (sha256File(path.join(ext.path!, info.file)) !== info.sha256) throw new Error('external.copy_mismatch');
       info.external = { copiedAt: isoNow(), path: ext.path! };
       this.journal('backup.copied_external', { file: info.file, path: ext.path });
+      this.rotateExternal(ext.path!);
     } catch (e) {
       info.external = { error: e instanceof Error ? e.message : String(e), at: isoNow() };
       this.journal('backup.external_failed', { file: info.file, error: info.external.error });
     }
     this.saveInfo(info);
+  }
+
+  /** Disque USB : garde les 60 dernières copies automatiques (décision de Papa, 17 déc. 2026). Les autres copies ne sont jamais effacées. */
+  private rotateExternal(dir: string): void {
+    const autos = fs.readdirSync(dir).filter((f) => /^famiverse-\d{8}-\d{4}-auto(-\d+)?\.tar\.gz$/.test(f)).sort().reverse();
+    for (const f of autos.slice(EXTERNAL_KEEP)) {
+      try { fs.rmSync(path.join(dir, f), { force: true }); this.journal('backup.external_rotated', { file: f }); } catch { /* on réessaiera la prochaine fois */ }
+    }
   }
 
   // ------------------------------------------------------------------ Plusieurs versions : rotation
@@ -386,7 +398,14 @@ export async function runAutoBackup(db: DB, svc: BackupService, timezone: string
   const doneToday = svc.list().some((b) => b.kind === 'auto' && nowLocal(timezone, new Date(b.createdAt)).slice(0, 10) === today);
   if (doneToday || svc.lastAutoAttempt === today) return null;
   svc.lastAutoAttempt = today;
-  const info = await svc.create('auto', null, timezone);
-  db.prepare("UPDATE scheduled_job SET last_run_at = ? WHERE code = 'backup'").run(isoNow());
-  return info;
+  try {
+    const info = await svc.create('auto', null, timezone);
+    svc.lastAutoError = null;
+    return info;
+  } catch (e) {
+    svc.lastAutoError = e instanceof Error ? e.message : String(e);
+    throw e;
+  } finally {
+    db.prepare("UPDATE scheduled_job SET last_run_at = ? WHERE code = 'backup'").run(isoNow());
+  }
 }

@@ -1577,6 +1577,15 @@ const ar: Record<MessageKey, string> = {
   "errors.tv.pair_busy": "طلبات كثيرة جارية. أعيدوا المحاولة بعد دقائق.",
   "nav.more": "المزيد",
   "more.messages": "رسائل إلى الأطفال",
+  "alert.backup_failed": "⚠️ فشلت النسخة الاحتياطية الليلية. المس هنا لإنشاء نسخة جديدة.",
+  "alert.external_failed": "⚠️ فشل نسخ النسخة الاحتياطية إلى قرص USB (القرص مفصول أو ممتلئ؟).",
+  "alert.disk_low": "⚠️ القرص يكاد يمتلئ: وفّروا بعض المساحة.",
+  "alert.disk.sd": "بطاقة SD في Pi: {n} جيجابايت متاحة",
+  "alert.disk.usb": "قرص USB: {n} جيجابايت متاحة",
+  "alert.resolved": "✅ تمت المعالجة: {what}.",
+  "alert.what.backup_failed": "النسخ الاحتياطي يعمل من جديد",
+  "alert.what.external_failed": "النسخ إلى قرص USB يعمل من جديد",
+  "alert.what.disk_low": "توجد مساحة كافية من جديد على الأقراص",
 };
 
 export default ar;
