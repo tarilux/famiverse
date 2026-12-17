@@ -7,7 +7,7 @@ import { useSession } from '../session';
 import { ActivityFeed } from './Activity';
 
 /** Motifs écrits par FAMIVERSE : déjà dits dans le libellé, jamais affichés tels quels. */
-const SYSTEM_REASONS = ['penalty_cancelled', 'penalty_recount', 'goal', 'goal_refund', 'birthday', 'gift'];
+const SYSTEM_REASONS = ['validation_undo', 'penalty_cancelled', 'penalty_recount', 'goal', 'goal_refund', 'birthday', 'gift'];
 
 type Filter = 'all' | 'coins' | 'xp';
 
@@ -51,6 +51,7 @@ export function LedgerHistory({ childId, canCorrect = false, reloadKey = 0, onCh
     if (e.reason === 'birthday' && e.sourceType === 'badge') return t('bday.ledgerBonus');
     if (e.gift) return e.direction === 'credit' ? t('bday.ledgerGiftFrom', { name: e.gift.fromName }) : t('bday.ledgerGiftTo', { name: e.gift.toName });
     if (e.sourceType === 'occurrence' && e.reason === 'penalty') return t('ledger.penalty', { title: e.title ? tr(e.title) : '' });
+    if (e.sourceType === 'correction' && e.reason === 'validation_undo') return t('ledger.validationUndo', { title: e.title ? tr(e.title) : '' });
     if (e.sourceType === 'correction' && e.reason === 'penalty_recount') return t('ledger.penaltyRecount');
     if (e.sourceType === 'correction' && e.reason === 'penalty_cancelled') return t('ledger.penaltyCancelled');
     if (e.reason === 'goal' && e.sourceType === 'reward_request') return t('ledger.goal', { title: e.title ? tr(e.title) : '' });

@@ -104,7 +104,7 @@ export async function ledgerRoutes(app: FastifyInstance, { db }: AppContext): Pr
                WHERE bg.debit_entry_id = l.id OR bg.credit_entry_id = l.id) AS gift_json
       FROM ledger_entry l
       LEFT JOIN user a ON a.id = l.actor_id
-      LEFT JOIN occurrence o ON l.source_type = 'occurrence' AND o.id = l.source_id
+      LEFT JOIN occurrence o ON (l.source_type = 'occurrence' OR l.reason = 'validation_undo') AND o.id = l.source_id
       LEFT JOIN reward_request rq ON l.source_type = 'reward_request' AND rq.id = l.source_id
       LEFT JOIN reward_goal_contribution gc ON gc.ledger_entry_id = l.id OR gc.refund_entry_id = l.id
       LEFT JOIN reward_goal g ON g.id = gc.goal_id

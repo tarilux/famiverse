@@ -27,10 +27,14 @@ export function Validate() {
   const [penalties, setPenalties] = useState<{ month: Penalty[]; pending: Penalty[] }>({ month: [], pending: [] });
   const [amounts, setAmounts] = useState<Record<number, string>>({});
   const [excusing, setExcusing] = useState<Penalty | null>(null);
+  const [recent, setRecent] = useState<Occurrence[]>([]);
+  const [lastDone, setLastDone] = useState<Occurrence[]>([]);
+  const [undoing, setUndoing] = useState<Occurrence[] | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [p, today, d, pen, c] = await Promise.all([api.pending(), api.occurrences(), api.delegations(), api.penalties(), api.children()]);
+      const [p, today, d, pen, c, rv] = await Promise.all([api.pending(), api.occurrences(), api.delegations(), api.penalties(), api.children(), api.validatedRecent()]);
+      setRecent(rv.occurrences);
       setKids(c.children);
       setPending(p.occurrences);
       setPenalties({ month: pen.penalties.filter((x) => x.status !== 'pending_parent'), pending: pen.pending });
@@ -49,8 +53,21 @@ export function Validate() {
     try {
       const r = await api.validate(list.map((o) => o.id));
       setMsg({ kind: 'ok', text: t('validate.done', { n: r.validated }) });
+      setLastDone(list);
       await load();
     } catch (e) { setMsg({ kind: 'error', text: errText(e) }); await load(); }
+    setBusy(false);
+  }
+
+  /** Annule des validations faites par erreur : les missions reviennent « en attente ». */
+  async function doUndo(list: Occurrence[]) {
+    setUndoing(null); setBusy(true); setMsg(null); setLastDone([]);
+    try {
+      const r = await api.unvalidate(list.map((o) => o.id));
+      const tot = r.byChild.reduce((a, c) => ({ coins: a.coins + c.coins, xp: a.xp + c.xp }), { coins: 0, xp: 0 });
+      setMsg({ kind: 'ok', text: t('validate.undone', { n: r.unvalidated, ...tot }) });
+    } catch (e) { setMsg({ kind: 'error', text: errText(e) }); }
+    await load();
     setBusy(false);
   }
 
@@ -100,7 +117,10 @@ export function Validate() {
   return (
     <div className="stack" style={{ gap: 20 }}>
       <h1>✅ {t('validate.title')}</h1>
-      {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+      {msg && <Alert kind={msg.kind}>{msg.text}
+        {msg.kind === 'ok' && lastDone.length > 0 && (
+          <> <button className="btn ghost small" disabled={busy} onClick={() => setUndoing(lastDone)}>{t('validate.undoLast')}</button></>
+        )}</Alert>}
       {loaded && all.length === 0 && <div className="card"><p>{t('validate.none')}</p></div>}
 
       {kids.filter((k) => k.status === 'active').map((k, i) => {
@@ -184,6 +204,29 @@ export function Validate() {
         </section>
       ))}
 
+      {recent.length > 0 && fold('recent', `↩️ ${t('validate.recentTitle')}`, recent.length, 'grey', (
+        <section className="card stack vgroup" style={{ gap: 4 }}>
+          <p className="dim small" style={{ margin: 0 }}>{t('validate.recentHelp')}</p>
+          {recent.map((o) => (
+            <div key={o.id} className="vrow">
+              <span className="vpic" aria-hidden="true">{o.picto}</span>
+              <span className="vtxt">
+                <b>{nm(o.childName)} — {tr(o.title)}</b>
+                <span className="small">+{o.coinsAwarded ?? o.coinsPlanned} 🪙 · +{o.xpAwarded ?? o.xpPlanned} ⚡
+                  {o.decidedAt ? <span className="dim"> · {t('validate.validatedOn', { date: formatDate(o.decidedAt) })}</span> : null}</span>
+              </span>
+              <button className="btn ghost small" disabled={busy} onClick={() => setUndoing([o])}>{t('validate.undo')}</button>
+            </div>
+          ))}
+        </section>
+      ))}
+
+      {undoing && (
+        <Confirm message={undoing.length === 1
+          ? t('validate.undoConfirm', { title: tr(undoing[0].title), child: undoing[0].childName, coins: undoing[0].coinsAwarded ?? undoing[0].coinsPlanned, xp: undoing[0].xpAwarded ?? undoing[0].xpPlanned })
+          : t('validate.undoConfirmMany', { n: undoing.length })}
+          onCancel={() => setUndoing(null)} onConfirm={() => void doUndo(undoing)} />
+      )}
       {confirm && (
         <Confirm message={t('validate.confirm', { n: confirm.length, ...totals(confirm) })}
           onCancel={() => setConfirm(null)} onConfirm={() => void doValidate(confirm)} />

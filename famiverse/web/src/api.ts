@@ -470,6 +470,8 @@ export const api = {
   penalties: (month?: string) => request<{ month: string; penalties: Penalty[]; pending: Penalty[] }>('GET', `/api/penalties${month ? `?month=${month}` : ''}`),
   decidePenalty: (id: number, coins: number) => request<{ penalty: Penalty }>('POST', `/api/penalties/${id}/decide`, { coins }),
   delegationAnswer: (id: number, action: 'accept' | 'refuse' | 'withdraw' | 'cancel') => request<{ delegation: Delegation }>('POST', `/api/delegations/${id}/${action}`),
+  validatedRecent: () => request<{ occurrences: Occurrence[]; days: number }>('GET', '/api/occurrences/validated'),
+  unvalidate: (ids: number[]) => request<{ unvalidated: number; byChild: { childId: number; childName: string; coins: number; xp: number; count: number }[] }>('POST', '/api/occurrences/unvalidate', { ids }),
   validate: (ids: number[]) => request<{ validated: number; byChild: { childId: number; childName: string; coins: number; xp: number; count: number }[] }>('POST', '/api/occurrences/validate', { ids }),
   rejectMany: (ids: number[], note?: string) => request<{ rejected: number }>('POST', '/api/occurrences/reject', { ids, note }),
   excuseMany: (ids: number[]) => request<{ excused: number }>('POST', '/api/occurrences/excuse', { ids }),

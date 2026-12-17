@@ -11,7 +11,7 @@ import { audit } from '../lib/audit.js';
 import { addDays, isoNow } from '../lib/dates.js';
 import { AppError, badRequest, forbidden, notFound } from '../lib/errors.js';
 import { afterLedgerChange, xpOf } from '../lib/badges.js';
-import { record } from '../lib/ledger.js';
+import { balance, record } from '../lib/ledger.js';
 import { notify, notifyMerge, notifyParents, unmergeSubmitted } from '../lib/notify.js';
 import { delegatedCoins, ensureOccurrences, HORIZON_DAYS, rescheduleTask, taskMatchesDate, type TaskRow } from '../lib/occurrences.js';
 import { familyTimezone } from '../lib/profiles.js';
@@ -617,6 +617,62 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
       return [...totals.values()];
     })();
     return { validated: uniq.length, byChild: result };
+  });
+
+  /** Délai pendant lequel un parent peut annuler une validation faite par erreur (décision de Papa, 17 déc. 2026). */
+  const UNDO_DAYS = 7;
+  const undoLimit = () => new Date(Date.now() - UNDO_DAYS * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  /** Validations des 7 derniers jours, les plus récentes d'abord (pour pouvoir les annuler). */
+  app.get('/api/occurrences/validated', async (req) => {
+    const u = requireParent(req);
+    const rows = db.prepare(`${OCC_SELECT} WHERE t.family_id = ? AND o.status = 'validated' AND o.decided_at >= ? ORDER BY o.decided_at DESC, o.id DESC LIMIT 100`)
+      .all(u.familyId, undoLimit()) as OccRow[];
+    return { occurrences: rows.map(occDto), days: UNDO_DAYS };
+  });
+
+  /**
+   * Annule une validation : la mission revient « en attente de validation ». Les pièces et l'XP gagnés sont retirés par
+   * un mouvement correctif ; si l'enfant a déjà dépensé une partie, on retire ce qui reste (le solde ne descend pas sous 0).
+   * Les badges déjà gagnés restent. Tout ou rien.
+   */
+  function unvalidateOne(o: OccRow, u: SessionUser) {
+    if (o.status !== 'validated') throw new AppError(409, 'occurrence.not_validated', { id: o.id });
+    if (!o.decided_at || o.decided_at < undoLimit()) throw new AppError(409, 'occurrence.undo_too_late', { id: o.id, days: UNDO_DAYS });
+    const credits = db.prepare(`SELECT l.id, l.currency, l.amount FROM ledger_entry l WHERE l.source_type = 'occurrence' AND l.source_id = ?
+      AND l.direction = 'credit' AND NOT EXISTS (SELECT 1 FROM ledger_entry c WHERE c.corrects_entry_id = l.id)`).all(o.id) as
+      { id: number; currency: 'coins' | 'xp'; amount: number }[];
+    const taken = { coins: 0, xp: 0 };
+    for (const c of credits) {
+      const bal = balance(db, o.child_id);
+      const amount = Math.min(c.amount, c.currency === 'coins' ? bal.coins : bal.xp);
+      record(db, { childId: o.child_id, currency: c.currency, direction: 'debit', amount, sourceType: 'correction', sourceId: o.id,
+        correctsEntryId: c.id, reason: 'validation_undo', actorId: u.id });
+      taken[c.currency] += amount;
+    }
+    setStatus(o, 'submitted', u.id, undefined, { coins_awarded: null, xp_awarded: null, decided_at: null, decided_by: null,
+      submitted_at: o.submitted_at ?? isoNow() });
+    audit(db, { familyId: u.familyId, actorId: u.id, action: 'occurrence.unvalidate', entityType: 'occurrence', entityId: o.id,
+      data: { childId: o.child_id, coins: taken.coins, xp: taken.xp, planned: { coins: o.coins_awarded, xp: o.xp_awarded } } });
+    return taken;
+  }
+
+  app.post('/api/occurrences/unvalidate', async (req) => {
+    const u = requireParent(req);
+    const { ids } = Ids.parse(req.body);
+    const uniq = [...new Set(ids)];
+    const byChild = db.transaction(() => {
+      const totals = new Map<number, { childId: number; childName: string; coins: number; xp: number; count: number }>();
+      for (const id of uniq) {
+        const o = getOcc(u, id);
+        const taken = unvalidateOne(o, u);
+        const tot = totals.get(o.child_id) ?? { childId: o.child_id, childName: o.first_name, coins: 0, xp: 0, count: 0 };
+        tot.coins += taken.coins; tot.xp += taken.xp; tot.count += 1;
+        totals.set(o.child_id, tot);
+      }
+      return [...totals.values()];
+    })();
+    return { unvalidated: uniq.length, byChild };
   });
 
   /** Refuse une occurrence (« à refaire »). groupKey : refus groupé, une seule ligne dans les notifications de l'enfant. */
