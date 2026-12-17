@@ -11,8 +11,8 @@ class TabletTest {
     private val rnd = Random(7)
 
     /** Pièce vide avec le bruit d'une caméra ; `person` : position d'une silhouette sombre (colonne de gauche), ou null. */
-    private fun frame(person: Int? = null, light: Int = 120): FloatArray = MotionDetector.grid(320, 240) { x, y ->
-        val base = if (person != null && x in person until person + 60 && y > 60) light - 70 else light + (x / 20) % 3
+    private fun frame(person: Int? = null, light: Int = 120, w: Int = 60, top: Int = 60): FloatArray = MotionDetector.grid(320, 240) { x, y ->
+        val base = if (person != null && x in person until person + w && y > top) light - 70 else light + (x / 20) % 3
         (base + rnd.nextInt(-8, 9)).coerceIn(0, 255)
     }
 
@@ -21,10 +21,32 @@ class TabletTest {
         repeat(2000) { assertFalse(d.feed(frame())) }
     }
 
-    @Test fun `quelqu un qui passe reveille la tablette`() {
-        val d = MotionDetector()
+    @Test fun `quelqu un qui passe reveille la tablette (reglage loin)`() {
+        val d = MotionDetector(minCells = MotionDetector.forDistance(0))
         repeat(5) { d.feed(frame()) }
         assertTrue((0..5).map { d.feed(frame(person = 20 + it * 40)) }.any { it })
+    }
+
+    /** Silhouette qui traverse l'image : `w` = sa largeur sur 320 points (plus elle est près, plus elle est large). */
+    private fun crosses(d: MotionDetector, w: Int, top: Int): Boolean {
+        repeat(5) { d.feed(frame()) }
+        return (0..6).map { d.feed(frame(person = -w + it * (320 + w) / 6, w = w, top = top)) }.any { it }
+    }
+
+    @Test fun `70 cm par defaut quelqu un qui passe loin ne reveille plus`() {
+        assertFalse(crosses(MotionDetector(), w = 24, top = 140))  // ≈ 4 m : petite silhouette
+        assertFalse(crosses(MotionDetector(), w = 40, top = 100))  // ≈ 2 m
+        assertTrue(crosses(MotionDetector(), w = 140, top = 0))    // ≈ 70 cm : la personne couvre une grande part de l'image
+    }
+
+    @Test fun `tout pres 50 cm reveille encore`() {
+        assertTrue(crosses(MotionDetector(minCells = MotionDetector.forDistance(50)), w = 200, top = 0))
+    }
+
+    @Test fun `distances du reglage`() {
+        val v = listOf(0, 200, 100, 70, 50).map { MotionDetector.forDistance(it) }
+        assertTrue(v.zipWithNext().all { (a, b) -> a < b }) // plus près = plus grande part de l'image
+        assertEquals(MotionDetector.forDistance(70), MotionDetector().minCells)
     }
 
     @Test fun `une personne immobile ne compte pas`() {

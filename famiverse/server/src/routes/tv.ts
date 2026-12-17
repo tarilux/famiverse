@@ -46,11 +46,13 @@ export interface TvSettings {
   photos: boolean; offers: boolean; encouragements: boolean; hideCoins: boolean;
   clock: (typeof CLOCK_POSITIONS)[number];
   hiddenChildren: number[];
+  /** Tablette : distance de réveil par la caméra en cm, 0 = loin (décision de Papa, 17 déc. 2026 : environ 70 cm, réglable). */
+  wakeCm: 0 | 50 | 70 | 100 | 200;
 }
 export const DEFAULT_SETTINGS: TvSettings = {
   message: null, messageAt: null, darkFrom: '18:00', darkTo: '07:00', quietFrom: '21:30', quietTo: '07:00',
   language: 'alternate', slideSeconds: 30, photos: true, offers: true, encouragements: true, hideCoins: false,
-  clock: 'top-right', hiddenChildren: [],
+  clock: 'top-right', hiddenChildren: [], wakeCm: 70,
 };
 const SettingsPatch = z.object({
   message: z.string().trim().max(200).nullable().optional(),
@@ -60,6 +62,7 @@ const SettingsPatch = z.object({
   photos: z.boolean().optional(), offers: z.boolean().optional(), encouragements: z.boolean().optional(), hideCoins: z.boolean().optional(),
   clock: z.enum(CLOCK_POSITIONS).optional(),
   hiddenChildren: z.array(z.number().int().positive()).max(20).optional(),
+  wakeCm: z.union([z.literal(0), z.literal(50), z.literal(70), z.literal(100), z.literal(200)]).optional(),
 }).strict();
 
 function newCode(): string {
@@ -354,7 +357,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     const fam = preview ? preview.familyId : d!.family_id;
     const f = buildFeed(fam, d?.name ?? '');
     return {
-      device: f.device, family: f.family, serverTime: f.serverTime, today: f.today, message: f.message, photos: f.photos, slideSeconds: f.display.slideSeconds,
+      device: f.device, family: f.family, serverTime: f.serverTime, today: f.today, message: f.message, photos: f.photos, slideSeconds: f.display.slideSeconds, wakeCm: settings(fam).wakeCm,
       children: f.children.map((c) => ({ id: c.id, firstName: c.firstName, avatarKey: c.avatarKey, photoUrl: c.photoUrl, photoCrop: c.photoCrop, onVacation: c.onVacation })),
       birthdaysToday: f.birthdays.filter((b) => b.inDays === 0).map((b) => ({ name: b.name, age: b.age })),
       ...dayBoard(db, fam, f.today, f.children.map((c) => c.id)),

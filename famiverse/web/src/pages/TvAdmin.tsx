@@ -147,6 +147,14 @@ export function TvAdminPage() {
                 {shown ? '👁️' : '🚫'} {b.firstName}</button>;
             })}
           </div>
+          <h3 style={{ margin: '8px 0 0' }}>📷 {t('tv.wake')}</h3>
+          <p className="small dim" style={{ margin: 0 }}>{t('tv.wakeHelp')}</p>
+          <div className="segmented" role="group" aria-label={t('tv.wake')}>
+            {([50, 70, 100, 200, 0] as const).map((cm) => (
+              <button key={cm} type="button" className={disp.wakeCm === cm ? 'on' : ''} aria-pressed={disp.wakeCm === cm}
+                onClick={() => setDisp({ ...disp, wakeCm: cm })}>{cm ? t('tv.wakeCm', { n: cm >= 100 ? `${cm / 100} m` : `${cm} cm` }) : t('tv.wakeFar')}</button>
+            ))}
+          </div>
           <h3 style={{ margin: '8px 0 0' }}>😴 {t('tv.quiet')}</h3>
           <p className="small dim" style={{ margin: 0 }}>{t('tv.quietHelp')}</p>
           <div className="grid2">

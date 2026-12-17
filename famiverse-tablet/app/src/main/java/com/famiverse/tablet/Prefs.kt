@@ -21,6 +21,10 @@ class Prefs(context: Context) {
     var cameraAsked: Boolean
         get() = sp.getBoolean("cameraAsked", false)
         set(v) = sp.edit().putBoolean("cameraAsked", v).apply()
+    /** Distance de réveil en cm (0 = loin), reçue de la page (réglage 📺 Télé). */
+    var wakeCm: Int
+        get() = sp.getInt("wakeCm", MotionDetector.DEFAULT_CM)
+        set(v) = sp.edit().putInt("wakeCm", v).apply()
     var openAtBoot: Boolean
         get() = sp.getBoolean("boot", false)
         set(v) = sp.edit().putBoolean("boot", v).apply()

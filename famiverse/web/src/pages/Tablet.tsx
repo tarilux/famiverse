@@ -29,6 +29,7 @@ interface Board {
   photos: { id: number; caption: string | null; url: string }[];
   weather: { temp: number; code: number; isDay: boolean; min: number; max: number; rain: number | null; city: Text } | null;
   appUpdate: { versionName: string } | null;
+  wakeCm?: number;
 }
 
 const CODE_KEY = 'famiverse.tablet.code';
@@ -264,6 +265,7 @@ export function TabletApp() {
       const b = await r.json() as Board;
       if (code) try { localStorage.setItem(BOARD_KEY, JSON.stringify(b)); } catch { /* plein : tant pis */ }
       setBoard(b); setOffset(b.serverTime - Date.now()); setOffline(false);
+      if (code && typeof b.wakeCm === 'number') native()?.setWake?.(b.wakeCm); // réglage 📺 Télé → caméra de la tablette
     } catch {
       setOffline(true);
       if (code) setBoard((cur) => cur ?? (() => { try { return JSON.parse(localStorage.getItem(BOARD_KEY) ?? 'null') as Board | null; } catch { return null; } })());

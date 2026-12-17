@@ -8,11 +8,25 @@ import kotlin.math.abs
  */
 class MotionDetector(
     private val cellDelta: Float = 9f,     // écart de gris (sur 255) pour qu'une case ait « bougé »
-    private val minCells: Float = 0.04f,   // part de la grille qui doit bouger
-    private val maxCells: Float = 0.75f,   // au-delà : lumière allumée ou tablette déplacée, pas quelqu'un qui approche
+    @Volatile var minCells: Float = forDistance(DEFAULT_CM), // part de la grille qui doit bouger
+    private val maxCells: Float = 0.92f,   // au-delà : lumière allumée ou tablette déplacée (quelqu'un à 50 cm couvre ~2/3 de l'image)
     private val needed: Int = 2,           // images de suite : évite un reflet isolé
 ) {
     companion object {
+        /**
+         * Distance de réveil (décision de Papa, 17 déc. 2026 : environ 70 cm, réglable dans 📺 Télé). La caméra ne mesure pas
+         * la distance : plus quelqu'un est près, plus il couvre l'image. Valeurs estimées pour la caméra avant (≈ 75° de large) ;
+         * 0 = « loin », le réglage d'avant (une personne qui passe à 4 m suffit).
+         */
+        const val DEFAULT_CM = 70
+        fun forDistance(cm: Int): Float = when {
+            cm <= 0 -> 0.04f
+            cm <= 50 -> 0.45f
+            cm <= 70 -> 0.32f
+            cm <= 100 -> 0.22f
+            else -> 0.10f
+        }
+
         const val COLS = 16
         const val ROWS = 12
 

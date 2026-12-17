@@ -12,6 +12,7 @@ interface NativeTablet {
   camera?: () => string;              // 'on' | 'off'
   update?: () => void;                // proposer la mise à jour
   settings?: () => void;
+  setWake?: (cm: number) => void;     // distance de réveil par la caméra (appli 1.1.0 et plus)
 }
 declare global { interface Window { FamiverseTablet?: NativeTablet; famiversePresence?: () => void } }
 export const native = (): NativeTablet | undefined => window.FamiverseTablet;

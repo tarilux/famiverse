@@ -164,6 +164,10 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun update() { runOnUiThread { checkUpdate(true) } }
         @JavascriptInterface fun settings() { runOnUiThread { showSettings() } }
+        @JavascriptInterface fun setWake(cm: Int) {
+            val v = if (cm in listOf(0, 50, 70, 100, 200)) cm else MotionDetector.DEFAULT_CM
+            runOnUiThread { if (prefs.wakeCm != v) prefs.wakeCm = v; camera.setDistance(v) }
+        }
     }
 
     // ------------------------------------------------------------ Éclairage et caméra

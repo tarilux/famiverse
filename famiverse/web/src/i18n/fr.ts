@@ -1700,6 +1700,10 @@ const fr = {
   "errors.book.archived": "Ce livre a été rangé.",
   "errors.book.chapters_below_read": "Impossible : des chapitres plus loin sont déjà lus.",
   "errors.book.invalid_children": "Choisissez des enfants de la famille.",
+  "tv.wake": "Réveil de la tablette",
+  "tv.wakeHelp": "La tablette en veille se rallume quand la caméra voit quelqu’un à peu près à cette distance (c’est une estimation : plus la personne est près, plus elle prend de place dans l’image). Toucher l’écran marche toujours. Il faut l’appli tablette 1.1.0.",
+  "tv.wakeCm": "≈ {n}",
+  "tv.wakeFar": "Loin (avant)",
 } as const;
 
 export default fr;

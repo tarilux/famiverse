@@ -22,6 +22,15 @@ describe('Tablette : tableau du jour', () => {
     expect((await call('GET', '/api/tablet/board')).status).toBe(200);
   });
 
+  it('distance de réveil de la caméra : 70 cm par défaut, réglable par un parent, valeurs prévues seulement', async () => {
+    expect((await call('GET', '/api/tablet/board')).json.wakeCm).toBe(70);
+    expect((await call('PUT', '/api/tv/settings', { wakeCm: 60 })).status).toBe(400);
+    expect((await call('PUT', '/api/tv/settings', { wakeCm: 50 }, f.lina)).status).toBe(403);
+    expect((await call('PUT', '/api/tv/settings', { wakeCm: 50 })).status).toBe(200);
+    expect((await call('GET', '/api/tablet/board')).json.wakeCm).toBe(50);
+    expect((await call('PUT', '/api/tv/settings', { wakeCm: 70 })).status).toBe(200);
+  });
+
   it('missions avec coches, repas, rendez-vous et comptes à rebours ; jamais les oublis ni « Parents seulement »', async () => {
     const code = (await call('POST', '/api/tv/devices', { name: 'Tablette' })).json.code as string;
     const board = async () => (await kit.call('GET', '/api/tablet/board', { headers: { authorization: `TV ${code}`, 'x-famiverse-app': 'tablet/1/1.0.0' } })).json;

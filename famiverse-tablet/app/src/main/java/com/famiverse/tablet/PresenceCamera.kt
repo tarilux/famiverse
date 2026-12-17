@@ -15,6 +15,7 @@ import java.util.concurrent.Executors
 class PresenceCamera(private val activity: ComponentActivity, private val onPresence: () -> Unit) {
     private val worker = Executors.newSingleThreadExecutor()
     private val detector = MotionDetector()
+    init { detector.minCells = MotionDetector.forDistance(Prefs(activity).wakeCm) }
     private var provider: ProcessCameraProvider? = null
     private var wanted = false
     private var lastFrame = 0L
@@ -56,6 +57,9 @@ class PresenceCamera(private val activity: ComponentActivity, private val onPres
 
     /** L'éclairage vient de changer : on ignore environ 2 secondes pour ne pas se réveiller soi-même. */
     fun settle() = synchronized(detector) { detector.settle(8) }
+
+    /** Distance de réveil choisie par un parent dans 📺 Télé (en cm, 0 = loin). */
+    fun setDistance(cm: Int) { detector.minCells = MotionDetector.forDistance(cm) }
 
     fun stop() {
         wanted = false

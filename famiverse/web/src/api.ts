@@ -93,7 +93,7 @@ export type PauseKind = 'vacation' | 'illness' | 'travel' | 'other';
 export interface TvSettings {
   message: string | null; messageAt: string | null; darkFrom: string; darkTo: string; quietFrom: string; quietTo: string;
   language: 'alternate' | 'fr' | 'ar'; slideSeconds: number; photos: boolean; offers: boolean; encouragements: boolean; hideCoins: boolean;
-  clock: TvClock; hiddenChildren: number[];
+  clock: TvClock; hiddenChildren: number[]; wakeCm: 0 | 50 | 70 | 100 | 200;
 }
 export interface TvDevice {
   id: number; name: string; createdAt: string; lastSeenAt: string | null; revoked: boolean;

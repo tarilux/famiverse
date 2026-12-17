@@ -1702,6 +1702,10 @@ const ar: Record<MessageKey, string> = {
   "errors.book.archived": "تم حفظ هذا الكتاب جانباً.",
   "errors.book.chapters_below_read": "غير ممكن: فصول أبعد مقروءة بالفعل.",
   "errors.book.invalid_children": "اختاروا أطفالاً من العائلة.",
+  "tv.wake": "إيقاظ اللوحة",
+  "tv.wakeHelp": "تعود اللوحة من وضع السكون عندما ترى الكاميرا شخصاً على هذه المسافة تقريباً (تقدير: كلما اقترب الشخص كبر في الصورة). لمس الشاشة يعمل دائماً. يلزم تطبيق اللوحة 1.1.0.",
+  "tv.wakeCm": "≈ {n}",
+  "tv.wakeFar": "بعيد (سابقاً)",
 };
 
 export default ar;
