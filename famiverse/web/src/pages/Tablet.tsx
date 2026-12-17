@@ -13,7 +13,8 @@ import './tablet.css';
  */
 type L = 'fr' | 'ar';
 type Text = Record<string, string>;
-interface Mission { title: Text; picto: string | null; kind: 'mission' | 'habit'; state: 'todo' | 'waiting' | 'done'; optional: boolean; time: string | null }
+type Moment = 'morning' | 'after_school' | 'evening' | 'bedtime';
+interface Mission { title: Text; picto: string | null; kind: 'mission' | 'habit'; state: 'todo' | 'waiting' | 'done'; optional: boolean; time: string | null; moment?: Moment | null }
 interface Kid {
   id: number; firstName: string; avatarKey: string | null; photoUrl: string | null;
   photoCrop: { x: number; y: number; zoom: number } | null; onVacation: boolean;
@@ -43,6 +44,8 @@ const T = {
     rain: 'pluie {n} %', touch: 'Touchez l’écran pour vous connecter', other: 'العربية', offline: 'Pas de connexion au Pi',
     noLogin: 'Le Raspberry Pi ne répond pas : connexion impossible pour l’instant.',
     camera: 'La caméra surveille seulement si quelqu’un approche. Aucune image n’est gardée.', update: 'Mise à jour {v}',
+    m_morning: 'Matin', m_after_school: 'Après l’école', m_evening: 'Soir', m_bedtime: 'Coucher', next: 'Ensuite', momentDone: 'Fini pour ce moment 👍',
+    notDoneAt: 'Pas encore fait · {m}', doneChip: 'Fait', waitChip: 'En attente', todoChip: 'À faire', doneN: '{n} faite(s)',
   },
   ar: {
     missions: 'مهام اليوم', none: 'لا شيء مبرمج اليوم', allDone: 'تم كل شيء، أحسنت!', waiting: 'في انتظار التأكيد', bonus: 'إضافية', vacation: 'في عطلة 🌴',
@@ -51,6 +54,8 @@ const T = {
     rain: 'مطر {n}%', touch: 'المسوا الشاشة لتسجيل الدخول', other: 'Français', offline: 'لا اتصال بالخادم',
     noLogin: 'الخادم لا يستجيب: تعذر تسجيل الدخول الآن.',
     camera: 'الكاميرا ترصد فقط اقتراب شخص. لا تُحفظ أي صورة.', update: 'التحديث {v}',
+    m_morning: 'الصباح', m_after_school: 'بعد المدرسة', m_evening: 'المساء', m_bedtime: 'قبل النوم', next: 'بعد ذلك', momentDone: 'انتهى هذا الوقت 👍',
+    notDoneAt: 'لم يُنجز بعد · {m}', doneChip: 'تم', waitChip: 'في الانتظار', todoChip: 'للإنجاز', doneN: 'تم {n}',
   },
 } as const;
 const tt = (l: L, k: keyof typeof T.fr, v: Record<string, string | number> = {}) => T[l][k].replace(/\{(\w+)\}/g, (_, x) => String(v[x] ?? ''));
@@ -99,24 +104,59 @@ function Face({ c }: { c: Kid }) {
   );
 }
 
-function ChildColumn({ c, list, l }: { c: Kid; list: Mission[]; l: L }) {
-  const done = list.filter((m) => m.state === 'done').length;
+const MOMENTS: Moment[] = ['morning', 'after_school', 'evening', 'bedtime'];
+const ORDER: Record<Mission['state'], number> = { todo: 0, waiting: 1, done: 2 };
+const MOMENT_ICON: Record<Moment, string> = { morning: '🌅', after_school: '🎒', evening: '🌆', bedtime: '🌙' };
+/** Même règle que l'accueil du téléphone : Matin avant 12 h, Après l'école de 12 h à 18 h, Soir de 18 h à 21 h, Coucher ensuite. */
+function momentAt(hm: string): Moment {
+  const h = Number(hm.slice(0, 2)) + Number(hm.slice(3, 5)) / 60;
+  return h < 12 ? 'morning' : h < 18 ? 'after_school' : h < 21 ? 'evening' : 'bedtime';
+}
+
+/**
+ * Moment en cours (décisions de Papa, 17 déc. 2026) : en grand, les tâches du moment en cours, celles d'un moment passé
+ * pas encore faites et celles « Dans la journée » ; les moments à venir tiennent sur une ligne « Ensuite ».
+ */
+export function splitByMoment(list: Mission[], now: Moment) {
+  const cur = MOMENTS.indexOf(now);
+  const pos = (m: Mission) => (m.moment ? MOMENTS.indexOf(m.moment) : -1);
+  const shown = list.filter((m) => pos(m) === -1 || pos(m) === cur || (pos(m) < cur && m.state !== 'done'));
+  const later = MOMENTS.slice(cur + 1).map((k) => ({ k, n: list.filter((m) => m.moment === k && m.state !== 'done').length })).filter((x) => x.n > 0);
+  return { shown, later };
+}
+
+function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l: L; now: Moment; idx: number }) {
+  const done = all.filter((m) => m.state === 'done').length;
+  const { shown: list, later } = splitByMoment(all, now);
+  const cur = MOMENTS.indexOf(now);
+  const many = list.length > 6;
+  const doneShown = list.filter((m) => m.state === 'done').length;
   return (
-    <section className={`tb-card tb-child ${c.firstName.length > 8 ? 'tb-long' : ''} ${list.length > 8 ? 'tb-many' : ''}`}>
-      <header><Face c={c} /><h2>{c.firstName}</h2>{list.length > 0 && <span className="tb-count" dir="ltr">{done} / {list.length}</span>}</header>
-      {list.length === 0 ? <p className="tb-dim">{tt(l, c.onVacation ? 'vacation' : 'none')}</p> : (
+    <section className={`tb-card tb-child tb-c${idx % 4} ${c.firstName.length > 8 ? 'tb-long' : ''} ${many ? 'tb-many' : ''}`}>
+      <header><Face c={c} /><h2>{c.firstName}</h2>{all.length > 0 && <span className="tb-count" dir="ltr">{done} / {all.length}</span>}</header>
+      {all.length > 0 && <span className="tb-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.round((done / all.length) * 100))}%` }} /></span>}
+      {all.length > 0 && <p className="tb-moment">{MOMENT_ICON[now]} {tt(l, `m_${now}` as keyof typeof T.fr)}</p>}
+      {all.length === 0 ? <p className="tb-dim">{tt(l, c.onVacation ? 'vacation' : 'none')}</p> : list.length === 0 ? <p className="tb-dim">{tt(l, 'momentDone')}</p> : (
         <ul>
           {/* Longue liste : ce qui reste à faire en haut, ce qui est fait en bas. */}
-          {[...list].sort((a, b) => Number(a.state !== 'todo') - Number(b.state !== 'todo')).map((m, i) => (
-            <li key={i} className={`tb-${m.state}`}>
-              <span aria-hidden="true">{m.state === 'done' ? '✅' : m.state === 'waiting' ? '⏳' : '⬜'}</span>
-              <span className="tb-title">{m.picto ? `${m.picto} ` : ''}<bdi>{tr(l, m.title)}</bdi>
-                {(m.state === 'waiting' || m.optional) && <small> · {tt(l, m.state === 'waiting' ? 'waiting' : 'bonus')}</small>}</span>
+          {/* Liste longue : à faire, puis en attente ; ce qui est fait tient sur une ligne « ✓ 3 faites ». */}
+          {[...list].filter((m) => !many || m.state !== 'done').sort((a, b) => ORDER[a.state] - ORDER[b.state]).map((m, i) => (
+            <li key={i} className={`tb-${m.state} tb-k${i % 4}`}>
+              <span className="tb-pic" aria-hidden="true">{m.picto ?? '⭐'}</span>
+              <span className="tb-title"><bdi>{tr(l, m.title)}</bdi>
+                {m.moment && MOMENTS.indexOf(m.moment) < cur && m.state !== 'done'
+                  ? <small className="tb-before">{MOMENT_ICON[m.moment]} {tt(l, 'notDoneAt', { m: tt(l, `m_${m.moment}` as keyof typeof T.fr) })}</small>
+                  : m.optional ? <small>⭐ {tt(l, 'bonus')}</small> : null}</span>
+              <span className="tb-state">{m.state === 'done' ? <span className="tb-chip tb-ok">✓ {tt(l, 'doneChip')}</span>
+                : m.state === 'waiting' ? <span className="tb-chip tb-wait">⏳ {tt(l, 'waitChip')}</span>
+                : <span className="tb-todo-dot" role="img" aria-label={tt(l, 'todoChip')} />}</span>
             </li>
           ))}
+          {many && doneShown > 0 && <li className="tb-done tb-done-sum"><span className="tb-chip tb-ok">✓ {tt(l, 'doneN', { n: doneShown })}</span></li>}
         </ul>
       )}
-      {list.length > 0 && done === list.length && <p className="tb-bravo">🎉 {tt(l, 'allDone')}</p>}
+      {later.length > 0 && <p className="tb-next">{tt(l, 'next')} : {later.map((x) => `${MOMENT_ICON[x.k]} ${tt(l, `m_${x.k}` as keyof typeof T.fr)} ${x.n}`).join(' · ')}</p>}
+      {all.length > 0 && done === all.length && <p className="tb-bravo">🎉 {tt(l, 'allDone')}</p>}
     </section>
   );
 }
@@ -142,7 +182,7 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
       </header>
       <main className="tb-main">
         <div className="tb-children" aria-label={tt(l, 'missions')}>
-          {b.children.map((c) => <ChildColumn key={c.id} c={c} l={l} list={b.missions.find((m) => m.childId === c.id)?.missions ?? []} />)}
+          {b.children.map((c, i) => <ChildColumn key={c.id} idx={i} c={c} l={l} now={momentAt(hm)} list={b.missions.find((m) => m.childId === c.id)?.missions ?? []} />)}
         </div>
         <div className="tb-side">
           <section className="tb-card">
@@ -300,7 +340,7 @@ export function TabletApp() {
   if (!code && !preview) {
     return <Pair kind="tablet" bad={bad} onCode={(c) => { localStorage.setItem(CODE_KEY, c); setBad(false); setSeen(Date.now()); setNow(Date.now()); setCode(c); }} />;
   }
-  if (!board) return <div className="tv tv-dark tv-center-screen">{offline ? T.fr.offline : '…'}</div>;
+  if (!board) return <div className="tv tb tv-center-screen">{offline ? T.fr.offline : '…'}</div>;
 
   const { hm, date, iso } = parts(now + offset, board.family.timezone, lang);
   const screen = { dir: lang === 'ar' ? 'rtl' as const : 'ltr' as const, lang, onClick: () => void open() };

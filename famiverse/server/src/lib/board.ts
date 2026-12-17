@@ -10,7 +10,9 @@ import { suggestPicto } from './pictos.js';
 const MOMENTS = ['morning', 'after_school', 'evening', 'bedtime'];
 const COUNTDOWN_MAX = 3;
 
-export interface BoardMission { title: Record<string, string>; picto: string | null; kind: 'mission' | 'habit'; state: 'todo' | 'waiting' | 'done'; optional: boolean; time: string | null }
+export interface BoardMission { title: Record<string, string>; picto: string | null; kind: 'mission' | 'habit'; state: 'todo' | 'waiting' | 'done'; optional: boolean; time: string | null;
+  /** Moment de la journée (null = « Dans la journée ») : la tablette montre le moment en cours (décision de Papa, 17 déc. 2026). */
+  moment: string | null }
 
 export function dayBoard(db: DB, familyId: number, today: string, childIds: number[]) {
   const q = db.prepare(`SELECT o.title_snapshot, o.status, o.optional, t.kind, t.picto, t.moment AS day_moment, t.due_time, c.code AS category
@@ -21,7 +23,7 @@ export function dayBoard(db: DB, familyId: number, today: string, childIds: numb
     missions: (q.all(id, today) as { title_snapshot: string; status: string; optional: number; kind: 'mission' | 'habit'; picto: string | null; category: string | null; day_moment: string | null; due_time: string | null }[])
       .sort((a, b) => rank(a) - rank(b) || (a.due_time ?? '99').localeCompare(b.due_time ?? '99'))
       .map((o): BoardMission => ({
-        title: JSON.parse(o.title_snapshot) as Record<string, string>, picto: o.picto ?? suggestPicto(JSON.parse(o.title_snapshot), o.category), kind: o.kind, optional: o.optional === 1, time: o.due_time,
+        title: JSON.parse(o.title_snapshot) as Record<string, string>, picto: o.picto ?? suggestPicto(JSON.parse(o.title_snapshot), o.category), kind: o.kind, optional: o.optional === 1, time: o.due_time, moment: o.day_moment,
         // Une mission refusée est simplement « à faire » : le refus se voit seulement dans le profil de l'enfant.
         state: o.status === 'validated' ? 'done' : o.status === 'submitted' ? 'waiting' : 'todo',
       })),
