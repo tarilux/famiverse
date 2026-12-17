@@ -54,13 +54,23 @@ function BookAction({ b, p, onDone, big }: { b: Book; p: BookProgress; onDone: (
   const errText = useErrorText();
   const [busy, setBusy] = useState(false);
   if (p.finishedAt) return <span className="chip book-done">🏆 {t('read.finished')}</span>;
-  if (p.next === null) return <span className="chip kid-wait">⏳ {t('read.waitingN', { n: p.waiting })}</span>;
-  return (
-    <button type="button" className={`btn ${big ? 'gold book-big-btn' : 'gold small'}`} disabled={busy} onClick={async (e) => {
+  const undoBtn = p.waitingId !== null && (
+    <button type="button" className="btn ghost small" title={t('child.undoHelp')} disabled={busy} onClick={async (e) => {
       e.preventDefault(); e.stopPropagation();
       setBusy(true);
-      try { const c = await finishNext(b); onDone(t('read.sent', { n: c })); } catch (err) { onDone(`!${errText(err)}`); } finally { setBusy(false); }
-    }}>{t(p.nextRedo ? 'read.redoBtn' : 'read.doneBtn', { n: p.next })}</button>
+      try { await api.unsubmit(p.waitingId!); onDone(t('read.undone')); } catch (err) { onDone(`!${errText(err)}`); } finally { setBusy(false); }
+    }}>{t('child.undo')}</button>
+  );
+  if (p.next === null) return <><span className="chip kid-wait">⏳ {t('read.waitingN', { n: p.waiting })}</span>{undoBtn}</>;
+  return (
+    <>
+      <button type="button" className={`btn ${big ? 'gold book-big-btn' : 'gold small'}`} disabled={busy} onClick={async (e) => {
+        e.preventDefault(); e.stopPropagation();
+        setBusy(true);
+        try { const c = await finishNext(b); onDone(t('read.sent', { n: c })); } catch (err) { onDone(`!${errText(err)}`); } finally { setBusy(false); }
+      }}>{t(p.nextRedo ? 'read.redoBtn' : 'read.doneBtn', { n: p.next })}</button>
+      {undoBtn}
+    </>
   );
 }
 

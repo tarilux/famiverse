@@ -121,7 +121,7 @@ const j = (s: string | null) => (s ? JSON.parse(s) : null);
 export interface OccRow {
   id: number; task_id: number; child_id: number; scheduled_date: string; due_at: string | null; title_snapshot: string;
   coins_planned: number; xp_planned: number; coins_awarded: number | null; xp_awarded: number | null; status: string;
-  submitted_at: string | null; decided_at: string | null; decision_note: string | null;
+  submitted_at: string | null; decided_at: string | null; decision_note: string | null; decided_by?: number | null;
   kind: string; category_id: number | null; family_id: number; first_name: string; day_moment: string | null; weekly_target: number | null;
   auto_validate: number; delegation_id: number | null; delegation_json: string | null;
   task_coins: number; offer_id: number | null; offer_json: string | null;
@@ -141,6 +141,16 @@ export const OCC_SELECT = `SELECT o.*, t.kind, t.category_id, t.family_id, t.mom
     ORDER BY d.id DESC LIMIT 1) AS delegation_json
   FROM occurrence o JOIN task t ON t.id = o.task_id JOIN user u ON u.id = o.child_id`;
 
+/** Délai pour annuler une habitude validée automatiquement après « J'ai fini » (décision de Papa, 17 déc. 2026). */
+export const CHILD_UNDO_AUTO_MS = 10 * 60_000;
+
+/** « J'ai fini » annulable par l'enfant : tant qu'aucun parent n'a validé, ou 10 min pour une habitude validée automatiquement. */
+export function childCanUndo(o: OccRow, now = Date.now()): boolean {
+  if (o.status === 'submitted') return true;
+  return o.status === 'validated' && o.kind === 'habit' && o.auto_validate === 1 && (o.decided_by ?? null) === null
+    && !!o.decided_at && Date.parse(o.decided_at) >= now - CHILD_UNDO_AUTO_MS;
+}
+
 export function occDto(o: OccRow) {
   return {
     id: o.id, taskId: o.task_id, kind: o.kind, childId: o.child_id, childName: o.first_name, date: o.scheduled_date,
@@ -158,6 +168,8 @@ export function occDto(o: OccRow) {
     photoUrl: taskPhotoUrl(o.task_id, o.photo_path),
     // « L'oubli compte » pour cette tâche, et « Pas faite » (pas faite, sans oubli, car l'oubli ne compte pas).
     countsMissed: o.counts_missed === 1, notDone: o.not_counted === 1,
+    // L'enfant peut annuler son « J'ai fini » (décisions de Papa, 17 déc. 2026).
+    childUndo: childCanUndo(o),
     // Espace Lecture : chapitre d'un livre (affiché dans « Ma lecture », pas dans la liste des missions du jour).
     bookId: o.book_id ?? null, chapter: o.chapter ?? null,
   };
@@ -639,6 +651,16 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
   function unvalidateOne(o: OccRow, u: SessionUser) {
     if (o.status !== 'validated') throw new AppError(409, 'occurrence.not_validated', { id: o.id });
     if (!o.decided_at || o.decided_at < undoLimit()) throw new AppError(409, 'occurrence.undo_too_late', { id: o.id, days: UNDO_DAYS });
+    const taken = takeBack(o, u.id);
+    setStatus(o, 'submitted', u.id, undefined, { coins_awarded: null, xp_awarded: null, decided_at: null, decided_by: null,
+      submitted_at: o.submitted_at ?? isoNow() });
+    audit(db, { familyId: u.familyId, actorId: u.id, action: 'occurrence.unvalidate', entityType: 'occurrence', entityId: o.id,
+      data: { childId: o.child_id, coins: taken.coins, xp: taken.xp, planned: { coins: o.coins_awarded, xp: o.xp_awarded } } });
+    return taken;
+  }
+
+  /** Retire les pièces et l'XP crédités pour une occurrence (ce qui reste si une partie est déjà dépensée). */
+  function takeBack(o: OccRow, actorId: number) {
     const credits = db.prepare(`SELECT l.id, l.currency, l.amount FROM ledger_entry l WHERE l.source_type = 'occurrence' AND l.source_id = ?
       AND l.direction = 'credit' AND NOT EXISTS (SELECT 1 FROM ledger_entry c WHERE c.corrects_entry_id = l.id)`).all(o.id) as
       { id: number; currency: 'coins' | 'xp'; amount: number }[];
@@ -647,15 +669,37 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
       const bal = balance(db, o.child_id);
       const amount = Math.min(c.amount, c.currency === 'coins' ? bal.coins : bal.xp);
       record(db, { childId: o.child_id, currency: c.currency, direction: 'debit', amount, sourceType: 'correction', sourceId: o.id,
-        correctsEntryId: c.id, reason: 'validation_undo', actorId: u.id });
+        correctsEntryId: c.id, reason: 'validation_undo', actorId });
       taken[c.currency] += amount;
     }
-    setStatus(o, 'submitted', u.id, undefined, { coins_awarded: null, xp_awarded: null, decided_at: null, decided_by: null,
-      submitted_at: o.submitted_at ?? isoNow() });
-    audit(db, { familyId: u.familyId, actorId: u.id, action: 'occurrence.unvalidate', entityType: 'occurrence', entityId: o.id,
-      data: { childId: o.child_id, coins: taken.coins, xp: taken.xp, planned: { coins: o.coins_awarded, xp: o.xp_awarded } } });
     return taken;
   }
+
+  /**
+   * L'enfant annule son « J'ai fini » appuyé par erreur : la mission redevient « à faire » (ou « à refaire »)
+   * et disparaît de la notification des parents. Habitude validée automatiquement : pièces et XP retirés (10 min).
+   */
+  app.post('/api/occurrences/:id/unsubmit', async (req) => {
+    const u = requireUser(req);
+    if (u.role !== 'child') throw forbidden();
+    const o = getOcc(u, IdParam.parse(req.params).id);
+    if (!childCanUndo(o)) throw new AppError(409, 'occurrence.not_unsubmittable');
+    db.transaction(() => {
+      let cur = o;
+      if (o.status === 'validated') {
+        takeBack(o, u.id);
+        setStatus(o, 'submitted', u.id, undefined, { coins_awarded: null, xp_awarded: null, decided_at: null, decided_by: null });
+        cur = getOcc(u, o.id);
+      }
+      // Statut d'avant « J'ai fini » : « à refaire » si un parent l'avait refusée, sinon « à faire ».
+      const prev = db.prepare("SELECT from_status FROM occurrence_event WHERE occurrence_id = ? AND to_status = 'submitted' AND from_status IN ('planned','rejected') ORDER BY id DESC LIMIT 1")
+        .get(o.id) as { from_status: string } | undefined;
+      setStatus(cur, prev?.from_status ?? 'planned', u.id, undefined, { submitted_at: null });
+      unmergeSubmitted(db, o.id);
+      audit(db, { familyId: u.familyId, actorId: u.id, action: 'occurrence.unsubmit', entityType: 'occurrence', entityId: o.id });
+    })();
+    return { occurrence: occDto(getOcc(u, o.id)) };
+  });
 
   app.post('/api/occurrences/unvalidate', async (req) => {
     const u = requireParent(req);

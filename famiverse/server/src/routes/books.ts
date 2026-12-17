@@ -50,7 +50,9 @@ export function bookProgress(db: DB, b: BookRow, childId: number) {
   const idx = states.findIndex((s) => s !== 'read' && s !== 'waiting');
   const finishedAt = read === b.chapters
     ? rows.filter((r) => r.status === 'validated').reduce((m, r) => (r.decided_at && r.decided_at > m ? r.decided_at : m), '') || null : null;
-  return { childId, states, read, waiting, next: idx === -1 ? null : idx + 1, nextRedo: idx !== -1 && states[idx] === 'redo', coins, xp, finishedAt };
+  // Chapitre envoyé et pas encore validé : l'enfant peut annuler son « J'ai lu ».
+  const waitingId = [...last.values()].filter((r) => r.status === 'submitted').sort((x, y) => y.chapter - x.chapter)[0]?.id ?? null;
+  return { childId, states, read, waiting, waitingId, next: idx === -1 ? null : idx + 1, nextRedo: idx !== -1 && states[idx] === 'redo', coins, xp, finishedAt };
 }
 
 /** Espace Lecture (décisions de Papa du 17 déc. 2026). */

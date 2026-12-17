@@ -49,7 +49,7 @@ export interface Occurrence {
   /** V1.2 : facultative ce jour-là (mission facultative ou jour d'anniversaire), pictogramme et photo. */
   optional: boolean; picto: string; photoUrl: string | null;
   /** L'oubli compte pour cette tâche ; notDone : pas faite, sans oubli (l'oubli ne compte pas). */
-  countsMissed: boolean; notDone: boolean;
+  countsMissed: boolean; notDone: boolean; childUndo: boolean;
   /** Espace Lecture : chapitre d'un livre (null pour une mission ordinaire). */
   bookId: number | null; chapter: number | null;
 }
@@ -115,7 +115,7 @@ export interface Penalty {
 export interface Sibling { id: number; firstName: string; avatarKey: string | null; photoUrl: string | null; photoCrop: Crop | null }
 /** Espace Lecture (17 déc. 2026). États des chapitres : lu, en attente, à refaire, préparé ; null = pas encore lu. */
 export interface BookProgress {
-  childId: number; states: ('read' | 'waiting' | 'redo' | 'todo' | null)[]; read: number; waiting: number; next: number | null; nextRedo: boolean;
+  childId: number; states: ('read' | 'waiting' | 'redo' | 'todo' | null)[]; read: number; waiting: number; waitingId: number | null; next: number | null; nextRedo: boolean;
   coins: number; xp: number; finishedAt: string | null;
 }
 export interface Book {
@@ -462,6 +462,7 @@ export const api = {
     return request<{ today: string; occurrences: Occurrence[] }>('GET', `/api/occurrences?${p}`);
   },
   pending: () => request<{ occurrences: Occurrence[] }>('GET', '/api/occurrences/pending'),
+  unsubmit: (id: number) => request<{ occurrence: Occurrence }>('POST', `/api/occurrences/${id}/unsubmit`),
   submit: (id: number) => request<{ occurrence: Occurrence }>('POST', `/api/occurrences/${id}/submit`),
   // Délégation entre enfants (V1.1)
   delegations: () => request<{ incoming?: Delegation[]; outgoing?: Delegation[]; siblings?: Sibling[]; delegations?: Delegation[] }>('GET', '/api/delegations'),

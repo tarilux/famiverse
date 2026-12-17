@@ -236,6 +236,10 @@ function ChildHome() {
     // refresh() : une habitude en validation automatique change tout de suite les pièces et l'XP affichés.
     try { await api.submit(o.id); await Promise.all([load(), refresh()]); } catch (e) { setError(errText(e)); }
   }
+  async function undo(o: Occurrence) {
+    setError('');
+    try { await api.unsubmit(o.id); await Promise.all([load(), refresh()]); } catch (e) { setError(errText(e)); await load(); }
+  }
   async function delegationAct(fn: () => Promise<unknown>) {
     setError('');
     try { await fn(); await load(); } catch (e) { setError(errText(e)); await load(); }
@@ -297,6 +301,7 @@ function ChildHome() {
         {/* Peaufiner (décision de Papa, 17 déc. 2026) : « ⏳ En attente » jusqu'à la validation, puis « ✓ Fait ». */}
         {o.status === 'submitted' && <span className="chip kid-wait" title={t('child.waiting')}>{t('kid.waiting')}</span>}
         {o.status === 'validated' && <span className="chip ok kid-done" title={t('child.earned', { coins: o.coinsAwarded ?? 0, xp: o.xpAwarded ?? 0 })}>{t('kid.done')}</span>}
+        {o.childUndo && <button className="btn ghost small kid-undo" title={t('child.undoHelp')} onClick={() => void undo(o)}>{t('child.undo')}</button>}
         {o.status === 'excused' && (o.notDone ? <span className="chip kid-notdone">{t('miss.notDone')}</span> : <span className="chip">{t('occ.status.excused')}</span>)}
         {o.status === 'missed' && <span className="chip kid-missed">✕ {t('miss.missed')}</span>}
       </div>
