@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { nameIn, useArabicNames } from '../names';
 import { badgeIcon } from './Badges';
 import { AVATARS } from '../components/ui';
 import './tv.css';
@@ -246,7 +247,7 @@ function ChildSlide({ c, l }: { c: Child; l: L }) {
     <div className="tv-card tv-child">
       <Face c={c} size="26vh" />
       <div className="tv-child-main">
-        <h1>{c.firstName}</h1>
+        <h1>{nameIn(l, c.firstName)}</h1>
         <div className="tv-level">{tt(l, 'level')} {level.number} · {tr(l, level.name)}</div>
         <div className="tv-bar"><div style={{ width: `${pct}%` }} /></div>
         <div className="tv-small">{level.nextThreshold === null ? tt(l, 'max') : tt(l, 'next', { n: level.nextThreshold - c.xp })}</div>
@@ -285,7 +286,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
     case 'badge': return (
       <div className="tv-card tv-center tv-bravo">
         <div className="tv-big-icon">{badgeIcon(s.b)}</div>
-        <h1>{tt(l, 'bravo', { name: s.b.firstName })}</h1>
+        <h1>{tt(l, 'bravo', { name: nameIn(l, s.b.firstName) })}</h1>
         <p className="tv-lead">{tt(l, 'newBadge')} : <b>{tr(l, s.b.name)}</b></p>
         {s.child && <Face c={s.child} size="14vh" />}
       </div>
@@ -297,7 +298,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
           {feed.children.map((c) => (
             <div key={c.id} className="tv-member">
               <Face c={c} size="17vh" />
-              <b>{c.firstName}</b>
+              <b>{nameIn(l, c.firstName)}</b>
               <span className="tv-small">{tt(l, 'level')} {c.level.number}</span>
               <div className="tv-bar tv-bar-sm"><div style={{ width: `${levelPct(c)}%` }} /></div>
             </div>
@@ -309,7 +310,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
       <div className="tv-card tv-center">
         <Face c={s.child} size="16vh" />
         <h1>{tt(l, 'effort')}</h1>
-        <p className="tv-lead">{s.child.firstName} · {tt(l, 'soon')}</p>
+        <p className="tv-lead">{nameIn(l, s.child.firstName)} · {tt(l, 'soon')}</p>
         <div className="tv-bar tv-bar-wide"><div className="tv-glow-bar" style={{ width: `${levelPct(s.child)}%` }} /></div>
         <p className="tv-lead"><b dir="ltr">{s.child.xp} / {s.child.level.nextThreshold} XP</b></p>
         <p className="tv-small">{tt(l, 'onlyXp', { n: s.child.xpToNext ?? 0 })}</p>
@@ -319,7 +320,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
       <div className="tv-card tv-center tv-bravo">
         <div className="tv-big-icon tv-glow">⭐</div>
         <h1>{tt(l, 'levelUp')}</h1>
-        <p className="tv-lead">{tt(l, 'reached', { name: s.child.firstName, n: s.child.level.number })} · <b>{tr(l, s.child.level.name)}</b></p>
+        <p className="tv-lead">{tt(l, 'reached', { name: nameIn(l, s.child.firstName), n: s.child.level.number })} · <b>{tr(l, s.child.level.name)}</b></p>
         <Face c={s.child} size="14vh" />
       </div>
     );
@@ -327,13 +328,13 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
       <div className="tv-card tv-center tv-bravo">
         <div className="tv-big-icon tv-glow">🎯</div>
         <h1>{tt(l, 'goals')}</h1>
-        {feed.goalsReached.map((g) => <p key={g.id} className="tv-lead"><b>{tr(l, g.title)}</b> — {tt(l, 'together', { names: names(l, g.children) })}</p>)}
+        {feed.goalsReached.map((g) => <p key={g.id} className="tv-lead"><b>{tr(l, g.title)}</b> — {tt(l, 'together', { names: names(l, g.children.map((x) => nameIn(l, x))) })}</p>)}
       </div>
     );
     case 'birthdayToday': return (
       <div className="tv-card tv-center tv-bravo tv-party">
         <div className="tv-big-icon tv-glow">🎂</div>
-        <h1>{tt(l, 'hbd', { name: s.b.name })}</h1>
+        <h1>{tt(l, 'hbd', { name: nameIn(l, s.b.name) })}</h1>
         {s.b.age !== null && <p className="tv-lead">{tt(l, 'hbdAge', { n: s.b.age })}</p>}
         {(() => { const c = feed.children.find((k) => k.firstName === s.b.name && s.b.isChild); return c ? <Face c={c} size="16vh" /> : null; })()}
       </div>
@@ -341,7 +342,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
     case 'vacation': return (
       <div className="tv-card tv-center tv-party">
         <div className="tv-big-icon">🌴</div>
-        <h1>{s.children.length === feed.children.length ? tt(l, 'holidays') : tt(l, 'holidaysFor', { names: names(l, s.children.map((c) => c.firstName)) })}</h1>
+        <h1>{s.children.length === feed.children.length ? tt(l, 'holidays') : tt(l, 'holidaysFor', { names: names(l, s.children.map((c) => nameIn(l, c.firstName))) })}</h1>
         <div className="tv-family">{s.children.map((c) => <Face key={c.id} c={c} size="14vh" />)}</div>
       </div>
     );
@@ -370,7 +371,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
         <h2>🎂 {tt(l, 'birthdays')}</h2>
         <ul className="tv-list">
           {feed.birthdays.filter((b) => b.inDays > 0).map((b) => (
-            <li key={b.key}><b>{b.name}</b>{b.age !== null ? ` · ${tt(l, 'turns', { n: b.age })}` : ''}
+            <li key={b.key}><b>{nameIn(l, b.name)}</b>{b.age !== null ? ` · ${tt(l, 'turns', { n: b.age })}` : ''}
               <span className="tv-small"> — {b.inDays === 0 ? tt(l, 'today') : b.inDays === 1 ? tt(l, 'tomorrow') : tt(l, 'inDays', { n: b.inDays })}</span></li>
           ))}
         </ul>
@@ -390,6 +391,7 @@ function SlideView({ s, feed, l, photoUrls, idx }: { s: Slide; feed: Feed; l: L;
 }
 
 export function TvApp() {
+  useArabicNames();
   const [code, setCode] = useState<string | null>(() => {
     const q = new URLSearchParams(window.location.search).get('code');
     if (q) { localStorage.setItem(CODE_KEY, q.toUpperCase()); window.history.replaceState(null, '', '/tv'); return q.toUpperCase(); }
@@ -482,7 +484,7 @@ export function TvApp() {
         {s ? <SlideView s={s} feed={feed} l={l} photoUrls={photoUrls} idx={idx} /> : <div className="tv-card tv-center"><h1>{feed.family.name}</h1></div>}
       </main>
       {bed.length > 0 && (
-        <div className="tv-bed">{bed.map((c) => <span key={c.id}>{tt(l, 'bed', { name: c.firstName, t: fmtTime(c.bedtime!, l) })}</span>)}</div>
+        <div className="tv-bed">{bed.map((c) => <span key={c.id}>{tt(l, 'bed', { name: nameIn(l, c.firstName), t: fmtTime(c.bedtime!, l) })}</span>)}</div>
       )}
     </div>
   );

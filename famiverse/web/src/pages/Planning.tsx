@@ -32,7 +32,7 @@ const STATUS_ICON: Record<OccStatus, string> = {
 };
 
 export function Planning() {
-  const { t, locale, formatDate } = useI18n();
+  const { nm, t, locale, formatDate } = useI18n();
   const { user } = useSession();
   const errText = useErrorText();
   const isParent = user?.role === 'parent';
@@ -98,7 +98,7 @@ export function Planning() {
           <button type="button" className={`pick-child ${childId === null ? 'selected' : ''}`} onClick={() => setChildId(null)}>{t('planning.all')}</button>
           {children.map((c) => (
             <button key={c.id} type="button" className={`pick-child ${childId === c.id ? 'selected' : ''}`} onClick={() => setChildId(c.id)}>
-              <Avatar profile={c} size={26} /> {c.firstName}
+              <Avatar profile={c} size={26} /> {nm(c.firstName)}
             </button>
           ))}
         </div>
@@ -106,7 +106,7 @@ export function Planning() {
       {isParent && children.length > 0 && <PauseManager kids={children} today={today} pauses={pauses} onChanged={() => { reload(); setVersion((v) => v + 1); }} />}
       <h2 style={{ margin: 0 }}>{title}</h2>
       {pauses.filter((p) => p.from <= to && p.to >= from && (childId === null || p.children.some((c) => c.id === childId))).map((p) => (
-        <span key={p.id} className="dim small">⏸️ {isParent ? `${p.children.map((c) => c.name).join(', ')} : ` : ''}{t('pause.line', { period: period(p) })}{p.reason ? ` · ${p.reason}` : ''}</span>
+        <span key={p.id} className="dim small">⏸️ {isParent ? `${p.children.map((c) => nm(c.name)).join(', ')} : ` : ''}{t('pause.line', { period: period(p) })}{p.reason ? ` · ${p.reason}` : ''}</span>
       ))}
       <Alert kind="error">{error}</Alert>
       {list === null ? <p className="dim">{t('common.loading')}</p>

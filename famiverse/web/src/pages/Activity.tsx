@@ -22,7 +22,7 @@ function keyFor(action: string): MessageKey {
 }
 
 function useEventText() {
-  const { t, tr } = useI18n();
+  const { nm, t, tr } = useI18n();
   const period = usePauseText();
   return (e: ActivityEvent): { text: string; detail: string | null } => {
     const d = e.data;
@@ -33,8 +33,8 @@ function useEventText() {
     const self = e.actor && e.children.length === 1 && e.children[0].id === e.actor.id;
     const key = self && e.action === 'profile.update' ? 'act.profile.self' : self && e.action.startsWith('photo.') ? 'act.photo.self' : keyFor(e.action);
     const text = t(key, {
-      actor: e.actor?.name ?? 'FAMIVERSE', title, amount, cost: num(d.cost), to: num(d.to),
-      child: e.children.map((c) => c.name).join(', '), action: e.action,
+      actor: e.actor?.name ? nm(e.actor.name) : 'FAMIVERSE', title, amount, cost: num(d.cost), to: num(d.to),
+      child: e.children.map((c) => nm(c.name)).join(', '), action: e.action,
     });
     let detail: string | null = null;
     if (e.action === 'occurrence.validate' && amount) detail = `+ ${amount}`;
@@ -52,7 +52,7 @@ function useEventText() {
  * Parent : filtres enfant / type / période. Enfant : son historique personnel (filtre par type seulement).
  */
 export function ActivityFeed({ kids, initialChild }: { kids?: Profile[]; initialChild?: number }) {
-  const { t, locale } = useI18n();
+  const { nm, t, locale } = useI18n();
   const errText = useErrorText();
   const text = useEventText();
   const [childId, setChildId] = useState<number | undefined>(initialChild);
@@ -90,7 +90,7 @@ export function ActivityFeed({ kids, initialChild }: { kids?: Profile[]; initial
               onClick={() => setChildId(undefined)}>👨‍👩‍👧‍👦 {t('act.everyone')}</button>
             {kids.map((k) => (
               <button key={k.id} type="button" className={`pick-child ${childId === k.id ? 'selected' : ''}`} aria-pressed={childId === k.id}
-                onClick={() => setChildId(k.id)}><Avatar profile={k} size={28} /> {k.firstName}</button>
+                onClick={() => setChildId(k.id)}><Avatar profile={k} size={28} /> {nm(k.firstName)}</button>
             ))}
           </div>
         )}
@@ -127,7 +127,7 @@ export function ActivityFeed({ kids, initialChild }: { kids?: Profile[]; initial
                   <span>{main}</span>
                   {detail && <span className="small dim">{detail}</span>}
                   {kids && e.children.length > 0 && (
-                    <span className="small">{e.children.map((c) => <span key={c.id} className="chip" style={{ marginInlineEnd: 6 }}>{c.name}</span>)}</span>
+                    <span className="small">{e.children.map((c) => <span key={c.id} className="chip" style={{ marginInlineEnd: 6 }}>{nm(c.name)}</span>)}</span>
                   )}
                 </span>
                 <span className="dim small activity-time">{time(e.at)}</span>

@@ -19,11 +19,11 @@ function GoalProgress({ g }: { g: Goal }) {
 }
 
 function GoalInfo({ g }: { g: Goal }) {
-  const { t, formatDate } = useI18n();
+  const { nm, t, formatDate } = useI18n();
   return (
     <span className="dim small">
       {/* Caractères d'isolement : chaque nom garde son montant, aussi en arabe (droite à gauche). */}
-      {g.children.map((c) => `⁨${c.name}${c.coins === undefined ? '' : ` : ${c.coins} 🪙`}⁩`).join(' · ')}
+      {g.children.map((c) => `⁨${nm(c.name)}${c.coins === undefined ? '' : ` : ${c.coins} 🪙`}⁩`).join(' · ')}
       {g.deadline && g.status === 'open' ? ` · ${t('goal.until', { date: formatDate(g.deadline) })}` : ''}
     </span>
   );
@@ -127,7 +127,7 @@ export function GoalStrip() {
 interface Draft { titleFr: string; titleAr: string; target: string; deadline: string; childIds: number[] }
 
 export function GoalsAdmin() {
-  const { t, tr } = useI18n();
+  const { nm, t, tr } = useI18n();
   const errText = useErrorText();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [finished, setFinished] = useState<Goal[]>([]);
@@ -194,7 +194,7 @@ export function GoalsAdmin() {
               return (
                 <button key={k.id} type="button" className={`pick-child ${on ? 'selected' : ''}`} aria-pressed={on}
                   onClick={() => setDraft({ ...draft, childIds: on ? draft.childIds.filter((x) => x !== k.id) : [...draft.childIds, k.id] })}>
-                  <Avatar profile={k} size={26} /> {k.firstName}
+                  <Avatar profile={k} size={26} /> {nm(k.firstName)}
                 </button>
               );
             })}

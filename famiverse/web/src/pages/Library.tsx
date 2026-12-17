@@ -27,7 +27,7 @@ const GROUPS: Record<Locale, string[]> = { fr: ['A – G', 'H – N', 'O – T',
 const newSeed = () => Math.floor(Math.random() * 2_000_000_000);
 
 export function LibraryPage() {
-  const { t, locale } = useI18n();
+  const { nm, t, locale } = useI18n();
   const { user } = useSession();
   const errText = useErrorText();
   const isParent = user?.role === 'parent';
@@ -131,7 +131,7 @@ export function LibraryPage() {
             <label className="field"><span>{t('lib.forChild')}</span>
               <select className="input" value={childId} onChange={(e) => setChildId(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">{t('lib.noChild')}</option>
-                {kids.map((c) => <option key={c.id} value={c.id}>{c.firstName}</option>)}
+                {kids.map((c) => <option key={c.id} value={c.id}>{nm(c.firstName)}</option>)}
               </select></label>
           )}
           {options.type === 'calc' && (<>

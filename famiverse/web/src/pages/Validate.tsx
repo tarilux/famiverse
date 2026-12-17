@@ -9,7 +9,7 @@ import { useI18n } from '../i18n';
  * « Excuser » dans le menu ⋯ ; oublis et missions pas encore faites repliés sous les missions.
  */
 export function Validate() {
-  const { t, tr, formatDate } = useI18n();
+  const { nm, t, tr, formatDate } = useI18n();
   const errText = useErrorText();
   const [pending, setPending] = useState<Occurrence[]>([]);
   const [todayOpen, setTodayOpen] = useState<Occurrence[]>([]);
@@ -70,7 +70,7 @@ export function Validate() {
     <div key={o.id} className="vrow">
       <span className="vpic" aria-hidden="true">{o.picto}</span>
       <span className="vtxt">
-        <b>{withChild ? `${o.childName} — ` : ''}{tr(o.title)}</b>
+        <b>{withChild ? `${nm(o.childName)} — ` : ''}{tr(o.title)}</b>
         <span className="small">
           +{o.coinsPlanned} 🪙{o.offer ? ` ${t('offer.chip', { m: String(o.offer.multiplier).replace('.', ',') })}` : ''} · +{o.xpPlanned} ⚡
           {o.date && withChild ? <span className="dim"> · {formatDate(o.date)}</span> : null}{o.status === 'rejected' ? <span className="dim"> · {t('occ.status.rejected')}</span> : null}
@@ -109,7 +109,7 @@ export function Validate() {
           <section key={k.id} className={`card stack vgroup kc-${kidColor(i)}`} style={{ gap: 4 }}>
             <div className="vhead">
               <Avatar profile={k} size={40} />
-              <b>{k.firstName}</b>
+              <b>{nm(k.firstName)}</b>
               {mine.length > 0 && <span className="pill">{mine.length}</span>}
               <span className="spacer" />
               {mine.length > 1 ? <button className="btn go small" disabled={busy} onClick={() => setConfirm(mine)}>{t('validate.all')}</button>

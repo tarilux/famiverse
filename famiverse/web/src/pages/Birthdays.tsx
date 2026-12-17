@@ -10,7 +10,7 @@ import { useSession } from '../session';
  * pièces offertes par les frères et sœurs le jour J ; page des proches pour les parents.
  */
 export function BirthdayStrip() {
-  const { t, formatDate } = useI18n();
+  const { nm, t, formatDate } = useI18n();
   const { user, refresh } = useSession();
   const errText = useErrorText();
   const [list, setList] = useState<UpcomingBirthday[]>([]);
@@ -23,7 +23,7 @@ export function BirthdayStrip() {
   if (!user || (!list.length && !msg)) return null;
   const mine = list.find((b) => b.userId === user.id && b.inDays === 0);
   const others = list.filter((b) => b !== mine);
-  const who = (b: UpcomingBirthday) => (b.relation ? `${b.name} (${b.relation})` : b.name);
+  const who = (b: UpcomingBirthday) => (b.relation ? `${nm(b.name)} (${b.relation})` : nm(b.name));
 
   async function give(e: FormEvent) {
     e.preventDefault();

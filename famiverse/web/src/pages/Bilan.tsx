@@ -8,7 +8,7 @@ const addDays = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`)
 
 /** Bilan de la semaine (décisions de Papa, 17 déc. 2026) : charge de chaque enfant et résumé, du lundi au dimanche. */
 export function BilanPage() {
-  const { t, tr, formatDate } = useI18n();
+  const { nm, t, tr, formatDate } = useI18n();
   const errText = useErrorText();
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<Bilan | null>(null);
@@ -42,7 +42,7 @@ export function BilanPage() {
             <section key={c.childId} className="card stack bilan-card">
               <div className="row" style={{ gap: 12 }}>
                 {kid && <Avatar profile={kid} size={48} />}
-                <h2 style={{ margin: 0, flex: 1 }}>{c.firstName}</h2>
+                <h2 style={{ margin: 0, flex: 1 }}>{nm(c.firstName)}</h2>
                 {c.pct !== null && <b className={`bilan-pct ${c.pct >= 75 ? 'good' : c.pct < 50 ? 'low' : ''}`}>{c.pct} %</b>}
               </div>
               {c.total === 0 ? <p className="dim">{t('bilan.noTasks')}</p> : (<>

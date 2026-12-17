@@ -8,6 +8,7 @@ export interface UserRow {
   role: 'parent' | 'child';
   admin_level: 'super_admin' | 'admin' | null;
   first_name: string;
+  first_name_ar: string | null;
   birth_date: string | null;
   age_band_override: string | null;
   avatar_key: string | null;
@@ -56,6 +57,7 @@ export function profileDto(db: DB, u: UserRow) {
     role: u.role,
     adminLevel: u.admin_level,
     firstName: u.first_name,
+    firstNameAr: u.first_name_ar,
     locale: u.locale,
     avatarKey: u.avatar_key,
     photoUrl: photoUrl(u),

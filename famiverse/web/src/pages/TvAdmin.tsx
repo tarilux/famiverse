@@ -8,7 +8,7 @@ import { useI18n } from '../i18n';
 
 /** Page des parents pour FAMIVERSE TV : box reliées, message, mode sombre, heures du coucher, album photo de la télé. */
 export function TvAdminPage() {
-  const { t, formatDate } = useI18n();
+  const { nm, t, formatDate } = useI18n();
   const errText = useErrorText();
   const [data, setData] = useState<TvAdmin | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -144,7 +144,7 @@ export function TvAdminPage() {
               const shown = !disp.hiddenChildren.includes(b.childId);
               return <button key={b.childId} type="button" aria-pressed={shown} className={`pick-child ${shown ? 'selected' : ''}`}
                 onClick={() => setDisp({ ...disp, hiddenChildren: shown ? [...disp.hiddenChildren, b.childId] : disp.hiddenChildren.filter((x) => x !== b.childId) })}>
-                {shown ? '👁️' : '🚫'} {b.firstName}</button>;
+                {shown ? '👁️' : '🚫'} {nm(b.firstName)}</button>;
             })}
           </div>
           <h3 style={{ margin: '8px 0 0' }}>📷 {t('tv.wake')}</h3>
@@ -170,7 +170,7 @@ export function TvAdminPage() {
         <p className="small dim" style={{ margin: 0 }}>{t('tv.bedtimesHelp')}</p>
         <div className="grid2">
           {data?.bedtimes.map((b) => (
-            <label key={b.childId} className="field"><span>{b.firstName}</span>
+            <label key={b.childId} className="field"><span>{nm(b.firstName)}</span>
               <input className="input" type="time" value={beds[b.childId] ?? ''} onChange={(e) => setBeds({ ...beds, [b.childId]: e.target.value })} /></label>
           ))}
         </div>
@@ -199,7 +199,7 @@ export function TvAdminPage() {
 
 /** Tablette : heures de connexion des enfants, et exceptions d'un parent pour aujourd'hui (décisions de Papa du 15 déc. 2026). */
 function TabletHours({ onError }: { onError: (e: unknown) => void }) {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const [a, setA] = useState<TabletAccess | null>(null);
   const [busy, setBusy] = useState(false);
   const load = () => api.tabletAccess().then(setA);
@@ -217,7 +217,7 @@ function TabletHours({ onError }: { onError: (e: unknown) => void }) {
       <p style={{ margin: 0 }}><b>{t('tablet.todayHours', { from: a.today.from, to: a.today.to })}</b> <span className="small dim">· {t(`tablet.reason.${a.today.reason}`)}</span></p>
       {a.children.map((c) => (
         <div key={c.childId} className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
-          <span><b>{c.firstName}</b> <span className="small dim">· {c.allowed ? t(c.extra ? 'tablet.openExtra' : 'tablet.openUntil', { time: c.until ?? '' })
+          <span><b>{nm(c.firstName)}</b> <span className="small dim">· {c.allowed ? t(c.extra ? 'tablet.openExtra' : 'tablet.openUntil', { time: c.until ?? '' })
             : c.next ? t(c.next.today ? 'tablet.closedToday' : 'tablet.closedTomorrow', { from: c.next.from, to: c.next.to }) : ''}</span></span>
           <span className="row" style={{ gap: 6 }}>
             <button className="btn ghost small" disabled={busy} onClick={() => set(c.childId, 'm30')}>{t('tablet.plus30')}</button>

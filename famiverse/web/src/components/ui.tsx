@@ -9,6 +9,7 @@ export const AVATARS: Record<string, string> = {
 };
 
 export function Avatar({ profile, size = 64 }: { profile: Pick<Profile, 'firstName' | 'avatarKey' | 'photoUrl' | 'photoCrop'>; size?: number }) {
+  const { nm } = useI18n();
   const crop = profile.photoCrop ?? { x: 50, y: 50, zoom: 1 };
   return (
     <div className="avatar" style={{ width: size, height: size }} aria-hidden="true">
@@ -16,7 +17,7 @@ export function Avatar({ profile, size = 64 }: { profile: Pick<Profile, 'firstNa
         <img src={profile.photoUrl} alt="" style={{ objectPosition: `${crop.x}% ${crop.y}%`, transform: `scale(${crop.zoom})`, transformOrigin: `${crop.x}% ${crop.y}%` }} />
       ) : (
         <span className="emoji" style={{ fontSize: size * 0.55 }}>
-          {profile.avatarKey ? AVATARS[profile.avatarKey] ?? '✨' : profile.firstName.slice(0, 1).toUpperCase()}
+          {profile.avatarKey ? AVATARS[profile.avatarKey] ?? '✨' : nm(profile.firstName).slice(0, 1).toUpperCase()}
         </span>
       )}
     </div>

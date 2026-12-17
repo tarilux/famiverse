@@ -57,8 +57,9 @@ export async function parentRoutes(app: FastifyInstance, ctx: AppContext) {
   app.patch('/api/parents/:id', async (req) => {
     const u = requireSuperAdmin(req);
     const t = adminOf(u, IdParam.parse(req.params).id);
-    const b = z.object({ firstName: z.string().trim().min(1).max(40).optional(), locale: z.enum(['fr', 'ar']).optional() }).strict().parse(req.body);
+    const b = z.object({ firstName: z.string().trim().min(1).max(40).optional(), firstNameAr: z.string().trim().max(40).transform((v) => v || null).nullable().optional(), locale: z.enum(['fr', 'ar']).optional() }).strict().parse(req.body);
     if (b.firstName !== undefined) db.prepare('UPDATE user SET first_name = ?, updated_at = ? WHERE id = ?').run(b.firstName, isoNow(), t.id);
+    if (b.firstNameAr !== undefined) db.prepare('UPDATE user SET first_name_ar = ?, updated_at = ? WHERE id = ?').run(b.firstNameAr, isoNow(), t.id);
     if (b.locale !== undefined) db.prepare('UPDATE user SET locale = ?, updated_at = ? WHERE id = ?').run(b.locale, isoNow(), t.id);
     audit(db, { familyId: u.familyId, actorId: u.id, action: 'parent.update', entityType: 'user', entityId: t.id, data: { fields: Object.keys(b) } });
     return { parent: profileDto(db, getUser(db, t.id)!) };

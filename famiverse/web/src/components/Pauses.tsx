@@ -16,7 +16,7 @@ export function usePauseText() {
 
 /** Parent : créer une période de pause, voir celles en cours ou à venir, les arrêter. */
 export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile[]; today: string; pauses: Pause[]; onChanged: () => void }) {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const errText = useErrorText();
   const period = usePauseText();
   const [open, setOpen] = useState(false);
@@ -31,7 +31,7 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
   const [busy, setBusy] = useState(false);
   const active = pauses.filter((p) => p.to >= today);
   const allKids = kids.length > 0 && chosen.length === kids.length;
-  const names = (ids: number[]) => kids.filter((k) => ids.includes(k.id)).map((k) => k.firstName).join(', ');
+  const names = (ids: number[]) => kids.filter((k) => ids.includes(k.id)).map((k) => nm(k.firstName)).join(', ');
 
   async function run(fn: () => Promise<unknown>, after?: () => void) {
     setBusy(true); setError('');
@@ -48,7 +48,7 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
       {active.map((p) => (
         <div key={p.id} className="occ-row">
           <span className="stack" style={{ gap: 2, flex: 1 }}>
-            <b>{kindIcon(p.kind)} {p.children.map((c) => c.name).join(', ')}</b>
+            <b>{kindIcon(p.kind)} {p.children.map((c) => nm(c.name)).join(', ')}</b>
             <span className="dim small">{t(`pause.kind.${p.kind}`)} · {period(p)}{p.reason ? ` · ${p.reason}` : ''} · {t(p.from <= today ? 'pause.current' : 'pause.upcoming')}</span>
           </span>
           <button type="button" className="btn ghost small" disabled={busy} onClick={() => setEnding(p)}>{t(p.from <= today ? 'pause.end' : 'pause.remove')}</button>
@@ -63,7 +63,7 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
             {kids.map((k) => (
               <button key={k.id} type="button" className={`pick-child ${chosen.includes(k.id) ? 'selected' : ''}`} aria-pressed={chosen.includes(k.id)}
                 onClick={() => setChosen((c) => (c.includes(k.id) ? c.filter((x) => x !== k.id) : [...c, k.id]))}>
-                <Avatar profile={k} size={26} /> {k.firstName}
+                <Avatar profile={k} size={26} /> {nm(k.firstName)}
               </button>
             ))}
           </div>
@@ -96,7 +96,7 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
           }} />
       )}
       {ending && (
-        <Confirm message={t(ending.from <= today ? 'pause.endConfirm' : 'pause.removeConfirm', { children: ending.children.map((c) => c.name).join(', ') })}
+        <Confirm message={t(ending.from <= today ? 'pause.endConfirm' : 'pause.removeConfirm', { children: ending.children.map((c) => nm(c.name)).join(', ') })}
           onCancel={() => setEnding(null)}
           onConfirm={() => { const p = ending; setEnding(null); void run(() => api.endPause(p.id)); }} />
       )}

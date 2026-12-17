@@ -63,7 +63,7 @@ export function PrintCenter() {
 }
 
 function PrintTicket({ kids, initialChild, onSent }: { kids: Profile[]; initialChild?: number; onSent: () => void }) {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const errText = useErrorText();
   const [childId, setChildId] = useState<number | undefined>(initialChild);
   const [kind, setKind] = useState<'mission_ticket' | 'progress_ticket'>('mission_ticket');
@@ -94,7 +94,7 @@ function PrintTicket({ kids, initialChild, onSent }: { kids: Profile[]; initialC
         <div className="row">
           {kids.map((k) => (
             <button key={k.id} type="button" className={`pick-child ${childId === k.id ? 'selected' : ''}`} aria-pressed={childId === k.id}
-              onClick={() => setChildId(k.id)}><Avatar profile={k} size={28} /> {k.firstName}</button>
+              onClick={() => setChildId(k.id)}><Avatar profile={k} size={28} /> {nm(k.firstName)}</button>
           ))}
         </div>
         <div className="segmented">
@@ -117,7 +117,7 @@ function PrintTicket({ kids, initialChild, onSent }: { kids: Profile[]; initialC
 }
 
 function PrintQueue({ onChanged }: { onChanged: () => void }) {
-  const { t, tr } = useI18n();
+  const { nm, t, tr } = useI18n();
   const errText = useErrorText();
   const when = useWhen();
   const [jobs, setJobs] = useState<PrintJob[] | null>(null);
@@ -149,7 +149,7 @@ function PrintQueue({ onChanged }: { onChanged: () => void }) {
         <div key={j.id} className="stack" style={{ gap: 8 }}>
           <div className="occ-row">
             <div className="stack" style={{ gap: 2, flex: 1, minWidth: 200 }}>
-              <b>{label(j)}{j.childName ? ` · ${j.childName}` : ''}</b>
+              <b>{label(j)}{j.childName ? ` · ${nm(j.childName)}` : ''}</b>
               <span className="dim small">
                 {when(j.createdAt)} · {t(`print.origin.${j.origin}` as MessageKey)}{j.requestedBy ? ` (${j.requestedBy})` : ''}
               </span>

@@ -7,7 +7,7 @@ import { useSession } from '../session';
 import { isTablet } from '../tablet';
 
 export function Login() {
-  const { t, setLocale } = useI18n();
+  const { nm, t, setLocale } = useI18n();
   const { refresh } = useSession();
   const errText = useErrorText();
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
@@ -69,7 +69,7 @@ export function Login() {
               {profiles?.map((p) => (
                 <button key={p.id} style={closedFor(p.id) ? { opacity: 0.6 } : undefined} onClick={() => { setSelected(p); setLocale(p.locale); setError(''); }}>
                   <Avatar profile={p} size={84} />
-                  <span>{p.firstName}</span>
+                  <span>{nm(p.firstName)}</span>
                   {closedFor(p.id) && <span className="badge-role" aria-hidden="true">🌙</span>}
                   {p.role === 'parent' && <span className="badge-role">{p.adminLevel === 'super_admin' ? '👑' : '⭐'}</span>}
                 </button>

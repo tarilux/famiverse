@@ -4,6 +4,7 @@ import { api, type AgeBand, type Permission, type Profile } from '../api';
 import { PhotoEditor } from '../components/PhotoEditor';
 import { Alert, Avatar, AvatarPicker, Confirm, useErrorText } from '../components/ui';
 import { useI18n, type Locale } from '../i18n';
+import { refreshNames } from '../names';
 import { useSession } from '../session';
 import { LevelCard } from './Home';
 import { AdjustCard, LedgerHistory } from './Ledger';
@@ -13,7 +14,7 @@ const BANDS: AgeBand[] = ['little_explorer', 'young_adventurer', 'confirmed_expl
 const PERMS: Permission[] = ['pin.change', 'avatar.change', 'photo.upload', 'print.request'];
 
 export function ChildrenList() {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const navigate = useNavigate();
   const errText = useErrorText();
   const [archived, setArchived] = useState(false);
@@ -36,7 +37,7 @@ export function ChildrenList() {
           <button key={c.id} className={`card clickable row fam-card kc-${['violet', 'turq', 'rose', 'gold'][i % 4]}`} onClick={() => navigate(`/enfants/${c.id}`)} style={{ opacity: c.status === 'active' ? 1 : 0.6 }}>
             <Avatar profile={c} size={56} />
             <div className="stack" style={{ gap: 2, flex: 1 }}>
-              <b>{c.firstName}</b>
+              <b>{nm(c.firstName)}</b>
               <span className="dim small">{c.level ? t('family.levelLine', { age: c.age ?? 0, n: c.level.number }) : t('children.age', { n: c.age ?? 0 })}{c.status !== 'active' ? ` · ${t(`children.status.${c.status!}`)}` : ''}</span>
             </div>
             {c.balance && <b className="coin">🪙 {c.balance.coins} ›</b>}
@@ -52,7 +53,7 @@ export function ChildNew() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const errText = useErrorText();
-  const [f, setF] = useState({ firstName: '', birthDate: '', pin: '', locale: locale as Locale, avatarKey: null as string | null });
+  const [f, setF] = useState({ firstName: '', firstNameAr: '', birthDate: '', pin: '', locale: locale as Locale, avatarKey: null as string | null });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -60,7 +61,8 @@ export function ChildNew() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await api.createChild(f);
+      const r = await api.createChild({ ...f, firstNameAr: f.firstNameAr.trim() || null });
+      void refreshNames();
       navigate(`/enfants/${r.child.id}`, { replace: true });
     } catch (err) { setError(errText(err)); } finally { setBusy(false); }
   }
@@ -70,6 +72,8 @@ export function ChildNew() {
       <h1>{t('children.new')}</h1>
       <label className="field"><span>{t('children.firstName')}</span>
         <input className="input" required maxLength={40} value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></label>
+      <label className="field"><span>{t('children.firstNameAr')}</span>
+        <input className="input" dir="rtl" lang="ar" maxLength={40} value={f.firstNameAr} onChange={(e) => setF({ ...f, firstNameAr: e.target.value })} /></label>
       <label className="field"><span>{t('children.birthDate')}</span>
         <input className="input" type="date" required max={new Date().toISOString().slice(0, 10)} value={f.birthDate} onChange={(e) => setF({ ...f, birthDate: e.target.value })} /></label>
       <label className="field"><span>{t('children.pin')}</span>
@@ -91,12 +95,12 @@ export function ChildNew() {
 }
 
 export function ChildDetail() {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const { id } = useParams();
   const childId = Number(id);
   const errText = useErrorText();
   const [c, setC] = useState<Profile | null>(null);
-  const [form, setForm] = useState({ firstName: '', birthDate: '', locale: 'fr' as Locale });
+  const [form, setForm] = useState({ firstName: '', firstNameAr: '', birthDate: '', locale: 'fr' as Locale });
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [newPin, setNewPin] = useState('');
   const [pinMsg, setPinMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -104,7 +108,7 @@ export function ChildDetail() {
   const [ledgerKey, setLedgerKey] = useState(0);
   const refreshChild = () => { api.child(childId).then((r) => load(r.child)).catch(() => undefined); };
 
-  const load = (p: Profile) => { setC(p); setForm({ firstName: p.firstName, birthDate: p.birthDate!, locale: p.locale }); };
+  const load = (p: Profile) => { setC(p); setForm({ firstName: p.firstName, firstNameAr: p.firstNameAr ?? '', birthDate: p.birthDate!, locale: p.locale }); };
   useEffect(() => { api.child(childId).then((r) => load(r.child)).catch((e) => setMsg({ kind: 'error', text: errText(e) })); }, [childId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function act(fn: () => Promise<Profile>, ok = true) {
@@ -120,7 +124,7 @@ export function ChildDetail() {
         <Link className="btn ghost small" to="/enfants">{t('common.back')}</Link>
         <Avatar profile={c} size={56} />
         <div>
-          <h1 style={{ margin: 0 }}>{c.firstName}</h1>
+          <h1 style={{ margin: 0 }}>{nm(c.firstName)}</h1>
           <span className="dim small">{t('children.age', { n: c.age ?? 0 })} · {t(`children.status.${c.status!}`)}</span>
         </div>
       </div>
@@ -145,10 +149,12 @@ export function ChildDetail() {
       </div>
 
       <div className="grid">
-        <form className="card stack" onSubmit={(e) => { e.preventDefault(); void act(async () => (await api.updateChild(c.id, form)).child); }}>
+        <form className="card stack" onSubmit={(e) => { e.preventDefault(); void act(async () => { const r = (await api.updateChild(c.id, { ...form, firstNameAr: form.firstNameAr.trim() || null })).child; void refreshNames(); return r; }); }}>
           <h2>{t('children.edit')}</h2>
           <label className="field"><span>{t('children.firstName')}</span>
             <input className="input" required maxLength={40} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></label>
+          <label className="field"><span>{t('children.firstNameAr')}</span>
+            <input className="input" dir="rtl" lang="ar" maxLength={40} value={form.firstNameAr} onChange={(e) => setForm({ ...form, firstNameAr: e.target.value })} /></label>
           <label className="field"><span>{t('children.birthDate')}</span>
             <input className="input" type="date" required value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} /></label>
           <label className="field"><span>{t('common.language')}</span>
@@ -227,7 +233,7 @@ export function ChildDetail() {
 
 /** Comptes parents : visibles par tous les parents, gérés uniquement par le super administrateur. */
 function ParentsSection() {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const { user } = useSession();
   const errText = useErrorText();
   const isSuper = user?.adminLevel === 'super_admin';
@@ -256,7 +262,7 @@ function ParentsSection() {
           <div className="row" style={{ flex: 1 }}>
             <Avatar profile={p} size={40} />
             <div className="stack" style={{ gap: 0 }}>
-              <b>{p.firstName} {p.adminLevel === 'super_admin' ? '👑' : '⭐'}</b>
+              <b>{nm(p.firstName)} {p.adminLevel === 'super_admin' ? '👑' : '⭐'}</b>
               <span className="dim small">{t(`role.${p.adminLevel ?? 'admin'}`)}{p.status !== 'active' ? ` · ${t(`children.status.${p.status!}`)}` : ''}</span>
             </div>
           </div>
@@ -285,7 +291,7 @@ function ParentsSection() {
       )}
       {resetFor && (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); const p = resetFor; setResetFor(null); void run(() => api.resetParentPin(p.id, pin), t('children.pinReset')); }}>
-          <label className="field"><span>{resetFor.firstName} — {t('children.newPin')}</span>{pinInput(pin, setPin)}</label>
+          <label className="field"><span>{nm(resetFor.firstName)} — {t('children.newPin')}</span>{pinInput(pin, setPin)}</label>
           <div className="row">
             <button className="btn">{t('children.resetPin')}</button>
             <button type="button" className="btn ghost" onClick={() => setResetFor(null)}>{t('common.cancel')}</button>

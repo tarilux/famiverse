@@ -39,6 +39,7 @@ const PinChange = z.object({ currentPin: z.string().max(12), newPin: z.string().
 
 const ChildCreate = z.object({
   firstName: z.string().trim().min(1).max(40),
+  firstNameAr: z.string().trim().max(40).transform((v) => v || null).nullable().default(null),
   birthDate: DateStr,
   pin: z.string().regex(PIN_REGEX),
   locale: z.enum(['fr', 'ar']).default('fr'),
@@ -46,8 +47,11 @@ const ChildCreate = z.object({
   ageBandOverride: AgeBand.nullable().default(null),
 }).strict();
 
+const NameAr = z.string().trim().max(40).transform((v) => v || null).nullable();
+
 const ChildPatch = z.object({
   firstName: z.string().trim().min(1).max(40).optional(),
+  firstNameAr: NameAr.optional(),
   birthDate: DateStr.optional(),
   locale: z.enum(['fr', 'ar']).optional(),
   avatarKey: z.enum(AVATAR_KEYS).nullable().optional(),
@@ -71,6 +75,7 @@ export async function profileRoutes(app: FastifyInstance, ctx: AppContext) {
     const vals: unknown[] = [];
     const set = (col: string, v: unknown) => { sets.push(`${col} = ?`); vals.push(v); };
     if (p.firstName !== undefined) set('first_name', p.firstName);
+    if (p.firstNameAr !== undefined) set('first_name_ar', p.firstNameAr);
     if (p.birthDate !== undefined) set('birth_date', p.birthDate);
     if (p.locale !== undefined) set('locale', p.locale);
     if (p.avatarKey !== undefined) set('avatar_key', p.avatarKey);
@@ -197,9 +202,9 @@ export async function profileRoutes(app: FastifyInstance, ctx: AppContext) {
     const body = ChildCreate.parse(req.body);
     const h = await hashPin(body.pin);
     const id = db.transaction(() => {
-      const r = db.prepare(`INSERT INTO user(family_id, role, first_name, birth_date, locale, avatar_key, age_band_override, pin_hash, pin_changed_at)
-        VALUES (?, 'child', ?, ?, ?, ?, ?, ?, ?)`)
-        .run(u.familyId, body.firstName, body.birthDate, body.locale, body.avatarKey, body.ageBandOverride, h, nowIso());
+      const r = db.prepare(`INSERT INTO user(family_id, role, first_name, first_name_ar, birth_date, locale, avatar_key, age_band_override, pin_hash, pin_changed_at)
+        VALUES (?, 'child', ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(u.familyId, body.firstName, body.firstNameAr, body.birthDate, body.locale, body.avatarKey, body.ageBandOverride, h, nowIso());
       const childId = Number(r.lastInsertRowid);
       audit(db, { familyId: u.familyId, actorId: u.id, action: 'child.create', entityType: 'user', entityId: childId });
       return childId;

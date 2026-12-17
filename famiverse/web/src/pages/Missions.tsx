@@ -104,7 +104,7 @@ interface FormState {
 }
 
 export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
-  const { t, tr, locale, formatDate } = useI18n();
+  const { nm, t, tr, locale, formatDate } = useI18n();
   const { id } = useParams();
   const editing = id !== undefined;
   const navigate = useNavigate();
@@ -242,7 +242,7 @@ export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
             {children.map((c) => (
               <button key={c.id} type="button" className={`pick-child ${f.childIds.includes(c.id) ? 'selected' : ''}`}
                 aria-pressed={f.childIds.includes(c.id)} onClick={() => setF({ ...f, childIds: toggle(f.childIds, c.id) })}>
-                <Avatar profile={c} size={32} /> {c.firstName}
+                <Avatar profile={c} size={32} /> {nm(c.firstName)}
               </button>
             ))}
           </div>
@@ -392,7 +392,7 @@ function TaskPhoto({ task, onChange }: { task: Task; onChange: (t: Task) => void
 
 /** Jours particuliers d'une tâche récurrente : jour sauté, jour de repos, report. */
 function Exceptions({ task, today, kids }: { task: Task; today: string; kids: Profile[] }) {
-  const { t, formatDate } = useI18n();
+  const { nm, t, formatDate } = useI18n();
   const errText = useErrorText();
   const [list, setList] = useState<TaskException[]>([]);
   const [error, setError] = useState('');
@@ -401,7 +401,7 @@ function Exceptions({ task, today, kids }: { task: Task; today: string; kids: Pr
   const [n, setN] = useState(empty);
   const load = () => api.exceptions(task.id).then((r) => setList(r.exceptions)).catch((e) => setError(errText(e)));
   useEffect(() => { void load(); }, [task.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nameOf = (id: number | null) => (id === null ? t('exc.allChildren') : kids.find((k) => k.id === id)?.firstName ?? '?');
+  const nameOf = (id: number | null) => (id === null ? t('exc.allChildren') : nm(kids.find((k) => k.id === id)?.firstName) || '?');
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -454,7 +454,7 @@ function Exceptions({ task, today, kids }: { task: Task; today: string; kids: Pr
           <label className="field"><span>{t('exc.child')}</span>
             <select className="input" value={n.childId} onChange={(e) => setN({ ...n, childId: e.target.value })}>
               <option value="">{t('exc.allChildren')}</option>
-              {kids.map((k) => <option key={k.id} value={k.id}>{k.firstName}</option>)}
+              {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}</option>)}
             </select></label>
           <label className="field"><span>{t('exc.reason')}</span>
             <input className="input" maxLength={300} value={n.reason} onChange={(e) => setN({ ...n, reason: e.target.value })} /></label>

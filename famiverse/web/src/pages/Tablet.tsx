@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { nameIn, useArabicNames } from '../names';
 import { AVATARS } from '../components/ui';
 import { IDLE, native, TABLET_FLAG, type ScreenMode } from '../tablet';
 import { Pair } from './Tv';
@@ -134,7 +135,7 @@ function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l
   const doneShown = list.filter((m) => m.state === 'done').length;
   return (
     <section className={`tb-card tb-child tb-c${idx % 4} ${c.firstName.length > 8 ? 'tb-long' : ''} ${many ? 'tb-many' : ''}`}>
-      <header><Face c={c} /><h2>{c.firstName}</h2>{all.length > 0 && <span className="tb-count" dir="ltr">{done} / {all.length}</span>}</header>
+      <header><Face c={c} /><h2>{nameIn(l, c.firstName)}</h2>{all.length > 0 && <span className="tb-count" dir="ltr">{done} / {all.length}</span>}</header>
       {all.length > 0 && <span className="tb-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.round((done / all.length) * 100))}%` }} /></span>}
       {all.length > 0 && <p className="tb-moment">{MOMENT_ICON[now]} {tt(l, `m_${now}` as keyof typeof T.fr)}</p>}
       {all.length === 0 ? <p className="tb-dim">{tt(l, c.onVacation ? 'vacation' : 'none')}</p> : list.length === 0 ? <p className="tb-dim">{tt(l, 'momentDone')}</p> : (
@@ -171,7 +172,7 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
       <header className="tb-head">
         <div><div className="tb-time">{hm}</div><div className="tb-date">{date}</div></div>
         <div className="tb-center">
-          {b.birthdaysToday.map((x) => <p key={x.name} className="tb-hbd">{tt(l, 'hbd', { name: x.name })}</p>)}
+          {b.birthdaysToday.map((x) => <p key={x.name} className="tb-hbd">{tt(l, 'hbd', { name: nameIn(l, x.name) })}</p>)}
           {b.message && <p className="tb-message">💌 <bdi>{b.message.text}</bdi></p>}
         </div>
         {b.weather && w && (
@@ -199,14 +200,14 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
             {b.events.map((e) => (
               <p key={e.id} className="tb-line"><span className="tb-when">{e.time ? <bdi dir="ltr">{e.time}</bdi> : tt(l, 'allDay')}</span>
                 <span className="tb-what">{CATEGORY[e.category] ?? '📌'} <b><bdi>{e.title}</bdi></b>
-                  <small className="tb-dim">{[e.persons.join(', '), e.place].filter(Boolean).map((x) => ` · ${x}`).join('')}</small></span></p>
+                  <small className="tb-dim">{[e.persons.map((x) => nameIn(l, x)).join(', '), e.place].filter(Boolean).map((x) => ` · ${x}`).join('')}</small></span></p>
             ))}
           </section>
           {b.countdowns.length > 0 && (
             <section className="tb-card">
               <h2>⏳ {tt(l, 'countdowns')}</h2>
               {b.countdowns.map((c) => (
-                <p key={c.key} className="tb-line"><span className="tb-what"><bdi>{c.kind === 'birthday' ? `🎂 ${tt(l, 'birthdayOf', { name: tr(l, c.title) })}` : tr(l, c.title)}</bdi></span>
+                <p key={c.key} className="tb-line"><span className="tb-what"><bdi>{c.kind === 'birthday' ? `🎂 ${tt(l, 'birthdayOf', { name: nameIn(l, tr(l, c.title)) })}` : tr(l, c.title)}</bdi></span>
                   <b className="tb-days">{c.inDays === 1 ? tt(l, 'tomorrow') : tt(l, 'inDays', { n: c.inDays })}</b></p>
               ))}
             </section>
@@ -226,6 +227,7 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
 }
 
 export function TabletApp() {
+  useArabicNames();
   const [preview] = useState(() => new URLSearchParams(window.location.search).has('apercu')); // depuis 📺 Télé, par un parent connecté
   const [code, setCode] = useState<string | null>(() => (preview ? null : localStorage.getItem(CODE_KEY)));
   const [board, setBoard] = useState<Board | null>(null);

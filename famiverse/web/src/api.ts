@@ -232,6 +232,7 @@ export interface Profile {
   role: 'parent' | 'child';
   adminLevel?: 'super_admin' | 'admin' | null;
   firstName: string;
+  firstNameAr?: string | null;
   locale: Locale;
   avatarKey: string | null;
   photoUrl: string | null;
@@ -381,9 +382,9 @@ export const api = {
   children: (includeArchived = false) =>
     request<{ children: Profile[] }>('GET', `/api/children?includeArchived=${includeArchived ? 1 : 0}`),
   child: (id: number) => request<{ child: Profile }>('GET', `/api/children/${id}`),
-  createChild: (b: { firstName: string; birthDate: string; pin: string; locale: Locale; avatarKey: string | null }) =>
+  createChild: (b: { firstName: string; firstNameAr?: string | null; birthDate: string; pin: string; locale: Locale; avatarKey: string | null }) =>
     request<{ child: Profile }>('POST', '/api/children', b),
-  updateChild: (id: number, b: Partial<{ firstName: string; birthDate: string; locale: Locale; avatarKey: string | null; photoCrop: Crop | null; ageBandOverride: AgeBand | null }>) =>
+  updateChild: (id: number, b: Partial<{ firstName: string; firstNameAr: string | null; birthDate: string; locale: Locale; avatarKey: string | null; photoCrop: Crop | null; ageBandOverride: AgeBand | null }>) =>
     request<{ child: Profile }>('PATCH', `/api/children/${id}`, b),
   resetChildPin: (id: number, pin: string) => request<{ ok: true }>('POST', `/api/children/${id}/reset-pin`, { pin }),
   setChildStatus: (id: number, status: 'active' | 'disabled' | 'archived') =>
@@ -392,7 +393,7 @@ export const api = {
     request<{ child: Profile }>('PUT', `/api/children/${id}/permissions`, { permissions }),
   uploadChildPhoto: (id: number, file: File) => { const f = new FormData(); f.append('file', file); return request<{ user: Profile }>('POST', `/api/children/${id}/photo`, f); },
   parents: () => request<{ parents: Profile[] }>('GET', '/api/parents'),
-  createParent: (b: { firstName: string; pin: string; locale: Locale }) => request<{ parent: Profile }>('POST', '/api/parents', b),
+  createParent: (b: { firstName: string; firstNameAr?: string | null; pin: string; locale: Locale }) => request<{ parent: Profile }>('POST', '/api/parents', b),
   resetParentPin: (id: number, pin: string) => request<{ ok: true }>('POST', `/api/parents/${id}/reset-pin`, { pin }),
   setParentStatus: (id: number, status: 'active' | 'disabled' | 'archived') => request<{ parent: Profile }>('POST', `/api/parents/${id}/status`, { status }),
 

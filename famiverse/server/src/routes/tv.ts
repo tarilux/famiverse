@@ -397,11 +397,17 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     const hidden = new Set(s.hiddenChildren);
     const since = addDays(today, -RECENT_DAYS);
     const sinceUtc = localMidnightUtc(since, tz);
-    const kids = (db.prepare(`SELECT u.id, u.first_name, u.birth_date, u.avatar_key, u.photo_path, u.photo_crop, u.bedtime, b.xp_total, b.coins_balance
+    const kids = (db.prepare(`SELECT u.id, u.first_name, u.first_name_ar, u.birth_date, u.avatar_key, u.photo_path, u.photo_crop, u.bedtime, b.xp_total, b.coins_balance
       FROM user u JOIN child_balance b ON b.child_id = u.id WHERE u.family_id = ? AND u.role = 'child' AND u.status = 'active' ORDER BY u.birth_date`)
-      .all(fam) as { id: number; first_name: string; birth_date: string; avatar_key: string | null; photo_path: string | null; photo_crop: string | null;
+      .all(fam) as { id: number; first_name: string; first_name_ar: string | null; birth_date: string; avatar_key: string | null; photo_path: string | null; photo_crop: string | null;
         bedtime: string | null; xp_total: number; coins_balance: number }[]).filter((k) => !hidden.has(k.id));
     const visible = new Set(kids.map((k) => k.id));
+    // Prénoms en arabe : envoyés à part (la télé 1.2.1 choisit selon la langue de la diapo). Les télés plus anciennes
+    // ne lisent que firstName : en mode « arabe seulement », il porte déjà la version arabe.
+    const arByName = new Map((db.prepare("SELECT first_name, first_name_ar FROM user WHERE family_id = ? AND first_name_ar IS NOT NULL")
+      .all(fam) as { first_name: string; first_name_ar: string }[]).map((u) => [u.first_name, u.first_name_ar]));
+    const shownName = (latin: string) => (s.language === 'ar' ? arByName.get(latin) ?? latin : latin);
+    const shown = (latin: string, ar: string | null) => (s.language === 'ar' && ar ? ar : latin);
     const badgesOf = db.prepare(`SELECT b.code, b.name, cb.awarded_at FROM child_badge cb JOIN badge b ON b.id = cb.badge_id
       WHERE cb.child_id = ? ORDER BY cb.awarded_at DESC, cb.id DESC`);
     const xpSince = db.prepare(`SELECT COALESCE(SUM(CASE direction WHEN 'credit' THEN amount ELSE -amount END), 0) n
@@ -418,7 +424,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
       const before = levelFor(db, Math.max(0, k.xp_total - gained));
       const toNext = level.nextThreshold === null ? null : level.nextThreshold - k.xp_total;
       return {
-        id: k.id, firstName: k.first_name, age: ageOn(k.birth_date, today), avatarKey: k.avatar_key,
+        id: k.id, firstName: shown(k.first_name, k.first_name_ar), firstNameAr: k.first_name_ar ?? k.first_name, age: ageOn(k.birth_date, today), avatarKey: k.avatar_key,
         photoUrl: photoUrl(k), photoCrop: k.photo_crop ? JSON.parse(k.photo_crop) : null,
         xp: k.xp_total, coins: s.hideCoins ? null : k.coins_balance, level, xpToNext: toNext,
         encourage: s.encouragements && toNext !== null && toNext > 0 && toNext <= ENCOURAGE_XP,
@@ -430,9 +436,10 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
       };
     });
     const newBadges = children.flatMap((c) => c.badges.filter((b) => b.awardedAt >= sinceUtc)
-      .map((b) => ({ childId: c.id, firstName: c.firstName, code: b.code, name: b.name, awardedAt: b.awardedAt })))
+      .map((b) => ({ childId: c.id, firstName: c.firstName, firstNameAr: c.firstNameAr, code: b.code, name: b.name, awardedAt: b.awardedAt })))
       .sort((a, b) => b.awardedAt.localeCompare(a.awardedAt));
     const namesOf = (sql: string, id: number) => (db.prepare(sql).all(id) as { id: number; first_name: string }[]).filter((u) => visible.has(u.id)).map((u) => u.first_name);
+    const arOf = (names: string[]) => names.map((x) => arByName.get(x) ?? x);
     const offers = !s.offers ? [] : (db.prepare(`SELECT * FROM offer o WHERE o.family_id = ? AND o.status = 'active' AND o.date_from <= ? AND o.date_to >= ?
       ORDER BY o.date_to, o.id`).all(fam, today, today) as OfferRow[])
       .map((o) => {
@@ -441,7 +448,8 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
         return {
           id: o.id, kind: o.kind, title: JSON.parse(o.title) as Record<string, string>, dateTo: o.date_to,
           daysLeft: Math.round((Date.parse(o.date_to) - Date.parse(today)) / 86_400_000),
-          multiplier: o.multiplier_x10 ? o.multiplier_x10 / 10 : null, children: names.length ? names.join(', ') : null, childCount: names.length,
+          multiplier: o.multiplier_x10 ? o.multiplier_x10 / 10 : null, children: names.length ? names.map((x) => shownName(x)).join(', ') : null,
+          childrenAr: names.length ? arOf(names).join('، ') : null, childCount: names.length,
           reward: r ? { title: JSON.parse(r.title) as Record<string, string>, price: r.cost_coins, offerPrice: o.price, remaining: offerRemaining(db, o) } : null,
         };
       })
@@ -449,7 +457,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     const goalsReached = (db.prepare(`SELECT id, title, reached_at FROM reward_goal WHERE family_id = ? AND status IN ('reached','given') AND reached_at >= ?
       ORDER BY reached_at DESC LIMIT 3`).all(fam, sinceUtc) as { id: number; title: string; reached_at: string }[])
       .map((g) => ({ id: g.id, title: JSON.parse(g.title) as Record<string, string>, reachedAt: g.reached_at,
-        children: namesOf('SELECT u.id, u.first_name FROM reward_goal_child gc JOIN user u ON u.id = gc.child_id WHERE gc.goal_id = ? ORDER BY u.birth_date', g.id) }));
+        ...((names) => ({ children: names.map((x) => shownName(x)), childrenAr: arOf(names) }))(namesOf('SELECT u.id, u.first_name FROM reward_goal_child gc JOIN user u ON u.id = gc.child_id WHERE gc.goal_id = ? ORDER BY u.birth_date', g.id)) }));
     const countdowns = (db.prepare(`SELECT kind, label, start_date, end_date FROM calendar_off_period
       WHERE family_id = ? AND kind IN ('school_holiday','public_holiday') AND start_date > ? AND start_date <= ? ORDER BY start_date LIMIT 3`)
       .all(fam, today, addDays(today, COUNTDOWN_DAYS)) as { kind: string; label: string; start_date: string; end_date: string }[])
@@ -458,7 +466,8 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
         return { kind: c.kind, label: typeof label === 'string' ? { fr: label, ar: label } : label, startDate: c.start_date, endDate: c.end_date,
           inDays: Math.round((Date.parse(c.start_date) - Date.parse(today)) / 86_400_000) };
       });
-    const birthdays = upcomingBirthdays(db, fam, today).filter((b) => b.userId === null || !hidden.has(b.userId));
+    const birthdays = upcomingBirthdays(db, fam, today).filter((b) => b.userId === null || !hidden.has(b.userId))
+      .map((b) => ({ ...b, name: shownName(b.name), nameAr: arByName.get(b.name) ?? b.name }));
     const photos = s.photos ? (db.prepare('SELECT * FROM tv_photo WHERE family_id = ? ORDER BY id').all(fam) as PhotoRow[]).map(photoDto) : [];
     const family = db.prepare('SELECT name FROM family WHERE id = ?').get(fam) as { name: string };
     return {

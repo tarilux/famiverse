@@ -59,7 +59,7 @@ function HttpsCard() {
 
 /** Administration (parents) : réglages de la famille, raccourcis, état du système, sécurité, contrôle de cohérence. */
 export function AdminPage() {
-  const { t, locale } = useI18n();
+  const { nm, t, locale } = useI18n();
   const errText = useErrorText();
   const { user, refresh } = useSession();
   const superAdmin = user?.adminLevel === 'super_admin';
@@ -171,7 +171,7 @@ export function AdminPage() {
             {o.locked.map((l) => (
               <div key={l.id} className="occ-row">
                 <div className="stack" style={{ gap: 2, flex: 1, minWidth: 200 }}>
-                  <b>🔒 {l.name}</b>
+                  <b>🔒 {nm(l.name)}</b>
                   <span className="dim small">{t('adm.lockedUntil', { date: fmt(l.until), n: l.fails })}</span>
                 </div>
                 {canActOn(l.role, l.id)
@@ -184,7 +184,7 @@ export function AdminPage() {
             {o.sessions.map((s) => (
               <div key={s.id} className="occ-row">
                 <div className="stack" style={{ gap: 2, flex: 1, minWidth: 200 }}>
-                  <b>{s.role === 'child' ? '🧒' : '🧑'} {s.name} · {s.device}</b>
+                  <b>{s.role === 'child' ? '🧒' : '🧑'} {nm(s.name)} · {s.device}</b>
                   <span className="dim small">{t('adm.lastSeen', { date: fmt(s.lastSeenAt) })}</span>
                 </div>
                 {s.current

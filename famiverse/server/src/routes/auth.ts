@@ -24,11 +24,11 @@ export async function authRoutes(app: FastifyInstance, ctx: AppContext) {
   /** Profils affichés sur l'écran de connexion (actifs uniquement, sans données sensibles). */
   app.get('/api/auth/profiles', async () => {
     const rows = db.prepare(
-      "SELECT id, role, admin_level, first_name, avatar_key, photo_path, photo_crop, locale FROM user WHERE status = 'active' ORDER BY role DESC, (admin_level = 'super_admin') DESC, first_name",
-    ).all() as Pick<UserRow, 'id' | 'role' | 'admin_level' | 'first_name' | 'avatar_key' | 'photo_path' | 'photo_crop' | 'locale'>[];
+      "SELECT id, role, admin_level, first_name, first_name_ar, avatar_key, photo_path, photo_crop, locale FROM user WHERE status = 'active' ORDER BY role DESC, (admin_level = 'super_admin') DESC, first_name",
+    ).all() as Pick<UserRow, 'id' | 'role' | 'admin_level' | 'first_name' | 'first_name_ar' | 'avatar_key' | 'photo_path' | 'photo_crop' | 'locale'>[];
     return {
       profiles: rows.map((r) => ({
-        id: r.id, role: r.role, adminLevel: r.admin_level, firstName: r.first_name, avatarKey: r.avatar_key,
+        id: r.id, role: r.role, adminLevel: r.admin_level, firstName: r.first_name, firstNameAr: r.first_name_ar, avatarKey: r.avatar_key,
         photoUrl: photoUrl(r), photoCrop: r.photo_crop ? JSON.parse(r.photo_crop) : null, locale: r.locale,
       })),
     };

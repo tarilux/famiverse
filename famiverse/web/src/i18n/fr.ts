@@ -62,6 +62,7 @@ const fr = {
   'children.status.archived': 'Archivé',
   'children.new': 'Nouvel enfant',
   'children.firstName': 'Prénom',
+  'children.firstNameAr': 'Prénom en arabe (affiché quand l’écran est en arabe)',
   'children.birthDate': 'Date de naissance',
   'children.pin': 'Code personnel (4 à 6 chiffres)',
   'children.avatar': 'Avatar',

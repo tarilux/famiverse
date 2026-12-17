@@ -82,7 +82,7 @@ type Mode = 'list' | 'month';
 const LIST_DAYS = 31;
 
 export function AgendaPage() {
-  const { t, tr } = useI18n();
+  const { nm, t, tr } = useI18n();
   const { user } = useSession();
   const errText = useErrorText();
   const dt = useDateText();
@@ -142,7 +142,7 @@ export function AgendaPage() {
             <span className="dim small"> · {t(`pause.kind.${p.kind}`)}{p.reason ? ` · ${p.reason}` : ''}{p.to !== d ? ` · ${t('agenda.until', { date: dt.short(p.to) })}` : ''}</span></div>
         ))}
         {bdays.map((b, i) => (
-          <div key={`b${i}`} className="agenda-mark">🎂 {t('agenda.birthday', { name: b.relation ? `${b.name} (${b.relation})` : b.name })}
+          <div key={`b${i}`} className="agenda-mark">🎂 {t('agenda.birthday', { name: b.relation ? `${nm(b.name)} (${b.relation})` : b.name })}
             {b.age ? <span className="dim small"> · {t('bday.age', { n: b.age })}</span> : null}</div>
         ))}
         {offers.map((o) => <div key={`o${o.id}`} className="agenda-mark">🏷️ {t('agenda.offerEnd', { title: tr(o.title) })}</div>)}
@@ -151,7 +151,7 @@ export function AgendaPage() {
             <span className="agenda-time">{e.endDate && d !== e.date ? t('agenda.allDay') : timeText(e, t('agenda.allDay'))}</span>
             <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
               <b>{CATEGORY_ICON[e.category]} {e.title}{e.parentsOnly ? ' 🔒' : ''}{e.repeat !== 'none' ? ' 🔁' : ''}</b>
-              <span className="dim small">{[e.endDate && t('agenda.range', { from: dt.short(e.date), to: dt.short(e.endDate) }), e.place, e.persons.map((p) => p.name).join(', ')].filter(Boolean).join(' · ')}</span>
+              <span className="dim small">{[e.endDate && t('agenda.range', { from: dt.short(e.date), to: dt.short(e.endDate) }), e.place, e.persons.map((p) => nm(p.name)).join(', ')].filter(Boolean).join(' · ')}</span>
             </span>
           </button>
         ))}
@@ -257,7 +257,7 @@ export function AgendaPage() {
 function EventDetail({ event: e, date, onClose, onEdit, onDone, onError }: {
   event: AgendaEvent; date: string; onClose: () => void; onEdit: () => void; onDone: (text: string) => void; onError: (text: string) => void;
 }) {
-  const { t, formatDate } = useI18n();
+  const { nm, t, formatDate } = useI18n();
   const errText = useErrorText();
   const weekdays = useWeekdays();
   const [confirm, setConfirm] = useState<'all' | 'date' | null>(null);
@@ -275,7 +275,7 @@ function EventDetail({ event: e, date, onClose, onEdit, onDone, onError }: {
         <span>🗓️ {e.endDate ? t('agenda.range', { from: formatDate(e.date), to: formatDate(e.endDate) }) : formatDate(date)} · {e.endDate && date !== e.date ? t('agenda.allDay') : timeText(e, t('agenda.allDay'))}</span>
         {repeatText && <span>🔁 {repeatText}{e.until ? ` · ${t('agenda.until', { date: formatDate(e.until) })}` : ''}</span>}
         {e.place && <span dir="auto">📍 {e.place}</span>}
-        <span>👥 {e.persons.map((p) => p.name).join(', ')}</span>
+        <span>👥 {e.persons.map((p) => nm(p.name)).join(', ')}</span>
         {e.note && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }} dir="auto">📝 {e.note}</p>}
         <span className="dim small">
           {[e.remindEve && t('agenda.remind.eve'), e.remindHour && t('agenda.remind.hour')].filter(Boolean).join(' · ') || t('agenda.remind.none')}
@@ -301,7 +301,7 @@ function EventDetail({ event: e, date, onClose, onEdit, onDone, onError }: {
 function EventForm({ event, date, page, onCancel, onSaved }: {
   event: AgendaEvent | null; date: string; page: AgendaPage; onCancel: () => void; onSaved: () => void;
 }) {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const { user } = useSession();
   const errText = useErrorText();
   const weekdays = useWeekdays();
@@ -356,7 +356,7 @@ function EventForm({ event, date, page, onCancel, onSaved }: {
           <div className="row" style={{ gap: 6 }}>
             {page.members.map((m) => (
               <button key={m.id} type="button" className={`pick-child ${f.personIds.includes(m.id) ? 'selected' : ''}`} style={{ paddingInlineStart: 12 }}
-                aria-pressed={f.personIds.includes(m.id)} onClick={() => setF({ ...f, personIds: toggle(f.personIds, m.id) })}>{m.name}</button>
+                aria-pressed={f.personIds.includes(m.id)} onClick={() => setF({ ...f, personIds: toggle(f.personIds, m.id) })}>{nm(m.name)}</button>
             ))}
           </div>
         </div>

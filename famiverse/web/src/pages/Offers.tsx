@@ -58,7 +58,7 @@ interface Draft {
 }
 
 export function OffersAdmin() {
-  const { t, tr } = useI18n();
+  const { nm, t, tr } = useI18n();
   const errText = useErrorText();
   const dates = useOfferDates();
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -203,7 +203,7 @@ export function OffersAdmin() {
             return (
               <button key={k.id} type="button" className={`pick-child ${on ? 'selected' : ''}`} aria-pressed={on}
                 onClick={() => set({ childIds: on ? draft.childIds.filter((x) => x !== k.id) : [...draft.childIds, k.id] })}>
-                <Avatar profile={k} size={26} /> {k.firstName}
+                <Avatar profile={k} size={26} /> {nm(k.firstName)}
               </button>
             );
           })}
@@ -223,7 +223,7 @@ export function OffersAdmin() {
         <span className="chip">{t(`offer.state.${o.state}`)}</span>
       </div>
       <OfferLine o={o} />
-      <span className="dim small">{dates(o.dateFrom, o.dateTo)} · {o.children.map((c) => `⁨${c.name}⁩`).join(' · ')}</span>
+      <span className="dim small">{dates(o.dateFrom, o.dateTo)} · {o.children.map((c) => `⁨${nm(c.name)}⁩`).join(' · ')}</span>
       {live && <div><button type="button" className="btn ghost small" onClick={() => setAsk(o)}>{t('offer.stop')}</button></div>}
     </section>
   );

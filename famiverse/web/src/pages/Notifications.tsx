@@ -62,7 +62,7 @@ const ICON: Record<string, string> = {
 };
 
 function useNotificationText() {
-  const { t, tr, formatDate } = useI18n();
+  const { nm, t, tr, formatDate } = useI18n();
   const { user } = useSession();
   const str = (v: unknown) => (typeof v === 'string' ? v : v && typeof v === 'object' ? tr(v as Text) : '');
   const num = (v: unknown) => (typeof v === 'number' ? v : 0);
@@ -79,7 +79,7 @@ function useNotificationText() {
           return { text: t('notif.submitted_child', { child: str(p.childName), n: it.length }), detail: it.map((x) => str(x.title)).join(' · ') };
         }
         if (g.items.length > 1) {
-          const kids = [...new Set(g.items.map((x) => str(x.payload.childName)))].join(', ');
+          const kids = [...new Set(g.items.map((x) => nm(str(x.payload.childName))))].join(', ');
           return { text: t('notif.mission_submitted_group', { n: g.items.length, children: kids }), detail: g.items.map((x) => str(x.payload.title)).join(' · ') };
         }
         return { text: t('notif.mission_submitted', { child: str(p.childName), title: str(p.title) }), detail: null };
@@ -134,12 +134,12 @@ function useNotificationText() {
           }
         }
         if (p.event === 'birthday_today') {
-          const who = str(p.name) + (typeof p.relation === 'string' && p.relation ? ` (${p.relation})` : '');
+          const who = nm(str(p.name)) + (typeof p.relation === 'string' && p.relation ? ` (${p.relation})` : '');
           return { text: t(typeof p.age === 'number' && p.age > 0 ? 'bday.notifTodayAge' : 'bday.notifToday', { name: who, age: num(p.age) }),
             detail: p.childId && user?.role === 'child' ? t('bday.notifGiftHint', { name: str(p.name) }) : null };
         }
         if (p.event === 'weekly_summary') {
-          const kids = Array.isArray(p.children) ? (p.children as { name: string; pct: number | null }[]).filter((c) => c.pct !== null).map((c) => `${c.name} ${c.pct} %`).join(' · ') : '';
+          const kids = Array.isArray(p.children) ? (p.children as { name: string; pct: number | null }[]).filter((c) => c.pct !== null).map((c) => `${nm(c.name)} ${c.pct} %`).join(' · ') : '';
           return { text: t('bilan.notif'), detail: kids || null };
         }
         if (p.event === 'agenda_reminder') {

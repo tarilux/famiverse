@@ -18,7 +18,7 @@ export function MessagesPage() {
 
 // ===================================================================== Parents
 function ParentMessages() {
-  const { t, formatDate } = useI18n();
+  const { nm, t, formatDate } = useI18n();
   const errText = useErrorText();
   const when = useWhen();
   const [kids, setKids] = useState<Profile[]>([]);
@@ -58,7 +58,7 @@ function ParentMessages() {
               👨‍👩‍👧‍👦 {t('msg.toAll')}</button>
             {kids.map((k) => (
               <button key={k.id} type="button" className={`pick-child ${f.to === String(k.id) ? 'selected' : ''}`} aria-pressed={f.to === String(k.id)}
-                onClick={() => setF({ ...f, to: String(k.id) })}><Avatar profile={k} size={28} /> {k.firstName}</button>
+                onClick={() => setF({ ...f, to: String(k.id) })}><Avatar profile={k} size={28} /> {nm(k.firstName)}</button>
             ))}
           </div>
         </div>
@@ -77,14 +77,14 @@ function ParentMessages() {
           <div key={m.id} className="occ-row" style={{ opacity: m.expired ? 0.55 : 1 }}>
             <div className="stack" style={{ gap: 4, flex: 1, minWidth: 220 }}>
               <span className="dim small">
-                {t('msg.from', { name: m.author })} <span className="flip">→</span> {m.toAll ? t('msg.toAll') : m.recipients?.map((r) => r.name).join(', ')} · <bdi>{when(m.createdAt)}</bdi>
+                {t('msg.from', { name: m.author })} <span className="flip">→</span> {m.toAll ? t('msg.toAll') : m.recipients?.map((r) => nm(r.name)).join(', ')} · <bdi>{when(m.createdAt)}</bdi>
                 {m.expiresOn ? ` · ${m.expired ? t('msg.withdrawn') : t('msg.until', { date: formatDate(m.expiresOn) })}` : ''}
               </span>
               <span className="msg-text">{m.content}</span>
               <span className="small">
                 {m.recipients?.map((r) => (
                   <span key={r.childId} className={`chip ${r.readAt ? 'ok' : ''}`} style={{ marginInlineEnd: 6 }}>
-                    {r.name} : {r.readAt ? `✓ ${t('msg.read')}` : t('msg.notRead')}
+                    {nm(r.name)} : {r.readAt ? `✓ ${t('msg.read')}` : t('msg.notRead')}
                   </span>
                 ))}
               </span>

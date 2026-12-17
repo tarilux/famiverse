@@ -203,7 +203,7 @@ export function RewardsAdmin() {
 }
 
 function RequestsPanel() {
-  const { t, tr, formatDate } = useI18n();
+  const { nm, t, tr, formatDate } = useI18n();
   const errText = useErrorText();
   const [list, setList] = useState<RewardRequest[]>([]);
   const [balances, setBalances] = useState<Map<number, number>>(new Map());
@@ -240,7 +240,7 @@ function RequestsPanel() {
         {pending.map((r) => (
           <div key={r.id} className="occ-row">
             <div className="stack" style={{ gap: 2, flex: 1, minWidth: 200 }}>
-              <b>{r.childName} — {tr(r.title)}</b>
+              <b>{nm(r.childName)} — {tr(r.title)}</b>
               <span className="small"><span className="coin">🪙 {r.costCoins}</span> · <span className="dim">{t('rewards.requestedOn', { date: formatDate(r.requestedAt) })}</span></span>
               <span className="dim small">{t('rewards.balance', { n: balances.get(r.childId) ?? 0 })}</span>
               <input className="input" maxLength={300} aria-label={t('rewards.note')} placeholder={t('rewards.note')} value={notes[r.id] ?? ''}
@@ -259,7 +259,7 @@ function RequestsPanel() {
           {done.map((r) => (
             <div key={r.id} className="occ-row">
               <div className="stack" style={{ gap: 2, flex: 1 }}>
-                <b>{r.childName} — {tr(r.title)}</b>
+                <b>{nm(r.childName)} — {tr(r.title)}</b>
                 <span className="small"><span className="coin">🪙 {r.costCoins}</span> · <span className="dim">{formatDate(r.decidedAt ?? r.requestedAt)}{r.decidedBy ? ` · ${r.decidedBy}` : ''}</span></span>
                 {r.decisionNote && <span className="small">💬 {r.decisionNote}</span>}
               </div>

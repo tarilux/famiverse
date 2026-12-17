@@ -45,7 +45,7 @@ export function LevelCard({ child }: { child: Profile }) {
 }
 
 function ParentHome() {
-  const { t, formatDate, locale } = useI18n();
+  const { nm, t, formatDate, locale } = useI18n();
   const { currentFor } = usePauses();
   const { user } = useSession();
   const navigate = useNavigate();
@@ -110,7 +110,7 @@ function ParentHome() {
               <Avatar profile={c} size={48} />
               <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
-                  <b>{c.firstName}</b>
+                  <b>{nm(c.firstName)}</b>
                   {pause ? <span className="chip">⏸️ {t('pause.until', { date: formatDate(pause.to) })}</span>
                     : n.total > 0 ? <b className="kid-count">{n.done} / {n.total}</b> : null}
                 </div>

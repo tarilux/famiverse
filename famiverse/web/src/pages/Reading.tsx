@@ -198,7 +198,7 @@ function ParentReading() {
 }
 
 function BookForm() {
-  const { t } = useI18n();
+  const { nm, t } = useI18n();
   const errText = useErrorText();
   const navigate = useNavigate();
   const param = useParams().id;
@@ -255,7 +255,7 @@ function BookForm() {
           <div className="row">
             {kids.map((c) => (
               <button key={c.id} type="button" className={`pick-child ${f.childIds.includes(c.id) ? 'selected' : ''}`} aria-pressed={f.childIds.includes(c.id)} onClick={() => toggle(c.id)}>
-                <Avatar profile={c} size={32} /> {c.firstName}
+                <Avatar profile={c} size={32} /> {nm(c.firstName)}
               </button>
             ))}
           </div>

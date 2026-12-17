@@ -42,7 +42,7 @@ function richOf(d: FamDocument | undefined | null, locale: Locale): RichOp[] {
 }
 
 function ParentDocuments() {
-  const { t, tr, formatDate } = useI18n();
+  const { nm, t, tr, formatDate } = useI18n();
   const errText = useErrorText();
   const [tab, setTab] = useState<'mine' | 'new' | 'printables' | 'archived'>('mine');
   const [data, setData] = useState<{ templates: FamDocument[]; documents: FamDocument[] } | null>(null);
@@ -81,7 +81,7 @@ function ParentDocuments() {
       <div className="stack" style={{ gap: 2, flex: 1, minWidth: 200 }}>
         <b>{ICON[d.kind]} {tr(d.title)}</b>
         <span className="dim small">
-          {kindLabel(d.kind)}{d.childName ? ` · ${d.childName}` : ''}
+          {kindLabel(d.kind)}{d.childName ? ` · ${nm(d.childName)}` : ''}
           {d.kind === 'list' && d.content.items ? ` · ${t('doc.checkedCount', { done: d.content.items.filter((i) => i.done).length, total: d.content.items.length })}` : ''}
           {!d.template ? ` · ${formatDate(d.updatedAt.slice(0, 10))}` : ''}
         </span>
@@ -174,7 +174,7 @@ function ParentDocuments() {
 }
 
 function DocEditor({ editing, kids, onDone, asChild = false }: { editing: Editing; kids: Profile[]; onDone: (okText: string | null) => void; asChild?: boolean }) {
-  const { t, tr, locale } = useI18n();
+  const { nm, t, tr, locale } = useI18n();
   const { user } = useSession();
   const errText = useErrorText();
   const src = editing.doc ?? editing.from;
@@ -238,7 +238,7 @@ function DocEditor({ editing, kids, onDone, asChild = false }: { editing: Editin
               <select className="input" value={childId} onChange={(e) => setChildId(e.target.value ? Number(e.target.value) : '')}>
                 {k !== 'certificate' && <option value="">{t('doc.forFamily')}</option>}
                 {k === 'certificate' && <option value="">—</option>}
-                {kids.map((c) => <option key={c.id} value={c.id}>{c.firstName}</option>)}
+                {kids.map((c) => <option key={c.id} value={c.id}>{nm(c.firstName)}</option>)}
               </select></label>
           )}
         </div>

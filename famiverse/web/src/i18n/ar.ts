@@ -64,6 +64,7 @@ const ar: Record<MessageKey, string> = {
   'children.status.archived': 'مؤرشف',
   'children.new': 'طفل جديد',
   'children.firstName': 'الاسم',
+  'children.firstNameAr': 'الاسم بالعربية',
   'children.birthDate': 'تاريخ الميلاد',
   'children.pin': 'الرمز الشخصي (من 4 إلى 6 أرقام)',
   'children.avatar': 'الصورة الرمزية',
