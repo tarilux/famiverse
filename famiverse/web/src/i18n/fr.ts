@@ -1645,6 +1645,12 @@ const fr = {
   "bravo.coinsNow": "Tu as maintenant {n} 🪙.",
   "bravo.badgeWon": "Tu as gagné le badge « {name} ».",
   "kid.succTitle": "✅ Mes succès",
+  "miss.label": "L’oubli compte",
+  "miss.help": "Si elle n’est pas faite, c’est un oubli (rappel, puis pénalité possible). Décoche pour une tâche qui n’a pas lieu tous les jours : elle sera simplement « Pas faite ».",
+  "miss.notCounted": "Oubli non compté",
+  "miss.notDone": "Pas faite",
+  "miss.missed": "Oublié",
+  "miss.recent": "🕓 Ces derniers jours",
 } as const;
 
 export default fr;

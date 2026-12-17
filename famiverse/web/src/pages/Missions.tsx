@@ -81,6 +81,7 @@ export function MissionsList({ kind = 'mission' }: { kind?: Kind }) {
               {task.weeklyTarget ? ` · ${t('habits.perWeek', { n: task.weeklyTarget })}` : ''}
               {task.autoValidate ? ` · ⚡ ${t('habits.autoBadge')}` : ''}
               {task.optional ? ` · ⭐ ${t('opt.chip')}` : ''}
+              {!task.countsMissed && !task.optional && !task.weeklyTarget ? <> · <span className="chip nc-chip">{t('miss.notCounted')}</span></> : null}
             </span>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span><span className="coin">🪙 {task.coins}</span> · <span className="xp">⚡ {task.xp}</span></span>
@@ -99,7 +100,7 @@ interface FormState {
   templateId: number | null; titleFr: string; titleAr: string; descFr: string; descAr: string; categoryId: number | null;
   coins: number; xp: number; childIds: number[]; recType: Recurrence['type']; days: number[];
   startDate: string; endDate: string; dueTime: string; dayMoment: DayMoment | ''; weeklyTarget: string; autoValidate: boolean;
-  optional: boolean; picto: string;
+  optional: boolean; countsMissed: boolean; picto: string;
 }
 
 export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
@@ -136,12 +137,12 @@ export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
             categoryId: tk.categoryId, coins: tk.coins, xp: tk.xp, childIds: tk.childIds, recType: tk.recurrence.type,
             days: tk.recurrence.type === 'weekly' ? tk.recurrence.days : [], startDate: tk.startDate, endDate: tk.endDate ?? '', dueTime: tk.dueTime ?? '',
             dayMoment: (tk.dayMoment as DayMoment | null) ?? '', weeklyTarget: tk.weeklyTarget ? String(tk.weeklyTarget) : '', autoValidate: tk.autoValidate,
-            optional: tk.optional, picto: tk.picto ?? '',
+            optional: tk.optional, countsMissed: tk.countsMissed, picto: tk.picto ?? '',
           });
         } else {
           setF({ templateId: null, titleFr: '', titleAr: '', descFr: '', descAr: '', categoryId: null,
             coins: isHabit ? 3 : 10, xp: isHabit ? 5 : 15, childIds: [], recType: isHabit ? 'daily' : 'once', days: [],
-            startDate: occ.today, endDate: '', dueTime: '', dayMoment: '', weeklyTarget: '', autoValidate: false, optional: false, picto: '' });
+            startDate: occ.today, endDate: '', dueTime: '', dayMoment: '', weeklyTarget: '', autoValidate: false, optional: false, countsMissed: true, picto: '' });
         }
       } catch (e) { setError(errText(e)); }
     })();
@@ -171,7 +172,7 @@ export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
       childIds: f.childIds, recurrence, startDate: f.startDate, endDate: f.recType === 'once' ? null : f.endDate || null, dueTime: f.dueTime || null,
       dayMoment: f.dayMoment || null, weeklyTarget: isHabit && f.weeklyTarget ? Number(f.weeklyTarget) : null,
       ...(isHabit ? { autoValidate: f.autoValidate } : {}),
-      optional: f.optional, picto: f.picto || null,
+      optional: f.optional, countsMissed: f.countsMissed, picto: f.picto || null,
     };
     setBusy(true);
     try {
@@ -295,6 +296,15 @@ export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
             </span>
           </label>
         )}
+
+        {/* « L'oubli compte » (décision de Papa, 17 déc. 2026) : coché par défaut, séparé de « Bonus ». */}
+        <label className="check counts-check">
+          <input type="checkbox" checked={f.countsMissed} onChange={(e) => setF({ ...f, countsMissed: e.target.checked })} />
+          <span className="stack" style={{ gap: 2 }}>
+            <b>⚠️ {t('miss.label')}</b>
+            <span className="dim small">{t('miss.help')}</span>
+          </span>
+        </label>
 
         <label className="check">
           <input type="checkbox" checked={f.optional} onChange={(e) => setF({ ...f, optional: e.target.checked })} />

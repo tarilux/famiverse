@@ -23,7 +23,7 @@ export function weekSummary(db: DB, familyId: number, monday: string, today: str
   const kids = db.prepare("SELECT id, first_name FROM user WHERE family_id = ? AND role = 'child' AND status = 'active' ORDER BY birth_date").all(familyId) as { id: number; first_name: string }[];
   // Tâches obligatoires : ni facultatives, ni habitudes à objectif par semaine, ni annulées (confiées), ni dispensées.
   const REQ = `FROM occurrence o JOIN task t ON t.id = o.task_id WHERE o.child_id = ? AND o.scheduled_date BETWEEN ? AND ?
-    AND o.optional = 0 AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL) AND o.status NOT IN ('cancelled','excused')`;
+    AND o.optional = 0 AND t.counts_missed = 1 AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL) AND o.status NOT IN ('cancelled','excused')`;
   const days = until < monday ? 0 : Math.round((Date.parse(until) - Date.parse(monday)) / 86_400_000) + 1;
   const children = kids.map((k): ChildWeek => {
     const c = db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(o.status IN ('submitted','validated')), 0) AS done ${REQ}`).get(k.id, monday, until) as { total: number; done: number };

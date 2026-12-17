@@ -777,3 +777,17 @@ html[data-theme='dark'] .ptile.green big { color: #a6e86a; } html[data-theme='da
 .fam-card { border-width: 2px; border-style: solid; background: var(--kid-card); }
 
 a.btn { text-decoration: none; }
+
+/* Missions / habitudes et « l'oubli compte » (décisions de Papa, 17 déc. 2026). */
+.kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kind-tag { display: inline-block; font-size: 0.66rem; font-weight: 900; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+html[lang='ar'] .kind-tag { letter-spacing: 0; }
+.kind-tag.k-mission { background: #fff1d6; color: #b45309; }
+.kind-tag.k-habit { background: #e0f2fe; color: #0369a1; }
+.nc-chip { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #eef0f4; color: #64748b; }
+html[data-theme='dark'] .nc-chip { background: rgba(255, 255, 255, 0.12); color: #cbd5e1; }
+.chip.kid-missed { background: #fee2e2; color: #b91c1c; font-size: 0.95rem; padding: 8px 12px; }
+.chip.kid-notdone { background: #eef0f4; color: #64748b; font-size: 0.95rem; padding: 8px 12px; }
+.mission-card.st-missed { border-color: #fecaca !important; }
+.kid-ui .mission-card.st-excused { opacity: 0.8; border-color: #e2e8f0 !important; box-shadow: none; }
+.counts-check { border: 2px solid #22c55e33; border-radius: 14px; padding: 10px; }

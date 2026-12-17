@@ -207,9 +207,14 @@ function ChildHome() {
   const [siblings, setSiblings] = useState<Sibling[]>([]);
   const [giving, setGiving] = useState<Occurrence | null>(null);
   const [missedCount, setMissedCount] = useState(0);
+  const [past, setPast] = useState<Occurrence[]>([]);
   const load = async () => {
     try {
       const [r, dl, pen] = await Promise.all([api.occurrences(), api.delegations(), api.penalties()]);
+      // Derniers jours : les oublis et les « Pas faite » restent visibles (le statut arrive après le délai de grâce de 48 h).
+      const back = (n: number) => { const d = new Date(`${r.today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+      const old = await api.occurrences({ from: back(4), to: back(1) });
+      setPast(old.occurrences.filter((o) => o.status === 'missed' || (o.status === 'excused' && o.notDone)).reverse().slice(0, 6));
       setMissedCount(pen.penalties.filter((x) => x.status !== 'cancelled').length);
       setIncoming(dl.incoming ?? []);
       setSiblings(dl.siblings ?? []);
@@ -247,20 +252,26 @@ function ChildHome() {
   const habits = list?.filter((o) => o.kind === 'habit' && !o.optional) ?? [];
   const bonus = list?.filter((o) => o.optional) ?? [];
   const weekDone = (taskId: number) => week.filter((o) => o.taskId === taskId && o.status === 'validated').length;
-  const card = (o: Occurrence, i = 0) => (
+  const card = (o: Occurrence, i = 0, past = false) => (
     <div key={o.id} className={`card mission-card st-${o.status} ${young ? 'young' : ''} kc-${KID_COLORS[i % KID_COLORS.length]}`}>
       <div className={`mission-picto ${young ? 'big' : ''}`} aria-hidden="true">
         {young && o.photoUrl ? <img src={o.photoUrl} alt="" /> : o.picto}
       </div>
       <div className="stack" style={{ gap: 4, flex: 1 }}>
         <b className="mission-title">{tr(o.title)}{o.optional ? <span className="chip opt-chip">⭐ {t('opt.chip')}</span> : null}</b>
+        {/* Mission ou habitude, et « Oubli non compté » (décisions de Papa, 17 déc. 2026). */}
+        <span className="kind-line">
+          <span className={`kind-tag k-${o.kind}`}>{t(`kind.${o.kind}`)}</span>
+          {!o.countsMissed && !o.optional && !o.weeklyTarget && <span className="nc-chip">{t('miss.notCounted')}</span>}
+          {past && <span className="dim small">{formatDate(o.date)}</span>}
+        </span>
         <span className="small">
           <span className="coin">🪙 {o.coinsPlanned}</span>{o.offer ? <span className="chip offer-chip">{t('offer.chip', { m: String(o.offer.multiplier).replace('.', ',') })}</span> : null} · <span className="xp">⚡ {o.xpPlanned}</span>
           {o.dueAt ? <span className="dim"> · {t('child.before', { time: o.dueAt.slice(11, 16) })}</span> : null}
           {/* Le moment est déjà le titre du groupe : on ne le répète que pour les missions bonus. */}
           {o.optional && o.dayMoment ? <span className="dim"> · {t(`moment.${o.dayMoment as DayMoment}`)}</span> : null}
         </span>
-        {o.kind === 'habit' && o.weeklyTarget ? (
+        {o.kind === 'habit' && o.weeklyTarget && !past ? (
           <span className="habit-progress">{t('child.weekProgress', { done: weekDone(o.taskId), target: o.weeklyTarget })}</span>
         ) : null}
         {o.status === 'rejected' && o.decisionNote && <span className="small">💬 {t('child.parentNote', { note: o.decisionNote })}</span>}
@@ -284,7 +295,8 @@ function ChildHome() {
         {/* Peaufiner (décision de Papa, 17 déc. 2026) : « ⏳ En attente » jusqu'à la validation, puis « ✓ Fait ». */}
         {o.status === 'submitted' && <span className="chip kid-wait" title={t('child.waiting')}>{t('kid.waiting')}</span>}
         {o.status === 'validated' && <span className="chip ok kid-done" title={t('child.earned', { coins: o.coinsAwarded ?? 0, xp: o.xpAwarded ?? 0 })}>{t('kid.done')}</span>}
-        {o.status === 'excused' && <span className="chip">{t('occ.status.excused')}</span>}
+        {o.status === 'excused' && (o.notDone ? <span className="chip kid-notdone">{t('miss.notDone')}</span> : <span className="chip">{t('occ.status.excused')}</span>)}
+        {o.status === 'missed' && <span className="chip kid-missed">✕ {t('miss.missed')}</span>}
       </div>
     </div>
   );
@@ -356,6 +368,12 @@ function ChildHome() {
         })}
         {missedCount > 0 && <span className="dim small">{t('pen.childMonth', { n: missedCount })}</span>}
       </section>
+      {past.length > 0 && (
+        <section className="stack">
+          <h2 className="kid-sec">{t('miss.recent')}</h2>
+          {past.map((o, i) => card(o, i, true))}
+        </section>
+      )}
       {bonus.length > 0 && (
         <section className="stack">
           <h2>⭐ {t('opt.title')}</h2>

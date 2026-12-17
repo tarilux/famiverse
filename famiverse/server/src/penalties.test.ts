@@ -194,6 +194,28 @@ describe("Règle de la moitié (décision de Papa, 17 déc. 2026)", () => {
   });
 });
 
+describe("« L'oubli compte » (décision de Papa, 17 déc. 2026)", () => {
+  it("décoché : jamais d'oubli ni de pénalité, « Pas faite » après le délai, et hors de la règle de la moitié", async () => {
+    const counted = await mission([f.linaId], { startDate: day(20) });
+    const free = []; for (let i = 0; i < 3; i++) free.push(await mission([f.linaId], { startDate: day(20), countsMissed: false }));
+    expect(free[0].countsMissed).toBe(false);
+    expect(counted.countsMissed).toBe(true);
+    expect((await kit.call('POST', '/api/occurrences/validate', { cookie: f.papa, body: { ids: [counted.id] } })).status).toBe(200);
+    // Seule la tâche comptée entre dans la règle : 1 sur 1 faite.
+    expect(halfDone(kit.ctx.db, f.linaId, day(20))).toBe(true);
+    const before = (kit.ctx.db.prepare('SELECT COUNT(*) AS n FROM penalty WHERE child_id = ?').get(f.linaId) as { n: number }).n;
+    sweepMissed(kit.ctx.db, daysLater(23));
+    expect((kit.ctx.db.prepare('SELECT COUNT(*) AS n FROM penalty WHERE child_id = ?').get(f.linaId) as { n: number }).n).toBe(before);
+    const occ = ((await kit.call('GET', `/api/occurrences?from=${day(20)}&to=${day(20)}`, { cookie: f.lina })).json.occurrences as any[])
+      .filter((o) => free.some((x) => x.id === o.id));
+    expect(occ.map((o) => [o.status, o.notDone])).toEqual([['excused', true], ['excused', true], ['excused', true]]);
+    // Le réglage se change ensuite sur la tâche.
+    const r = await kit.call('PATCH', `/api/tasks/${free[0].taskId}`, { cookie: f.papa, body: { countsMissed: true } });
+    expect(r.status).toBe(200);
+    expect(r.json.task.countsMissed).toBe(true);
+  });
+});
+
 describe('Migration 0012 : recompte des oublis déjà enregistrés', () => {
   it('un seul oubli par jour, rangs refaits, pièces rendues, historique conservé', () => {
     const src = loadConfig({}).migrationsDir;

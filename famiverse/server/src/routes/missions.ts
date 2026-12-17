@@ -59,6 +59,8 @@ const TaskCreate = z.object({
   autoValidate: z.boolean().default(false),
   // V1.2 : mission facultative (pas de pénalité) et pictogramme choisi (null = proposé automatiquement).
   optional: z.boolean().default(false),
+  // « L'oubli compte » (décision de Papa du 17 déc. 2026) : coché par défaut.
+  countsMissed: z.boolean().default(true),
   picto: Picto.nullable().default(null),
   childIds: z.array(z.number().int().positive()).min(1).max(20),
 }).strict();
@@ -78,6 +80,7 @@ const TaskPatch = z.object({
   weeklyTarget: z.number().int().min(1).max(7).nullable().optional(),
   autoValidate: z.boolean().optional(),
   optional: z.boolean().optional(),
+  countsMissed: z.boolean().optional(),
   picto: Picto.nullable().optional(),
   childIds: z.array(z.number().int().positive()).min(1).max(20).optional(),
 }).strict();
@@ -123,11 +126,13 @@ export interface OccRow {
   auto_validate: number; delegation_id: number | null; delegation_json: string | null;
   task_coins: number; offer_id: number | null; offer_json: string | null;
   optional: number; picto: string | null; photo_path: string | null; category_code: string | null;
+  counts_missed: number; not_counted: number;
 }
 
 // Délégation en cours ou acceptée liée à l'occurrence (comme mission d'origine ou comme mission reçue).
 export const OCC_SELECT = `SELECT o.*, t.kind, t.category_id, t.family_id, t.moment AS day_moment, t.weekly_target, t.auto_validate, u.first_name,
-  t.coins AS task_coins, t.picto, t.photo_path, (SELECT c.code FROM category c WHERE c.id = t.category_id) AS category_code,
+  t.coins AS task_coins, t.picto, t.photo_path, t.counts_missed,
+  EXISTS (SELECT 1 FROM occurrence_event e WHERE e.occurrence_id = o.id AND e.note = 'not_counted' AND o.status = 'excused') AS not_counted, (SELECT c.code FROM category c WHERE c.id = t.category_id) AS category_code,
   (SELECT json_object('id', f.id, 'title', json(f.title), 'multiplier', f.multiplier_x10 / 10.0) FROM offer f WHERE f.id = o.offer_id) AS offer_json,
   (SELECT json_object('id', d.id, 'status', d.status, 'fromChildId', d.from_child_id, 'fromName', uf.first_name,
                       'toChildId', d.to_child_id, 'toName', ut.first_name)
@@ -151,6 +156,8 @@ export function occDto(o: OccRow) {
     optional: o.optional === 1,
     picto: o.picto ?? suggestPicto(j(o.title_snapshot), o.category_code),
     photoUrl: taskPhotoUrl(o.task_id, o.photo_path),
+    // « L'oubli compte » pour cette tâche, et « Pas faite » (pas faite, sans oubli, car l'oubli ne compte pas).
+    countsMissed: o.counts_missed === 1, notDone: o.not_counted === 1,
   };
 }
 
@@ -163,7 +170,7 @@ function taskDto(db: DB, t: TaskRow & Record<string, unknown>) {
     categoryId: t.category_id ?? null, coins: t.coins, xp: t.xp, tags: j(t.tags as string), recurrence: j(t.recurrence),
     startDate: t.start_date, endDate: t.end_date, dueTime: t.due_time, dayMoment: (t.moment as string | null) ?? null,
     weeklyTarget: t.weekly_target ?? null, autoValidate: t.auto_validate === 1, status: t.status, suspendedUntil: t.suspended_until,
-    optional: t.optional === 1, picto: (t.picto as string | null) ?? null,
+    optional: t.optional === 1, countsMissed: t.counts_missed !== 0, picto: (t.picto as string | null) ?? null,
     pictoSuggested: suggestPicto(j(t.title), t.category_id ? ((db.prepare('SELECT code FROM category WHERE id = ?').get(t.category_id) as { code: string | null } | undefined)?.code ?? null) : null),
     photoUrl: taskPhotoUrl(t.id, (t.photo_path as string | null) ?? null),
     childIds: kids.map((k) => k.child_id), createdAt: t.created_at,
@@ -323,11 +330,11 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
     const kids = checkChildren(u, b.childIds);
     const id = db.transaction(() => {
       const r = db.prepare(`INSERT INTO task(family_id, kind, template_id, category_id, title, description, coins, xp, tags, recurrence,
-          start_date, end_date, due_time, moment, weekly_target, auto_validate, optional, picto, created_by)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          start_date, end_date, due_time, moment, weekly_target, auto_validate, optional, counts_missed, picto, created_by)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
         u.familyId, b.kind, b.templateId, b.categoryId, JSON.stringify(b.title), b.description ? JSON.stringify(b.description) : null,
         b.coins, b.xp, JSON.stringify(b.tags), JSON.stringify(b.recurrence), b.startDate, b.endDate, b.dueTime, b.dayMoment, b.weeklyTarget, b.autoValidate ? 1 : 0,
-        b.optional ? 1 : 0, b.picto, u.id);
+        b.optional ? 1 : 0, b.countsMissed ? 1 : 0, b.picto, u.id);
       const taskId = Number(r.lastInsertRowid);
       const ins = db.prepare('INSERT INTO task_assignee(task_id, child_id) VALUES (?, ?)');
       for (const c of kids) {
@@ -357,7 +364,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
     const kids = b.childIds ? checkChildren(u, b.childIds) : null;
     const map: Record<string, string> = { title: 'title', description: 'description', categoryId: 'category_id', coins: 'coins', xp: 'xp', tags: 'tags',
       recurrence: 'recurrence', startDate: 'start_date', endDate: 'end_date', dueTime: 'due_time', dayMoment: 'moment', weeklyTarget: 'weekly_target',
-      autoValidate: 'auto_validate', optional: 'optional', picto: 'picto' };
+      autoValidate: 'auto_validate', optional: 'optional', countsMissed: 'counts_missed', picto: 'picto' };
     const entries = Object.entries(b).filter(([k, v]) => k !== 'childIds' && v !== undefined);
     db.transaction(() => {
       if (entries.length) {

@@ -30,6 +30,8 @@ export interface Task {
   childIds: number[]; createdAt: string;
   /** V1.2 : facultative (pas de pénalité), pictogramme choisi (null = proposé), pictogramme proposé, photo. */
   optional: boolean; picto: string | null; pictoSuggested: string; photoUrl: string | null;
+  /** « L'oubli compte » (décision de Papa, 17 déc. 2026). */
+  countsMissed: boolean;
 }
 export interface Occurrence {
   id: number; taskId: number; kind: 'mission' | 'habit'; childId: number; childName: string; date: string; dueAt: string | null;
@@ -46,6 +48,8 @@ export interface Occurrence {
   delegateCoins: number;
   /** V1.2 : facultative ce jour-là (mission facultative ou jour d'anniversaire), pictogramme et photo. */
   optional: boolean; picto: string; photoUrl: string | null;
+  /** L'oubli compte pour cette tâche ; notDone : pas faite, sans oubli (l'oubli ne compte pas). */
+  countsMissed: boolean; notDone: boolean;
 }
 /** Anniversaires (V1.2). */
 export interface UpcomingBirthday { key: string; name: string; relation: string | null; date: string; inDays: number; age: number | null; userId: number | null; isChild: boolean }
@@ -111,7 +115,7 @@ export type TaskInput = {
   kind?: 'mission' | 'habit'; templateId?: number | null; title: Text; description?: Text | null; categoryId?: number | null;
   coins: number; xp: number; tags?: string[]; recurrence: Recurrence; startDate: string; endDate?: string | null; dueTime?: string | null;
   dayMoment?: DayMoment | null; weeklyTarget?: number | null; autoValidate?: boolean; childIds: number[];
-  optional?: boolean; picto?: string | null;
+  optional?: boolean; countsMissed?: boolean; picto?: string | null;
 };
 /** Bilan de la semaine (17 déc. 2026). */
 export interface ChildWeek {

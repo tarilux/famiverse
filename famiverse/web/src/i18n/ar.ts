@@ -1647,6 +1647,12 @@ const ar: Record<MessageKey, string> = {
   "bravo.coinsNow": "لديك الآن {n} 🪙.",
   "bravo.badgeWon": "ربحت شارة « {name} ».",
   "kid.succTitle": "✅ نجاحاتي",
+  "miss.label": "النسيان يُحتسب",
+  "miss.help": "إذا لم تُنجز فهي نسيان (تذكير، ثم عقوبة ممكنة). ألغِ التحديد لمهمة لا تكون كل يوم: ستظهر فقط « لم تُنجز ».",
+  "miss.notCounted": "النسيان لا يُحتسب",
+  "miss.notDone": "لم تُنجز",
+  "miss.missed": "منسيّة",
+  "miss.recent": "🕓 الأيام الأخيرة",
 };
 
 export default ar;

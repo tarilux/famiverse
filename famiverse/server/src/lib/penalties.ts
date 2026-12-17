@@ -61,7 +61,7 @@ export function sweepMissed(db: DB, now = new Date()): number {
     const rows = db.prepare(`SELECT o.id, o.child_id, o.scheduled_date, o.due_at, o.status, o.title_snapshot, u.first_name
       FROM occurrence o JOIN task t ON t.id = o.task_id JOIN user u ON u.id = o.child_id
       WHERE t.family_id = ? AND o.status IN ('planned','rejected') AND t.status = 'active' AND u.status = 'active'
-        AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL) AND o.optional = 0
+        AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL) AND o.optional = 0 AND t.counts_missed = 1
         AND NOT EXISTS (SELECT 1 FROM pause p JOIN pause_child pc ON pc.pause_id = p.id
           WHERE pc.child_id = o.child_id AND o.scheduled_date BETWEEN p.date_from AND p.date_to)
         AND o.scheduled_date >= date(?, '-2 days') AND o.scheduled_date <= ?
@@ -86,6 +86,15 @@ export function sweepMissed(db: DB, now = new Date()): number {
       db.prepare("UPDATE occurrence SET status = 'excused', decided_at = ? WHERE id = ?").run(isoNow(), o.id);
       db.prepare("INSERT INTO occurrence_event(occurrence_id, from_status, to_status, actor_id, note) VALUES (?, ?, 'excused', NULL, 'optional_not_done')").run(o.id, o.status);
     }
+    // « L'oubli ne compte pas » (décision de Papa du 17 déc. 2026) : pas faite à la fin du délai de grâce → « Pas faite », sans oubli.
+    const notCounted = db.prepare(`SELECT o.id, o.scheduled_date, o.due_at, o.status FROM occurrence o JOIN task t ON t.id = o.task_id
+      WHERE t.family_id = ? AND t.counts_missed = 0 AND o.optional = 0 AND o.status IN ('planned','rejected') AND o.scheduled_date <= ?`).all(f.id, nowL.slice(0, 10)) as
+      { id: number; scheduled_date: string; due_at: string | null; status: string }[];
+    for (const o of notCounted) {
+      if (addMinutesLocal(deadlineLocal(o), GRACE_HOURS * 60) > nowL) continue;
+      db.prepare("UPDATE occurrence SET status = 'excused', decided_at = ? WHERE id = ?").run(isoNow(), o.id);
+      db.prepare("INSERT INTO occurrence_event(occurrence_id, from_status, to_status, actor_id, note) VALUES (?, ?, 'excused', NULL, 'not_counted')").run(o.id, o.status);
+    }
     for (const list of days.values()) {
       db.transaction(() => {
         for (const o of list) markMissed(db, f.id, o);
@@ -100,12 +109,12 @@ export function sweepMissed(db: DB, now = new Date()): number {
 
 /**
  * Au moins la moitié des tâches obligatoires du jour faites (signalées ou validées) ?
- * Obligatoires : tâches actives (pas en pause), ni facultatives, ni habitudes à objectif par semaine, ni annulées (confiées), ni dispensées.
+ * Obligatoires : tâches actives (pas en pause), dont l'oubli compte, ni facultatives, ni habitudes à objectif par semaine, ni annulées (confiées), ni dispensées.
  */
 export function halfDone(db: DB, childId: number, date: string): boolean {
   const r = db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(o.status IN ('submitted','validated')), 0) AS done
     FROM occurrence o JOIN task t ON t.id = o.task_id
-    WHERE o.child_id = ? AND o.scheduled_date = ? AND o.optional = 0 AND t.status = 'active' AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL)
+    WHERE o.child_id = ? AND o.scheduled_date = ? AND o.optional = 0 AND t.counts_missed = 1 AND t.status = 'active' AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL)
       AND o.status NOT IN ('cancelled','excused')`).get(childId, date) as { total: number; done: number };
   return r.total > 0 && r.done * 2 >= r.total;
 }
