@@ -1624,6 +1624,18 @@ const fr = {
   "bravo.badgeText": "Tu as gagné ce badge.",
   "bravo.levelText": "Tu passes au niveau supérieur.",
   "bravo.ok": "Super !",
+  "nav.exit": "Sortir",
+  "parent.helloBig": "Bonjour {name} !",
+  "parent.kidsToday": "Les enfants aujourd’hui",
+  "parent.kidSub": "{done} / {total} missions",
+  "parent.kidWaiting": "{n} en attente",
+  "parent.tileValidate": "mission(s) à valider",
+  "parent.tileRewards": "récompense(s) demandée(s)",
+  "validate.all": "✓ Tout valider",
+  "validate.nothingFor": "Rien à valider 👍",
+  "validate.one": "Valider",
+  "validate.more": "Plus d’actions",
+  "family.levelLine": "{age} ans · Niveau {n}",
 } as const;
 
 export default fr;

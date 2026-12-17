@@ -19,6 +19,9 @@ export function Home() {
   return user?.role === 'parent' ? <ParentHome /> : <ChildHome />;
 }
 
+/** Couleurs des cartes de mission (Peaufiner, 17 déc. 2026) : bordure et pastille, en alternance. */
+const KID_COLORS = ['violet', 'rose', 'turq', 'gold'] as const;
+
 export function LevelCard({ child }: { child: Profile }) {
   const { t, tr } = useI18n();
   const lvl = child.level!;
@@ -41,7 +44,7 @@ export function LevelCard({ child }: { child: Profile }) {
 }
 
 function ParentHome() {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const { currentFor } = usePauses();
   const { user } = useSession();
   const navigate = useNavigate();
@@ -58,28 +61,39 @@ function ParentHome() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = (id: number) => {
     const mine = today.filter((o) => o.childId === id && o.status !== 'cancelled' && o.status !== 'excused');
-    return { done: mine.filter((o) => o.status === 'validated').length, total: mine.length };
+    return { done: mine.filter((o) => o.status === 'validated').length, total: mine.length, waiting: mine.filter((o) => o.status === 'submitted').length };
   };
+  const longDate = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-MA' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
   // Simplifier (décision de Papa, 17 déc. 2026) : ce qui demande une action d'abord, puis les enfants d'un coup d'œil.
   // Les autres pages sont rangées dans « Plus » (barre du bas).
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <h1 className="hello-title">{t('parent.hello', { name: user!.firstName })}</h1>
+      <div className="parent-hello">
+        <Avatar profile={user!} size={64} />
+        <div className="stack" style={{ gap: 2 }}>
+          <h1 className="hello-title" style={{ margin: 0 }}>{t('parent.helloBig', { name: user!.firstName })}</h1>
+          <span className="dim">{longDate.charAt(0).toUpperCase() + longDate.slice(1)}</span>
+        </div>
+      </div>
       <Alert kind="error">{error}</Alert>
-      {pending !== null && pending > 0 && (
-        <button className="card clickable row action-card" onClick={() => navigate('/valider')}>
-          <span className="action-ico" aria-hidden="true">✅</span>
-          <b>{t('parent.pendingCount', { n: pending })}</b>
-        </button>
-      )}
-      {rewardPending > 0 && (
-        <button className="card clickable row action-card" onClick={() => navigate('/boutique')}>
-          <span className="action-ico" aria-hidden="true">🛍️</span>
-          <b>{t('rewards.pendingCount', { n: rewardPending })}</b>
-        </button>
+      {/* Peaufiner (17 déc. 2026) : ce qui demande une action, en grosses tuiles. */}
+      {((pending ?? 0) > 0 || rewardPending > 0) && (
+        <div className="ptiles">
+          {(pending ?? 0) > 0 && (
+            <button className="ptile green" onClick={() => navigate('/valider')} aria-label={t('parent.pendingCount', { n: pending! })}>
+              <big>{pending}</big><span>✅ {t('parent.tileValidate')}</span>
+            </button>
+          )}
+          {rewardPending > 0 && (
+            <button className="ptile gold" onClick={() => navigate('/boutique')} aria-label={t('rewards.pendingCount', { n: rewardPending })}>
+              <big>{rewardPending}</big><span>🛍️ {t('parent.tileRewards')}</span>
+            </button>
+          )}
+        </div>
       )}
       {pending === 0 && rewardPending === 0 && <p className="dim small">{t('validate.none')}</p>}
+      {children && children.length > 0 && <h2 className="kid-sec"><span aria-hidden="true">🧒</span>{t('parent.kidsToday')}</h2>}
       {children && children.length === 0 && (
         <div className="card stack">
           <p>{t('parent.noChildren')}</p>
@@ -87,11 +101,11 @@ function ParentHome() {
         </div>
       )}
       <div className="kid-list">
-        {children?.map((c) => {
+        {children?.map((c, i) => {
           const n = counts(c.id);
           const pause = currentFor(c.id);
           return (
-            <button key={c.id} className="card clickable kid-row" onClick={() => navigate(`/enfants/${c.id}`)}>
+            <button key={c.id} className={`card clickable kid-row kc-${KID_COLORS[i % KID_COLORS.length]}`} onClick={() => navigate(`/enfants/${c.id}`)}>
               <Avatar profile={c} size={48} />
               <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
@@ -105,6 +119,7 @@ function ParentHome() {
                     <div style={{ width: `${Math.round((n.done / n.total) * 100)}%` }} />
                   </div>
                 )}
+                {!pause && n.waiting > 0 && <span className="kid-sub">⏳ {t('parent.kidWaiting', { n: n.waiting })}</span>}
               </div>
               <span className="coin kid-coins">🪙 <b>{c.balance!.coins}</b></span>
             </button>
@@ -137,8 +152,6 @@ export function currentMoment(timeZone?: string, now = new Date()): DayMoment {
   return h < 12 ? 'morning' : h < 18 ? 'after_school' : h < 21 ? 'evening' : 'bedtime';
 }
 
-/** Couleurs des cartes de mission (Peaufiner, 17 déc. 2026) : bordure et pastille, en alternance. */
-const KID_COLORS = ['violet', 'rose', 'turq', 'gold'] as const;
 
 /**
  * « Mon objectif » (décision de Papa, 17 déc. 2026) : l'objectif commun s'il y en a un,

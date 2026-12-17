@@ -23,25 +23,27 @@ export function ChildrenList() {
 
   return (
     <div className="stack" style={{ gap: 20 }}>
-      <h1>{t('family.title')}</h1>
-      <ParentsSection />
+      <h1>👪 {t('family.title')}</h1>
+      {/* Peaufiner (décision de Papa, 17 déc. 2026) : les enfants d'abord, puis les parents. */}
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h2>{t('family.children')}</h2>
-        <Link className="btn gold" to="/enfants/nouveau">{t('parent.addChild')}</Link>
+        <h2 className="kid-sec" style={{ margin: 0 }}><span aria-hidden="true">🧒</span>{t('family.children')}</h2>
+        <Link className="btn gold" to="/enfants/nouveau">＋ {t('parent.addChild')}</Link>
       </div>
       <label className="check"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />{t('children.showArchived')}</label>
       <Alert kind="error">{error}</Alert>
       <div className="grid">
-        {list?.map((c) => (
-          <button key={c.id} className="card clickable row" onClick={() => navigate(`/enfants/${c.id}`)} style={{ opacity: c.status === 'active' ? 1 : 0.6 }}>
+        {list?.map((c, i) => (
+          <button key={c.id} className={`card clickable row fam-card kc-${['violet', 'turq', 'rose', 'gold'][i % 4]}`} onClick={() => navigate(`/enfants/${c.id}`)} style={{ opacity: c.status === 'active' ? 1 : 0.6 }}>
             <Avatar profile={c} size={56} />
-            <div className="stack" style={{ gap: 2 }}>
+            <div className="stack" style={{ gap: 2, flex: 1 }}>
               <b>{c.firstName}</b>
-              <span className="dim small">{t('children.age', { n: c.age ?? 0 })} · {t(`children.status.${c.status!}`)}</span>
+              <span className="dim small">{c.level ? t('family.levelLine', { age: c.age ?? 0, n: c.level.number }) : t('children.age', { n: c.age ?? 0 })}{c.status !== 'active' ? ` · ${t(`children.status.${c.status!}`)}` : ''}</span>
             </div>
+            {c.balance && <b className="coin">🪙 {c.balance.coins} ›</b>}
           </button>
         ))}
       </div>
+      <ParentsSection />
     </div>
   );
 }
@@ -247,10 +249,10 @@ function ParentsSection() {
   );
 
   return (
-    <section className="card stack">
-      <h2>{t('family.parents')}</h2>
-      {parents.map((p) => (
-        <div key={p.id} className="occ-row">
+    <section className="stack">
+      <h2 className="kid-sec" style={{ margin: 0 }}><span aria-hidden="true">👑</span>{t('family.parents')}</h2>
+      {parents.map((p, i) => (
+        <div key={p.id} className={`card occ-row fam-card kc-${['gold', 'rose', 'turq', 'violet'][i % 4]}`} style={{ padding: 14 }}>
           <div className="row" style={{ flex: 1 }}>
             <Avatar profile={p} size={40} />
             <div className="stack" style={{ gap: 0 }}>

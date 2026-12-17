@@ -1626,6 +1626,18 @@ const ar: Record<MessageKey, string> = {
   "bravo.badgeText": "لقد ربحت هذه الشارة.",
   "bravo.levelText": "انتقلت إلى المستوى التالي.",
   "bravo.ok": "رائع!",
+  "nav.exit": "خروج",
+  "parent.helloBig": "مرحبًا {name}!",
+  "parent.kidsToday": "الأطفال اليوم",
+  "parent.kidSub": "{done} / {total} مهام",
+  "parent.kidWaiting": "{n} في الانتظار",
+  "parent.tileValidate": "مهام للمصادقة",
+  "parent.tileRewards": "مكافآت مطلوبة",
+  "validate.all": "✓ صادِق على الكل",
+  "validate.nothingFor": "لا شيء للمصادقة 👍",
+  "validate.one": "مصادقة",
+  "validate.more": "إجراءات أخرى",
+  "family.levelLine": "{age} سنة · المستوى {n}",
 };
 
 export default ar;

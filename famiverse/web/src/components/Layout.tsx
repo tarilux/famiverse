@@ -15,11 +15,12 @@ export function Layout() {
   const { t } = useI18n();
   const { user, logout, setUser } = useSession();
   const { pathname } = useLocation();
-  // Peaufiner (17 déc. 2026) : le nouveau style (fond crème, cartes à bord coloré…) s'applique d'abord aux enfants.
+  // Peaufiner (décisions de Papa, 17 déc. 2026) : nouveau style (fond crème, cartes à bord coloré…) pour les enfants,
+  // puis pour les parents (« même style partout »).
   useEffect(() => {
-    if (user?.role === 'child') document.documentElement.dataset.role = 'child';
+    if (user) document.documentElement.dataset.role = user.role;
     else delete document.documentElement.dataset.role;
-  }, [user?.role]);
+  }, [user?.role]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!user) return null;
   // Barre avec images (décision de Papa, 17 déc. 2026) : 5 boutons ; les autres pages sont dans « Plus ».
   // « Mon profil » reste aussi accessible par l'avatar en haut.
@@ -40,7 +41,7 @@ export function Layout() {
   );
   return (
     <NotificationCountProvider>
-    <div className={user.role === 'child' ? `kid-ui ${user.ageBand ? `band-${user.ageBand}` : ''}` : ''}>
+    <div className={`kid-ui ${user.role === 'child' && user.ageBand ? `band-${user.ageBand}` : ''}`}>
       <header className="topbar">
         <div className="brand"><Logo size={36} /> <span className="hide-compact">{t('app.name')}</span></div>
         {nav('nav desktop')}
@@ -51,8 +52,9 @@ export function Layout() {
         <NotificationBell />
         <LanguageSwitch onChanged={(l) => void api.updateMe({ locale: l }).then((r) => setUser(r.user)).catch(() => undefined)} />
         <Link to="/profil" aria-label={t('nav.profile')} title={t('nav.profile')}><Avatar profile={user} size={36} /></Link>
-        <button className="btn ghost small" onClick={() => void logout()} aria-label={t('nav.logout')} title={t('nav.logout')}>
-          <span aria-hidden="true">⏻</span> <span className="hide-compact">{t('nav.logout')}</span>
+        {/* Bouton « Sortir » (Papa, 17 déc. 2026 : l'ancien symbole ⏻ n'était pas clair) : une porte et un mot. */}
+        <button className="btn ghost small logout-btn" onClick={() => void logout()} aria-label={t('nav.logout')} title={t('nav.logout')}>
+          <span aria-hidden="true" className="logout-ico">🚪</span><span className="logout-label">{t('nav.exit')}</span>
         </button>
       </header>
       <main className="shell"><Outlet /></main>
