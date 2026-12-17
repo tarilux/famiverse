@@ -663,22 +663,76 @@ html[data-theme='dark'] .chip.kid-done { color: #a6e86a; }
 .medal-ring circle { fill: none; stroke: #f6c453; stroke-width: 2.6; stroke-linecap: round; }
 
 /* Écran « Bravo ! » */
-.bravo-backdrop { z-index: 60; display: grid; place-items: center; }
-.bravo { position: relative; width: min(320px, 92vw); margin-top: 70px; padding-top: 82px; text-align: center; background: var(--kid-card, #fff);
-  border-radius: 28px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); animation: bravo-pop 0.45s cubic-bezier(.2, 1.4, .4, 1); }
-html[data-theme='dark'] .bravo { background: #241a5e; }
-.bravo-medal { position: absolute; top: -70px; left: 50%; transform: translateX(-50%); width: 148px; height: 148px; border-radius: 50%; border: 8px solid var(--kid-card, #fff);
-  background: radial-gradient(circle, #ffd86b 0 36%, #7c4dff 37% 70%, #5a2fd6 71%); display: grid; place-items: center; font-size: 3rem; }
-html[data-theme='dark'] .bravo-medal { border-color: #241a5e; }
-.bravo-kicker { font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; font-weight: 900; color: var(--text-dim); }
-.bravo h2 { margin: 4px 12px; font-size: 1.6rem; }
-.bravo p { margin: 0 16px; }
-.bravo-low { margin-top: 16px; padding: 30px 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff;
-  background: linear-gradient(135deg, #7c4dff, #4a7dff); border-radius: 50% 50% 28px 28px / 28px 28px 28px 28px; }
-.bravo-low b { font-size: 1.4rem; }
-.btn.bravo-btn { margin-top: 10px; background: #fff; color: #2a1e5c; border-radius: 16px; padding: 12px 30px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2); }
-@keyframes bravo-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .bravo { animation: none; } }
+/* Écran « Bravo ! » (Peaufiner, décisions de Papa du 17 déc. 2026) : coffre 3D, rayons, bulles, confettis. */
+.bv-screen { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden; color: #fff;
+  background: radial-gradient(circle at 20% 15%, #6384ff 0%, transparent 45%), radial-gradient(circle at 82% 20%, #8b5cf6 0%, transparent 48%),
+    radial-gradient(circle at 50% 52%, #38bdf8 0%, transparent 42%), linear-gradient(180deg, #3b5bff 0%, #4f46e5 48%, #312e81 100%);
+  animation: bv-in 0.35s ease-out; }
+.bv-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+.bv-sun { position: absolute; left: 50%; top: 40%; width: 640px; height: 640px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.11) 0deg 14deg, rgba(255, 255, 255, 0) 14deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0.25) 45%, transparent 68%); mask-image: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0.25) 45%, transparent 68%);
+  animation: bv-spin 28s linear infinite; }
+.bv-aura { position: absolute; left: 50%; top: 46%; width: 300px; height: 250px; transform: translate(-50%, -50%); pointer-events: none; filter: blur(8px);
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.6) 0%, rgba(251, 191, 36, 0.2) 45%, transparent 72%); animation: bv-aura 3.2s ease-in-out infinite; }
+.bv-stage { position: relative; flex: 1; z-index: 5; min-height: 300px; }
+.bv-spark { position: absolute; color: #fde047; font-size: 16px; text-shadow: 0 0 10px #fff3a8; animation: bv-twinkle 2.8s ease-in-out infinite; }
+.bv-spark.d1 { animation-delay: 0.6s; } .bv-spark.d2 { animation-delay: 1.3s; } .bv-spark.d3 { animation-delay: 1.9s; } .bv-spark.d4 { animation-delay: 2.3s; }
+.bv-bubble { position: absolute; z-index: 10; width: 100px; height: 100px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.55); box-shadow: 0 14px 32px rgba(20, 20, 70, 0.2), inset 0 2px 10px rgba(255, 255, 255, 0.65), inset 0 -6px 14px rgba(124, 152, 255, 0.25);
+  animation: bv-float 4.2s ease-in-out infinite; }
+.bv-bubble::before { content: ''; position: absolute; top: 12%; left: 18%; width: 30%; height: 16%; border-radius: 50%; background: rgba(255, 255, 255, 0.72); transform: rotate(-32deg); }
+.bv-bubble b { position: relative; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 900; white-space: nowrap; color: #451a03;
+  background: linear-gradient(180deg, #fde047 0%, #fbbf24 55%, #f59e0b 100%); border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 14px rgba(180, 83, 9, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.7); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.bv-bubble.l { left: 4%; top: 22%; animation-delay: -0.7s; }
+.bv-bubble.t { left: 50%; top: 4%; width: 116px; height: 116px; margin-inline-start: -58px; }
+[dir='rtl'] .bv-bubble.t { left: auto; right: 50%; }
+.bv-bubble.r { right: 4%; top: 25%; animation-delay: -1.9s; }
+.bv-chest { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: none; border: 0; padding: 0; cursor: pointer; z-index: 8;
+  animation: bv-breathe 3.4s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.bv-chest.pop { animation: bv-pop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.bv-chest-svg { display: block; filter: drop-shadow(0 10px 18px rgba(20, 10, 60, 0.35)); }
+.bv-sheet { position: relative; z-index: 15; margin: 0 12px calc(14px + env(safe-area-inset-bottom)); padding: 20px; border-radius: 28px; text-align: center;
+  background: #fff; color: #0f172a; box-shadow: 0 -8px 28px rgba(30, 27, 75, 0.14), 0 10px 24px rgba(15, 23, 42, 0.12); animation: bv-up 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+html[data-theme='dark'] .bv-sheet { background: #241a5e; color: #fff; }
+.bv-pill { display: inline-block; margin-bottom: 8px; padding: 5px 12px; border-radius: 999px; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.09em; text-transform: uppercase; color: #4f46e5; background: #eef2ff; }
+.bv-sheet h2 { margin: 0 0 6px; font-size: 1.6rem; font-weight: 900; }
+.bv-sheet p { margin: 0 0 16px; font-weight: 600; color: #64748b; }
+html[data-theme='dark'] .bv-sheet p { color: #c9c2f2; }
+.bv-btn { width: 100%; border: 0; border-radius: 18px; padding: 14px 20px; font: inherit; font-size: 1.05rem; font-weight: 900; color: #3b1a02; cursor: pointer;
+  background: linear-gradient(180deg, #fde047 0%, #fbbf24 48%, #f59e0b 100%); box-shadow: 0 5px 0 #d97706, 0 10px 20px rgba(245, 158, 11, 0.38), inset 0 2px 1px rgba(255, 255, 255, 0.75); }
+.bv-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d97706, 0 4px 10px rgba(245, 158, 11, 0.32); }
+@keyframes bv-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bv-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bv-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes bv-aura { 0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.85; } 50% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; } }
+@keyframes bv-twinkle { 0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.65; } 50% { transform: scale(1.2) rotate(16deg); opacity: 1; } }
+@keyframes bv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes bv-breathe { 0%, 100% { transform: translateX(-50%) translateY(0) scale(1); } 50% { transform: translateX(-50%) translateY(-4px) scale(1.018); } }
+@keyframes bv-pop { 0% { transform: translateX(-50%) scale(1); } 30% { transform: translateX(-50%) scale(1.12, 0.9); } 65% { transform: translateX(-50%) scale(0.96, 1.06); } 100% { transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bv-screen *, .bv-screen { animation: none !important; } }
+@media (max-height: 640px) { .bv-chest-svg { width: 200px; height: auto; } .bv-bubble { width: 84px; height: 84px; } .bv-bubble.t { width: 96px; height: 96px; margin-inline-start: -48px; } }
+
+/* Page Badges : liste de succès sous les médailles (décision de Papa : « les deux »). */
+.succ { border-radius: 24px; padding: 16px 12px; background: linear-gradient(180deg, #6d21a8 0%, #4e148c 45%, #2d0a5e 100%); color: #fff; display: flex; flex-direction: column; gap: 10px; }
+.succ h2 { margin: 0 4px 2px; font-size: 1.1rem; color: #fff; }
+.succ-row { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 18px; background: linear-gradient(180deg, #7b2cbf 0%, #6a22b0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 4px 10px rgba(24, 5, 48, 0.28); color: #fff; font: inherit; text-align: start; cursor: pointer; width: 100%; }
+.succ-row.locked { background: rgba(101, 44, 158, 0.55); border-color: rgba(255, 255, 255, 0.08); }
+.succ-row.locked .succ-ico, .succ-row.locked .succ-name { opacity: 0.7; }
+.succ-ico { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 1.4rem; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22); }
+.succ-mid { flex: 1; min-width: 0; display: block; }
+.succ-name { display: block; font-weight: 800; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.succ-bar { display: block; position: relative; height: 12px; border-radius: 999px; background: rgba(25, 10, 46, 0.55); overflow: hidden; }
+.succ-bar > i { display: block; position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #4ade80); }
+[dir='rtl'] .succ-bar > i { inset: 0 0 0 auto; }
+.succ-bar > em { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.6rem; font-style: normal; font-weight: 900; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+.succ-st { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 1.05rem; }
+.succ-st.done { background: linear-gradient(180deg, #4ade80, #22c55e); box-shadow: 0 3px 0 #15803d, 0 5px 10px rgba(34, 197, 94, 0.35); font-weight: 900; }
+.succ-st.wait { background: rgba(255, 255, 255, 0.16); }
+.succ-st.lock { background: rgba(40, 20, 68, 0.55); }
 
 /* ---------- Peaufiner, pages des parents (17 déc. 2026) ---------- */
 .logout-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 10px; line-height: 1.1; }

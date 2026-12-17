@@ -169,6 +169,31 @@ export function MyBadges() {
           </section>
         );
       })}
+      {list && list.length > 0 && (
+        // Liste de succès (inspiration de Papa) : gagnés d'abord, puis les plus avancés, puis les autres.
+        <section className="succ">
+          <h2>{t('kid.succTitle')}</h2>
+          {[...list].sort((x, y) => {
+            const sc = (b: Badge) => b.awards.length ? 2 : b.progress ? 1 + b.progress.current / b.progress.target : 0;
+            return sc(y) - sc(x);
+          }).map((b) => {
+            const got = b.awards.length > 0;
+            const pr = b.progress;
+            const pct = got ? 100 : pr ? Math.round((pr.current / pr.target) * 100) : 0;
+            const started = !got && !!pr && pr.current > 0;
+            return (
+              <button key={b.id} type="button" className={`succ-row${got || started ? '' : ' locked'}`} onClick={() => setOpen(b)}>
+                <span className="succ-ico" style={{ background: CAT_COLOR[b.category] }} aria-hidden="true">{badgeIcon(b)}</span>
+                <span className="succ-mid">
+                  <span className="succ-name">{tr(b.name)}</span>
+                  <span className="succ-bar"><i style={{ width: `${pct}%` }} />{(pr || got) && <em>{got && !pr ? '✓' : pr ? `${got ? pr.target : pr.current} / ${pr.target}` : ''}</em>}</span>
+                </span>
+                <span className={`succ-st ${got ? 'done' : started ? 'wait' : 'lock'}`} aria-label={got ? '✓' : undefined}>{got ? '✓' : started ? '⏳' : '🔒'}</span>
+              </button>
+            );
+          })}
+        </section>
+      )}
       {open && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setOpen(null)}>
           <div className="card narrow stack" style={{ alignItems: 'center', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>

@@ -1638,6 +1638,15 @@ const ar: Record<MessageKey, string> = {
   "validate.one": "مصادقة",
   "validate.more": "إجراءات أخرى",
   "family.levelLine": "{age} سنة · المستوى {n}",
+  "bravo.owned": "{n} شارات",
+  "bravo.levelBubble": "المستوى {n}",
+  "bravo.coinsKicker": "مهام تمت المصادقة عليها",
+  "bravo.coinsWord": "قطعة!",
+  "bravo.coinsBy": "صادق {by} على {n} مهمة.",
+  "bravo.coinsN": "تمت المصادقة على {n} مهمة.",
+  "bravo.coinsNow": "لديك الآن {n} 🪙.",
+  "bravo.badgeWon": "ربحت شارة « {name} ».",
+  "kid.succTitle": "✅ نجاحاتي",
 };
 
 export default ar;

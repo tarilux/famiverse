@@ -1636,6 +1636,15 @@ const fr = {
   "validate.one": "Valider",
   "validate.more": "Plus d’actions",
   "family.levelLine": "{age} ans · Niveau {n}",
+  "bravo.owned": "{n} badges",
+  "bravo.levelBubble": "Niveau {n}",
+  "bravo.coinsKicker": "Missions validées",
+  "bravo.coinsWord": "pièces !",
+  "bravo.coinsBy": "{by} a validé {n} mission(s).",
+  "bravo.coinsN": "{n} mission(s) validée(s).",
+  "bravo.coinsNow": "Tu as maintenant {n} 🪙.",
+  "bravo.badgeWon": "Tu as gagné le badge « {name} ».",
+  "kid.succTitle": "✅ Mes succès",
 } as const;
 
 export default fr;
