@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createKit, seedFamily, type Kit } from './test/kit.js';
 
 let kit: Kit;
+let today = '';
 let f: Awaited<ReturnType<typeof seedFamily>>;
 type N = { id: number; type: string; payload: Record<string, unknown>; read: boolean; groupKey: string | null };
 const list = async (cookie: string, q = '') => (await kit.call('GET', `/api/notifications${q}`, { cookie })).json as { unread: number; more: boolean; notifications: N[] };
@@ -10,7 +11,7 @@ const count = async (cookie: string) => (await kit.call('GET', '/api/notificatio
 beforeAll(async () => {
   kit = await createKit();
   f = await seedFamily(kit);
-  const today = (await kit.call('GET', '/api/occurrences', { cookie: f.papa })).json.today;
+  today = (await kit.call('GET', '/api/occurrences', { cookie: f.papa })).json.today;
   // Une mission pour Lina, qu'elle signale, puis validée par Papa.
   const t = await kit.call('POST', '/api/tasks', { cookie: f.papa, body: { title: { fr: 'Ranger sa chambre' }, coins: 10, xp: 15, recurrence: { type: 'once' }, startDate: today, childIds: [f.linaId] } });
   const occ = (await kit.call('GET', '/api/occurrences', { cookie: f.lina })).json.occurrences.find((o: { taskId: number }) => o.taskId === t.json.task.id);
@@ -24,7 +25,8 @@ describe('Notifications', () => {
     const lina = (await list(f.lina)).notifications.map((n) => n.type);
     expect(lina).toEqual(expect.arrayContaining(['mission_assigned', 'mission_validated', 'badge_unlocked']));
     const papa = (await list(f.papa)).notifications.map((n) => n.type);
-    expect(papa).toContain('mission_submitted');
+    // Mission déjà validée : elle sort de la notification « à valider » des parents (17 déc. 2026).
+    expect(papa).not.toContain('mission_submitted');
     expect(papa).not.toContain('mission_validated');
   });
 
@@ -66,6 +68,26 @@ describe('Notifications', () => {
     expect((await list(f.papa)).notifications[0]).toMatchObject({ type: 'reward_requested', payload: { childName: 'Adam' } });
     await kit.call('POST', `/api/reward-requests/${req.json.request.id}/accept`, { cookie: f.papa, body: { note: 'Bravo' } });
     expect((await list(f.adam)).notifications[0]).toMatchObject({ type: 'reward_accepted', payload: { note: 'Bravo' } });
+  });
+
+  it("regroupées (17 déc. 2026) : une notification par jour et par enfant chez les parents, un récap par jour chez l'enfant", async () => {
+    const mk = async (fr: string) => {
+      const t = await kit.call('POST', '/api/tasks', { cookie: f.papa, body: { title: { fr }, coins: 2, xp: 3, recurrence: { type: 'once' }, startDate: today, childIds: [f.linaId] } });
+      return (await kit.call('GET', '/api/occurrences', { cookie: f.lina })).json.occurrences.find((o: { taskId: number }) => o.taskId === t.json.task.id).id as number;
+    };
+    const ids = [await mk('A'), await mk('B'), await mk('C')];
+    for (const id of ids) await kit.call('POST', `/api/occurrences/${id}/submit`, { cookie: f.lina });
+    const sub = () => list(f.papa).then((r) => r.notifications.filter((n) => n.type === 'mission_submitted'));
+    expect(await sub()).toHaveLength(1);
+    expect((await sub())[0].payload).toMatchObject({ childName: 'Lina', items: [{ occurrenceId: ids[0] }, { occurrenceId: ids[1] }, { occurrenceId: ids[2] }] });
+    await kit.call('POST', '/api/occurrences/validate', { cookie: f.papa, body: { ids: [ids[0], ids[1]] } });
+    expect((await sub())[0].payload.items).toEqual([expect.objectContaining({ occurrenceId: ids[2] })]);
+    await kit.call('POST', '/api/occurrences/reject', { cookie: f.papa, body: { ids: [ids[2]] } });
+    expect(await sub()).toHaveLength(0);
+    const val = (await list(f.lina)).notifications.filter((n) => n.type === 'mission_validated');
+    expect(val).toHaveLength(1);
+    expect(val[0].read).toBe(false);
+    expect((val[0].payload.items as unknown[]).length).toBe(3); // la mission du début + A + B
   });
 
   it('pagination', async () => {

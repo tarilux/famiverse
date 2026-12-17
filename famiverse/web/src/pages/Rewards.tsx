@@ -47,6 +47,10 @@ export function Shop() {
   useEffect(() => { void load(); void refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pendingIds = new Set(requests.filter((r) => r.status === 'pending').map((r) => r.rewardId));
+  // « Tu peux t'offrir » (décision de Papa, 17 déc. 2026) : ce que l'enfant peut déjà payer, puis la récompense la plus proche.
+  const open = rewards.filter((r) => !pendingIds.has(r.id) && r.offer?.remaining !== 0);
+  const affordable = open.filter((r) => priceOf(r) <= wallet.available).sort((a, b) => priceOf(b) - priceOf(a));
+  const next = open.filter((r) => priceOf(r) > wallet.available).sort((a, b) => priceOf(a) - priceOf(b))[0];
   async function send() {
     if (!ask) return;
     const r = ask; setAsk(null); setMsg(null);
@@ -71,6 +75,31 @@ export function Shop() {
         )}
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+
+      {(affordable.length > 0 || next) && (
+        <section className="card stack can-buy">
+          {affordable.length > 0 && (<>
+            <h2 style={{ margin: 0 }}>🎁 {t('shop.canBuy')}</h2>
+            <div className="can-buy-row">
+              {affordable.slice(0, 8).map((r) => (
+                <button key={r.id} type="button" className="can-buy-item" onClick={() => setAsk(r)}>
+                  <b>{tr(r.title)}</b>
+                  <span className="coin">🪙 {priceOf(r)}</span>
+                  <span className="btn gold small" aria-hidden="true">{t('shop.want')}</span>
+                </button>
+              ))}
+            </div>
+          </>)}
+          {next && (
+            <div className="stack" style={{ gap: 6 }}>
+              <span>🚀 {t('shop.nextGoal', { n: priceOf(next) - wallet.available, title: tr(next.title) })}</span>
+              <div className="progress thin" role="progressbar" aria-valuenow={wallet.available} aria-valuemin={0} aria-valuemax={priceOf(next)}>
+                <div style={{ width: `${Math.min(100, Math.round((Math.max(0, wallet.available) / priceOf(next)) * 100))}%` }} />
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <ChildGoals onChanged={() => { void load(); void refresh(); }} />
 

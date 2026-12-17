@@ -6,6 +6,7 @@ import '@fontsource/nunito/800.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MorePage } from './pages/More';
+import { BilanPage } from './pages/Bilan';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { I18nProvider, useI18n } from './i18n';
@@ -81,6 +82,7 @@ function App() {
             <Route path="habitudes/:id" element={<MissionForm kind="habit" />} />
             <Route path="valider" element={<Validate />} />
             <Route path="tele" element={<TvAdminPage />} />
+            <Route path="bilan" element={<BilanPage />} />
           </>
         )}
         <Route path="*" element={<Navigate to="/" replace />} />

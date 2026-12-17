@@ -6,7 +6,7 @@ import { useSession } from '../session';
 /** Pages rangées dans « Plus » (décision de Papa, 17 déc. 2026 : la barre du bas garde 5 boutons). */
 export function moreLinks(role: 'parent' | 'child'): [string, MessageKey, string][] {
   return role === 'parent'
-    ? [['/planning', 'nav.planning', '📋'], ['/boutique', 'nav.rewards', '🛍️'], ['/agenda', 'agenda.homeCard', '📅'], ['/repas', 'meal.homeCard', '🍽️'],
+    ? [['/bilan', 'bilan.title', '📊'], ['/planning', 'nav.planning', '📋'], ['/boutique', 'nav.rewards', '🛍️'], ['/agenda', 'agenda.homeCard', '📅'], ['/repas', 'meal.homeCard', '🍽️'],
       ['/messages', 'more.messages', '✉️'], ['/journal', 'act.parentCard', '📜'], ['/impression', 'print.title', '🖨️'], ['/documents', 'doc.homeCard', '📄'],
       ['/bibliotheque', 'lib.title', '📚'], ['/anniversaires', 'bday.title', '🎂'], ['/tele', 'tv.title', '📺'], ['/administration', 'adm.title', '⚙️'],
       ['/profil', 'nav.profile', '👤']]

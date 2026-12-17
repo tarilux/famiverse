@@ -528,3 +528,19 @@ html[data-theme='light'] .month-day .dots i.mk-bday { box-shadow: none; }
 .more-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .more-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-decoration: none; color: inherit; min-height: 96px; }
 .more-ico { font-size: 1.8rem; }
+
+/* « Tu peux t'offrir » (17 déc. 2026) */
+.can-buy { border-color: rgba(246, 196, 83, 0.6); }
+.can-buy-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.can-buy-item { flex: 0 0 150px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: start;
+  padding: 12px; border-radius: var(--radius-sm); background: var(--glass); border: 1px solid var(--glass-border); color: inherit; font: inherit; cursor: pointer; }
+
+/* Bilan de la semaine (17 déc. 2026) */
+.week-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+[dir='rtl'] .week-nav .btn { transform: scaleX(-1); }
+.bilan-pct { font-size: 1.4rem; }
+.bilan-pct.good { color: var(--turquoise); }
+.bilan-pct.low { color: #ff8c64; }
+.bilan-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.bilan-stats > div { display: flex; flex-direction: column; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--glass); }
+.bilan-stats span { font-size: 0.8rem; color: var(--text-dim); }

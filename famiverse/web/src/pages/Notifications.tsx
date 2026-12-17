@@ -73,12 +73,22 @@ function useNotificationText() {
       case 'mission_assigned':
         return { text: t(p.kind === 'habit' ? 'notif.habit_assigned' : 'notif.mission_assigned', { title: str(p.title) }), detail: null };
       case 'mission_submitted':
+        // Regroupée (17 déc. 2026) : une par jour et par enfant, qui se met à jour.
+        if (Array.isArray(p.items)) {
+          const it = p.items as { title: unknown }[];
+          return { text: t('notif.submitted_child', { child: str(p.childName), n: it.length }), detail: it.map((x) => str(x.title)).join(' · ') };
+        }
         if (g.items.length > 1) {
           const kids = [...new Set(g.items.map((x) => str(x.payload.childName)))].join(', ');
           return { text: t('notif.mission_submitted_group', { n: g.items.length, children: kids }), detail: g.items.map((x) => str(x.payload.title)).join(' · ') };
         }
         return { text: t('notif.mission_submitted', { child: str(p.childName), title: str(p.title) }), detail: null };
       case 'mission_validated':
+        if (Array.isArray(p.items)) {
+          const it = p.items as { title: unknown; coins: unknown; xp: unknown }[];
+          const coins = it.reduce((s, x) => s + num(x.coins), 0), xp = it.reduce((s, x) => s + num(x.xp), 0);
+          return { text: t('notif.validated_day', { n: it.length, coins, xp }), detail: it.map((x) => str(x.title)).join(' · ') };
+        }
         if (g.items.length > 1) {
           const coins = g.items.reduce((s, x) => s + num(x.payload.coins), 0), xp = g.items.reduce((s, x) => s + num(x.payload.xp), 0);
           return { text: t('notif.mission_validated_group', { n: g.items.length, coins, xp }), detail: g.items.map((x) => str(x.payload.title)).join(' · ') };
@@ -128,6 +138,10 @@ function useNotificationText() {
           return { text: t(typeof p.age === 'number' && p.age > 0 ? 'bday.notifTodayAge' : 'bday.notifToday', { name: who, age: num(p.age) }),
             detail: p.childId && user?.role === 'child' ? t('bday.notifGiftHint', { name: str(p.name) }) : null };
         }
+        if (p.event === 'weekly_summary') {
+          const kids = Array.isArray(p.children) ? (p.children as { name: string; pct: number | null }[]).filter((c) => c.pct !== null).map((c) => `${c.name} ${c.pct} %`).join(' · ') : '';
+          return { text: t('bilan.notif'), detail: kids || null };
+        }
         if (p.event === 'agenda_reminder') {
           const v = { title: str(p.title), time: typeof p.time === 'string' && p.time ? p.time : t('agenda.allDay') };
           return { text: t(p.when === 'hour' ? 'notif.agenda.hour' : 'notif.agenda.eve', v), detail: typeof p.place === 'string' && p.place ? `📍 ${p.place}` : null };
@@ -171,6 +185,7 @@ function targetOf(n: AppNotification, role: 'parent' | 'child'): string {
   if (n.type === 'family_event' && n.payload.goalId) return role === 'parent' ? '/boutique?vue=objectifs' : '/boutique';
   if (n.type === 'family_event' && n.payload.event === 'agenda_reminder') return '/agenda';
   if (n.type === 'family_event' && n.payload.event === 'app_update') return '/tele';
+  if (n.type === 'family_event' && n.payload.event === 'weekly_summary') return `/bilan?semaine=${String(n.payload.from)}`;
   if (n.type === 'system' && typeof n.payload.event === 'string' && n.payload.event.startsWith('alert')) return '/sauvegardes';
   if (role === 'parent') return n.type === 'mission_submitted' || n.type === 'mission_missed' || n.type.startsWith('delegation_') ? '/valider' : n.type === 'reward_requested' ? '/boutique' : '/';
   if (n.type.startsWith('reward_')) return '/boutique';

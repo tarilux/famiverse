@@ -89,12 +89,25 @@ export function sweepMissed(db: DB, now = new Date()): number {
     for (const list of days.values()) {
       db.transaction(() => {
         for (const o of list) markMissed(db, f.id, o);
-        applyDayPenalty(db, f.id, list[0], list.length);
+        // Décision de Papa (17 déc. 2026) : un oubli seulement si l'enfant a fait moins de la moitié de ses tâches obligatoires du jour.
+        if (!halfDone(db, list[0].child_id, list[0].scheduled_date)) applyDayPenalty(db, f.id, list[0], list.length);
       })();
       count += list.length;
     }
   }
   return count;
+}
+
+/**
+ * Au moins la moitié des tâches obligatoires du jour faites (signalées ou validées) ?
+ * Obligatoires : tâches actives (pas en pause), ni facultatives, ni habitudes à objectif par semaine, ni annulées (confiées), ni dispensées.
+ */
+export function halfDone(db: DB, childId: number, date: string): boolean {
+  const r = db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(o.status IN ('submitted','validated')), 0) AS done
+    FROM occurrence o JOIN task t ON t.id = o.task_id
+    WHERE o.child_id = ? AND o.scheduled_date = ? AND o.optional = 0 AND t.status = 'active' AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL)
+      AND o.status NOT IN ('cancelled','excused')`).get(childId, date) as { total: number; done: number };
+  return r.total > 0 && r.done * 2 >= r.total;
 }
 
 function markMissed(db: DB, familyId: number, o: Candidate): void {

@@ -113,6 +113,13 @@ export type TaskInput = {
   dayMoment?: DayMoment | null; weeklyTarget?: number | null; autoValidate?: boolean; childIds: number[];
   optional?: boolean; picto?: string | null;
 };
+/** Bilan de la semaine (17 déc. 2026). */
+export interface ChildWeek {
+  childId: number; firstName: string; days: number; total: number; done: number; pct: number | null; perDay: number;
+  coins: number; xp: number; missedDays: number; badges: { name: Text; illustration: string | null }[];
+  toReview: { title: Text; done: number; total: number }[];
+}
+export interface Bilan { today: string; from: string; to: string; until: string; children: ChildWeek[] }
 export type DayMoment = 'morning' | 'after_school' | 'evening' | 'bedtime';
 export type ExceptionKind = 'skip' | 'rest' | 'postpone';
 export interface TaskException { id: number; childId: number | null; date: string; kind: ExceptionKind; postponedTo: string | null; reason: string | null; createdAt: string }
@@ -432,6 +439,7 @@ export const api = {
   // Délégation entre enfants (V1.1)
   delegations: () => request<{ incoming?: Delegation[]; outgoing?: Delegation[]; siblings?: Sibling[]; delegations?: Delegation[] }>('GET', '/api/delegations'),
   delegate: (occurrenceId: number, toChildId: number) => request<{ delegation: Delegation }>('POST', `/api/occurrences/${occurrenceId}/delegate`, { toChildId }),
+  bilan: (from?: string) => request<Bilan>('GET', `/api/bilan${from ? `?from=${from}` : ''}`),
   penalties: (month?: string) => request<{ month: string; penalties: Penalty[]; pending: Penalty[] }>('GET', `/api/penalties${month ? `?month=${month}` : ''}`),
   decidePenalty: (id: number, coins: number) => request<{ penalty: Penalty }>('POST', `/api/penalties/${id}/decide`, { coins }),
   delegationAnswer: (id: number, action: 'accept' | 'refuse' | 'withdraw' | 'cancel') => request<{ delegation: Delegation }>('POST', `/api/delegations/${id}/${action}`),

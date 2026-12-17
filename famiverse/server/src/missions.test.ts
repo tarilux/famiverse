@@ -213,6 +213,7 @@ describe('Cohérence', () => {
     db.close();
     for (const r of rows) { expect(r.coins_balance).toBe(r.c); expect(r.xp_total).toBe(r.x); }
     const types = notifs.map((n) => n.type);
-    for (const t of ['mission_assigned', 'mission_submitted', 'mission_validated', 'mission_rejected']) expect(types).toContain(t);
+    // « à valider » disparaît une fois la mission décidée (17 déc. 2026) : il ne reste que les autres types.
+    for (const t of ['mission_assigned', 'mission_validated', 'mission_rejected']) expect(types).toContain(t);
   });
 });

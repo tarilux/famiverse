@@ -14,6 +14,8 @@ import { runAutoPrint } from './lib/print/auto.js';
 import { applyPendingRestore, BackupService, runAutoBackup } from './lib/backup.js';
 import { backupRoutes } from './routes/backups.js';
 import { runAlerts } from './lib/alerts.js';
+import { runWeeklySummary } from './lib/weekly.js';
+import { bilanRoutes } from './routes/bilan.js';
 import { adminRoutes } from './routes/admin.js';
 import { documentRoutes } from './routes/documents.js';
 import { delegationRoutes } from './routes/delegations.js';
@@ -96,6 +98,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
       try { runBirthdays(db); } catch (e) { app.log.error(e, 'anniversaires'); }
       try { runAgendaReminders(db); } catch (e) { app.log.error(e, 'rappels de l’agenda'); }
       try { checkNewVersions(db, config.dataDir); } catch (e) { app.log.error(e, 'mises à jour des applis'); }
+      try { runWeeklySummary(db); } catch (e) { app.log.error(e, 'bilan du dimanche'); }
       void print.kick();
       const fam = db.prepare('SELECT id FROM family ORDER BY id LIMIT 1').get() as { id: number } | undefined;
       const tz = fam ? familyTimezone(db, fam.id) : 'Africa/Casablanca';
@@ -154,7 +157,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
   await systemRoutes(app, ctx);
   await authRoutes(app, ctx);
   await profileRoutes(app, ctx);
-  await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); await mealRoutes(app, ctx);
+  await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); await mealRoutes(app, ctx); await bilanRoutes(app, ctx);
   await parentRoutes(app, ctx);
 
   // Interface web (fichiers construits) + retour sur index.html pour la navigation interne.

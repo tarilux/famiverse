@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
 import { migrate, openDatabase } from './db.js';
 import { addDays } from './lib/dates.js';
-import { deadlineLocal, stepFor, sweepMissed } from './lib/penalties.js';
+import { deadlineLocal, halfDone, stepFor, sweepMissed } from './lib/penalties.js';
 import { createKit, seedFamily, type Kit } from './test/kit.js';
 
 let kit: Kit;
@@ -168,11 +168,29 @@ describe('Ce qui ne compte jamais', () => {
     const b = await bal(f.adamId);
     await kit.call('POST', `/api/children/${f.adamId}/adjustments`, { cookie: f.papa, body: { direction: 'debit', coins: b.coins, xp: 0, reason: 'Remise à zéro' } }).catch(() => null);
     await mission([f.adamId], { kind: 'habit', recurrence: { type: 'daily' }, coins: 1, xp: 1 });
-    sweepMissed(kit.ctx.db, daysLater(5));
+    // Le premier jour, Adam a fait la moitié de ses tâches (mission validée) : pas d'oubli ce jour-là (règle du 17 déc. 2026).
+    sweepMissed(kit.ctx.db, daysLater(6));
     const adam = ((await penalties(f.papa)).penalties as any[]).filter((p) => p.childId === f.adamId).reverse();
     expect(adam.map((p) => p.step)).toEqual(['reminder', 'warning', 'coins']);
     expect(adam[2]).toMatchObject({ coinsPlanned: 6, coinsTaken: 0 }); // 11 ans → 6 pièces prévues, solde à 0
     expect((await bal(f.adamId)).coins).toBe(0);
+  });
+});
+
+describe("Règle de la moitié (décision de Papa, 17 déc. 2026)", () => {
+  it("la moitié des tâches faites : les autres sont manquées mais pas d'oubli ; moins de la moitié : un oubli", async () => {
+    const half = []; for (let i = 0; i < 4; i++) half.push(await mission([f.linaId], { startDate: day(10) }));
+    const less = []; for (let i = 0; i < 3; i++) less.push(await mission([f.linaId], { startDate: day(11) }));
+    await mission([f.linaId], { startDate: day(10), optional: true }); // une facultative ne compte pas
+    expect((await kit.call('POST', '/api/occurrences/validate', { cookie: f.papa, body: { ids: [half[0].id, half[1].id, less[0].id] } })).status).toBe(200);
+    expect(halfDone(kit.ctx.db, f.linaId, day(10))).toBe(true);
+    expect(halfDone(kit.ctx.db, f.linaId, day(11))).toBe(false);
+    sweepMissed(kit.ctx.db, daysLater(14));
+    const status = (id: number) => (kit.ctx.db.prepare('SELECT status FROM occurrence WHERE id = ?').get(id) as { status: string }).status;
+    expect([half[2], half[3], less[1], less[2]].map((o) => status(o.id))).toEqual(['missed', 'missed', 'missed', 'missed']);
+    const dates = (kit.ctx.db.prepare('SELECT date FROM penalty WHERE child_id = ?').all(f.linaId) as { date: string }[]).map((r) => r.date);
+    expect(dates).not.toContain(day(10));
+    expect(dates).toContain(day(11));
   });
 });
 

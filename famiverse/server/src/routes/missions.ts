@@ -12,7 +12,7 @@ import { addDays, isoNow } from '../lib/dates.js';
 import { AppError, badRequest, forbidden, notFound } from '../lib/errors.js';
 import { afterLedgerChange, xpOf } from '../lib/badges.js';
 import { record } from '../lib/ledger.js';
-import { notify, notifyParents } from '../lib/notify.js';
+import { notify, notifyMerge, notifyParents, unmergeSubmitted } from '../lib/notify.js';
 import { delegatedCoins, ensureOccurrences, HORIZON_DAYS, rescheduleTask, taskMatchesDate, type TaskRow } from '../lib/occurrences.js';
 import { familyTimezone } from '../lib/profiles.js';
 import { cancelPenalty } from '../lib/penalties.js';
@@ -561,7 +561,10 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
         validateOne(getOcc(u, o.id), null, u.familyId);
         afterLedgerChange(db, o.child_id, xp);
       } else {
-        notifyParents(db, u.familyId, 'mission_submitted', { occurrenceId: o.id, childId: u.id, childName: o.first_name, title: j(o.title_snapshot) }, `submitted:${today}`);
+        // Une notification par jour et par enfant, qui se met à jour (« Lina : 5 missions à valider »).
+        const parents = db.prepare("SELECT id FROM user WHERE family_id = ? AND role = 'parent' AND status = 'active'").all(u.familyId) as { id: number }[];
+        for (const p of parents) notifyMerge(db, p.id, 'mission_submitted', `submitted:${today}:${u.id}`, { childId: u.id, childName: o.first_name },
+          { occurrenceId: o.id, title: j(o.title_snapshot) });
       }
     })();
     return { occurrence: occDto(getOcc(u, o.id)) };
@@ -572,7 +575,10 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
     setStatus(o, 'validated', actorId, note, { coins_awarded: o.coins_planned, xp_awarded: o.xp_planned, decided_at: isoNow(), decided_by: actorId });
     record(db, { childId: o.child_id, currency: 'coins', direction: 'credit', amount: o.coins_planned, sourceType: 'occurrence', sourceId: o.id, actorId });
     record(db, { childId: o.child_id, currency: 'xp', direction: 'credit', amount: o.xp_planned, sourceType: 'occurrence', sourceId: o.id, actorId });
-    notify(db, o.child_id, 'mission_validated', { occurrenceId: o.id, title: j(o.title_snapshot), coins: o.coins_planned, xp: o.xp_planned }, `validated:${o.scheduled_date}`);
+    // Un récap par jour pour l'enfant (« Aujourd'hui : 8 missions validées »), qui se met à jour.
+    notifyMerge(db, o.child_id, 'mission_validated', `validated:${todayIn(familyTimezone(db, familyId))}`, {},
+      { occurrenceId: o.id, title: j(o.title_snapshot), coins: o.coins_planned, xp: o.xp_planned });
+    unmergeSubmitted(db, o.id);
     audit(db, { familyId, actorId, action: 'occurrence.validate', entityType: 'occurrence', entityId: o.id,
       data: { childId: o.child_id, coins: o.coins_planned, xp: o.xp_planned, ...(actorId === null ? { auto: true } : {}) } });
   }
@@ -608,6 +614,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
   function rejectOne(o: OccRow, u: SessionUser, note?: string, groupKey?: string) {
     if (!['planned', 'submitted'].includes(o.status)) throw new AppError(409, 'occurrence.not_rejectable', { id: o.id });
     setStatus(o, 'rejected', u.id, note, { decided_at: isoNow(), decided_by: u.id });
+    unmergeSubmitted(db, o.id);
     notify(db, o.child_id, 'mission_rejected', { occurrenceId: o.id, title: j(o.title_snapshot), note: note ?? null }, groupKey);
     audit(db, { familyId: u.familyId, actorId: u.id, action: 'occurrence.reject', entityType: 'occurrence', entityId: o.id });
   }
@@ -618,6 +625,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
     if (!allowed.includes(o.status)) throw new AppError(409, 'occurrence.final', { id: o.id });
     if (o.status === 'missed') cancelPenalty(db, u.familyId, o.id, u.id);
     setStatus(o, action === 'excuse' ? 'excused' : 'cancelled', u.id, note, { decided_at: isoNow(), decided_by: u.id });
+    unmergeSubmitted(db, o.id);
     audit(db, { familyId: u.familyId, actorId: u.id, action: `occurrence.${action}`, entityType: 'occurrence', entityId: o.id });
   }
 
