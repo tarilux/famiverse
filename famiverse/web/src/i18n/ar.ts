@@ -342,9 +342,9 @@ const ar: Record<MessageKey, string> = {
   "moment.label": "وقت اليوم",
   "moment.any": "لا يهم",
   "moment.morning": "الصباح",
-  "moment.noon": "الظهر",
-  "moment.afternoon": "بعد الظهر",
+  "moment.after_school": "بعد المدرسة",
   "moment.evening": "المساء",
+  "moment.bedtime": "قبل النوم",
   "moment.none": "خلال اليوم",
   "missions.suspendUntil": "إيقاف مؤقت حتى (اختياري)",
   "missions.suspendedUntil": "متوقفة حتى {date}",
@@ -1575,6 +1575,8 @@ const ar: Record<MessageKey, string> = {
   "act.tv.device_pair": "{actor} ربط شاشة برمز QR",
   "errors.tv.pair_not_found": "هذا الرمز لم يعد صالحًا أو استُعمل من قبل.",
   "errors.tv.pair_busy": "طلبات كثيرة جارية. أعيدوا المحاولة بعد دقائق.",
+  "nav.more": "المزيد",
+  "more.messages": "رسائل إلى الأطفال",
 };
 
 export default ar;

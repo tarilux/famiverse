@@ -5,6 +5,7 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MorePage } from './pages/More';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { I18nProvider, useI18n } from './i18n';
@@ -58,6 +59,7 @@ function App() {
         <Route path="anniversaires" element={<BirthdaysPage />} />
         <Route path="agenda" element={<AgendaPage />} />
         <Route path="repas" element={<MealsPage />} />
+        <Route path="plus" element={<MorePage />} />
         <Route path="relier" element={<PairScreen />} />
         <Route path="boutique" element={user.role === 'parent' ? <RewardsAdmin /> : <Shop />} />
         {user.role === 'child' && <Route path="historique" element={<MyHistory />} />}

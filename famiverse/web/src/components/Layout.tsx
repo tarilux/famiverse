@@ -7,21 +7,27 @@ import { native } from '../tablet';
 import { Logo } from './Logo';
 import { NotificationBell, NotificationCountProvider } from '../pages/Notifications';
 import { Avatar, LanguageSwitch } from './ui';
+import { moreLinks } from '../pages/More';
 
 export function Layout() {
   const { t } = useI18n();
   const { user, logout, setUser } = useSession();
   const { pathname } = useLocation();
   if (!user) return null;
-  // Parent : « Mon profil » est accessible par l'avatar en haut, pour garder une barre lisible sur téléphone.
-  const links: [string, MessageKey][] = user.role === 'parent'
-    ? [['/', 'nav.home'], ['/planning', 'nav.planning'], ['/missions', 'nav.missions'], ['/valider', 'nav.validate'], ['/boutique', 'nav.rewards'], ['/enfants', 'nav.family']]
-    : [['/', 'nav.home'], ['/planning', 'nav.planning'], ['/boutique', 'nav.shop'], ['/badges', 'nav.badges'], ['/profil', 'nav.profile']];
+  // Barre avec images (décision de Papa, 17 déc. 2026) : 5 boutons ; les autres pages sont dans « Plus ».
+  // « Mon profil » reste aussi accessible par l'avatar en haut.
+  const links: [string, MessageKey, string][] = user.role === 'parent'
+    ? [['/', 'nav.home', '🏠'], ['/valider', 'nav.validate', '✅'], ['/missions', 'nav.missions', '🎯'], ['/enfants', 'nav.family', '👪'], ['/plus', 'nav.more', '☰']]
+    : [['/', 'nav.home', '🏠'], ['/boutique', 'nav.shop', '🛍️'], ['/badges', 'nav.badges', '🏅'], ['/agenda', 'agenda.title', '📅'], ['/plus', 'nav.more', '☰']];
+  const inMore = moreLinks(user.role).some(([to]) => pathname === to || pathname.startsWith(`${to}/`))
+    && !links.some(([to]) => to !== '/' && pathname.startsWith(to));
   const nav = (cls: string) => (
     <nav className={cls}>
-      {links.map(([to, key]) => (
+      {links.map(([to, key, ico]) => (
         <NavLink key={to} to={to} end={to === '/'}
-          className={({ isActive }) => (isActive || (to === '/missions' && pathname.startsWith('/habitudes')) ? 'active' : '')}>{t(key)}</NavLink>
+          className={({ isActive }) => (isActive || (to === '/missions' && pathname.startsWith('/habitudes')) || (to === '/plus' && inMore) ? 'active' : '')}>
+          <span className="nav-ico" aria-hidden="true">{ico}</span><span className="nav-label">{t(key)}</span>
+        </NavLink>
       ))}
     </nav>
   );

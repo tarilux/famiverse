@@ -1,0 +1,34 @@
+import { Link } from 'react-router';
+import { useI18n } from '../i18n';
+import type { MessageKey } from '../i18n/fr';
+import { useSession } from '../session';
+
+/** Pages rangées dans « Plus » (décision de Papa, 17 déc. 2026 : la barre du bas garde 5 boutons). */
+export function moreLinks(role: 'parent' | 'child'): [string, MessageKey, string][] {
+  return role === 'parent'
+    ? [['/planning', 'nav.planning', '📋'], ['/boutique', 'nav.rewards', '🛍️'], ['/agenda', 'agenda.homeCard', '📅'], ['/repas', 'meal.homeCard', '🍽️'],
+      ['/messages', 'more.messages', '✉️'], ['/journal', 'act.parentCard', '📜'], ['/impression', 'print.title', '🖨️'], ['/documents', 'doc.homeCard', '📄'],
+      ['/bibliotheque', 'lib.title', '📚'], ['/anniversaires', 'bday.title', '🎂'], ['/tele', 'tv.title', '📺'], ['/administration', 'adm.title', '⚙️'],
+      ['/profil', 'nav.profile', '👤']]
+    : [['/planning', 'nav.planning', '📋'], ['/historique', 'ledger.seeHistory', '📜'], ['/documents', 'doc.mine', '📄'], ['/bibliotheque', 'lib.title', '📚'],
+      ['/repas', 'meal.title', '🍽️'], ['/profil', 'nav.profile', '👤']];
+}
+
+export function MorePage() {
+  const { t } = useI18n();
+  const { user } = useSession();
+  if (!user) return null;
+  return (
+    <div className="stack">
+      <h1>{t('nav.more')}</h1>
+      <div className="more-grid">
+        {moreLinks(user.role).map(([to, key, ico]) => (
+          <Link key={to} className="card clickable more-tile" to={to}>
+            <span className="more-ico" aria-hidden="true">{ico}</span>
+            <b>{t(key)}</b>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -340,9 +340,9 @@ const fr = {
   "moment.label": "Moment de la journée",
   "moment.any": "Peu importe",
   "moment.morning": "Matin",
-  "moment.noon": "Midi",
-  "moment.afternoon": "Après-midi",
+  "moment.after_school": "Après l’école",
   "moment.evening": "Soir",
+  "moment.bedtime": "Avant de se coucher",
   "moment.none": "Dans la journée",
   "missions.suspendUntil": "Pause jusqu’au (facultatif)",
   "missions.suspendedUntil": "En pause jusqu’au {date}",
@@ -1573,6 +1573,8 @@ const fr = {
   "act.tv.device_pair": "{actor} a relié un écran par QR code",
   "errors.tv.pair_not_found": "Ce code n’est plus valable ou a déjà servi.",
   "errors.tv.pair_busy": "Trop de demandes en cours. Réessayez dans quelques minutes.",
+  "nav.more": "Plus",
+  "more.messages": "Messages aux enfants",
 } as const;
 
 export default fr;

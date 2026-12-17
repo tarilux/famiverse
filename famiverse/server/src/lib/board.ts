@@ -7,13 +7,13 @@ import { suggestPicto } from './pictos.js';
  * missions du jour par enfant avec des coches, repas, rendez-vous, comptes à rebours.
  * Jamais les oublis, les pénalités, l'humeur, ni les rendez-vous « Parents seulement ».
  */
-const MOMENTS = ['morning', 'noon', 'afternoon', 'evening'];
+const MOMENTS = ['morning', 'after_school', 'evening', 'bedtime'];
 const COUNTDOWN_MAX = 3;
 
 export interface BoardMission { title: Record<string, string>; picto: string | null; kind: 'mission' | 'habit'; state: 'todo' | 'waiting' | 'done'; optional: boolean; time: string | null }
 
 export function dayBoard(db: DB, familyId: number, today: string, childIds: number[]) {
-  const q = db.prepare(`SELECT o.title_snapshot, o.status, o.optional, t.kind, t.picto, t.day_moment, t.due_time, c.code AS category
+  const q = db.prepare(`SELECT o.title_snapshot, o.status, o.optional, t.kind, t.picto, t.moment AS day_moment, t.due_time, c.code AS category
     FROM occurrence o JOIN task t ON t.id = o.task_id LEFT JOIN category c ON c.id = t.category_id
     WHERE o.child_id = ? AND o.scheduled_date = ? AND o.status IN ('planned','submitted','validated','rejected') ORDER BY o.id`);
   const missions = childIds.map((id) => ({

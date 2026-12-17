@@ -1,4 +1,9 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { loadConfig } from './config.js';
+import { migrate, openDatabase } from './db.js';
 import { addDays, isoWeekday } from './lib/dates.js';
 import { createKit, seedFamily, type Kit } from './test/kit.js';
 
@@ -34,6 +39,17 @@ describe('Habitudes', () => {
     const list = await ofTask(id, today, addDays(today, 6));
     expect(list).toHaveLength(14);
     expect(list[0]).toMatchObject({ kind: 'habit', dayMoment: 'evening', weeklyTarget: 5 });
+  });
+
+  it('les 4 moments de Papa : matin, après l’école, soir, avant de se coucher ; midi et après-midi refusés', async () => {
+    const id = await habit({ dayMoment: 'bedtime' });
+    expect((await ofTask(id, today))[0].dayMoment).toBe('bedtime');
+    for (const m of ['after_school', 'morning', null]) {
+      expect((await kit.call('PATCH', `/api/tasks/${id}`, { cookie: f.papa, body: { dayMoment: m } })).status).toBe(200);
+      expect((await kit.call('GET', `/api/tasks/${id}`, { cookie: f.papa })).json.task.dayMoment).toBe(m);
+    }
+    for (const m of ['noon', 'afternoon']) expect((await kit.call('POST', '/api/tasks', { cookie: f.papa,
+      body: { kind: 'habit', title: { fr: 'x' }, coins: 0, xp: 0, recurrence: { type: 'daily' }, startDate: today, childIds: [f.linaId], dayMoment: m } })).status).toBe(400);
   });
 
   it("l'enfant signale son habitude et le parent la valide (gains crédités)", async () => {
@@ -187,5 +203,27 @@ describe('Validation automatique (au choix, habitude par habitude)', () => {
   it('un enfant ne peut pas activer la validation automatique', async () => {
     const id = await habit({ title: { fr: 'Faire son lit' }, childIds: [f.adamId] });
     expect((await kit.call('PATCH', `/api/tasks/${id}`, { cookie: f.adam, body: { autoValidate: true } })).status).toBe(403);
+  });
+});
+
+describe('Migration 0028 : les 4 moments', () => {
+  it('midi et après-midi deviennent « après l’école », matin et soir restent, l’ancienne colonne est vidée', () => {
+    const src = loadConfig({}).migrationsDir;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'famiverse-mig-'));
+    const copy = (keep: (n: string) => boolean) => fs.readdirSync(src).filter(keep).forEach((n) => fs.copyFileSync(path.join(src, n), path.join(dir, n)));
+    copy((n) => n < '0028');
+    const db = openDatabase(':memory:');
+    migrate(db, dir);
+    const id = (sql: string, ...a: unknown[]) => Number(db.prepare(sql).run(...a).lastInsertRowid);
+    const fam = id("INSERT INTO family(name) VALUES ('T')");
+    const kid = id("INSERT INTO user(family_id, role, first_name, birth_date, pin_hash) VALUES (?, 'child', 'Z', '2015-01-01', 'x')", fam);
+    const old = ['morning', 'noon', 'afternoon', 'evening', null];
+    old.forEach((m) => id("INSERT INTO task(family_id, kind, title, start_date, day_moment, created_by) VALUES (?, 'mission', '{\"fr\":\"M\"}', '2026-12-01', ?, ?)", fam, m, kid));
+    copy((n) => n >= '0028' && n < '0029');
+    expect(migrate(db, dir).applied).toEqual(['0028_moments.sql']);
+    expect(db.prepare('SELECT day_moment AS d, moment AS m FROM task ORDER BY id').all()).toEqual([
+      { d: null, m: 'morning' }, { d: null, m: 'after_school' }, { d: null, m: 'after_school' }, { d: null, m: 'evening' }, { d: null, m: null }]);
+    expect(() => db.prepare("UPDATE task SET moment = 'noon'").run()).toThrow(/CHECK/);
+    db.close();
   });
 });

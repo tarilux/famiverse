@@ -5,7 +5,7 @@ import { Alert, Avatar, Confirm, useErrorText } from '../components/ui';
 import { useI18n } from '../i18n';
 
 type Kind = 'mission' | 'habit';
-export const MOMENTS: DayMoment[] = ['morning', 'noon', 'afternoon', 'evening'];
+export const MOMENTS: DayMoment[] = ['morning', 'after_school', 'evening', 'bedtime'];
 const basePath = (kind: Kind) => (kind === 'habit' ? '/habitudes' : '/missions');
 
 /** Onglets Missions / Habitudes en haut des deux listes. */

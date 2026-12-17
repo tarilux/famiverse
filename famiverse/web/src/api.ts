@@ -113,7 +113,7 @@ export type TaskInput = {
   dayMoment?: DayMoment | null; weeklyTarget?: number | null; autoValidate?: boolean; childIds: number[];
   optional?: boolean; picto?: string | null;
 };
-export type DayMoment = 'morning' | 'noon' | 'afternoon' | 'evening';
+export type DayMoment = 'morning' | 'after_school' | 'evening' | 'bedtime';
 export type ExceptionKind = 'skip' | 'rest' | 'postpone';
 export interface TaskException { id: number; childId: number | null; date: string; kind: ExceptionKind; postponedTo: string | null; reason: string | null; createdAt: string }
 

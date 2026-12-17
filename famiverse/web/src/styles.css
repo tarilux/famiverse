@@ -494,3 +494,37 @@ html[data-theme='light'] .modal-backdrop { background: rgba(40, 25, 90, 0.35); }
 html[data-theme='light'] .agenda-event:hover { background: rgba(107, 61, 240, 0.08); }
 html[data-theme='light'] .month-day .dots i.mk-offer { background: var(--text); }
 html[data-theme='light'] .month-day .dots i.mk-bday { box-shadow: none; }
+
+/* ---------- Simplifier (17 déc. 2026) : barre avec images, accueils, moments, « Plus » ---------- */
+.nav a { display: inline-flex; align-items: center; gap: 6px; }
+.nav-ico { font-size: 1.1rem; line-height: 1; }
+@media (max-width: 960px) {
+  .bottom-nav a { flex-direction: column; gap: 2px; flex: 1; justify-content: center; min-height: 52px; padding: 6px 2px; font-size: 0.78rem; }
+  .bottom-nav .nav-ico { font-size: 1.45rem; }
+}
+.band-little_explorer .bottom-nav .nav-ico { font-size: 1.7rem; }
+.hello { justify-content: space-between; gap: 10px; }
+.hello-title { font-size: 1.5rem; margin: 0; }
+.hello-chip { font-size: 1rem; padding: 6px 12px; }
+.action-card { border-color: var(--gold); gap: 14px; }
+.action-ico { font-size: 1.6rem; }
+.kid-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.kid-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.kid-count { font-variant-numeric: tabular-nums; }
+.kid-coins { white-space: nowrap; }
+.progress.thin { height: 8px; }
+.moment { border-radius: var(--radius-sm); }
+.moment-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--glass); border: 1px solid var(--glass-border); color: inherit; font: inherit; cursor: pointer; text-align: start; }
+.moment.now > .moment-head { border-color: var(--turquoise); background: var(--glass-strong); }
+.moment-head .spacer { flex: 1; }
+.moment-ico { font-size: 1.4rem; }
+.moment-count { font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.moment-count.all { color: var(--turquoise); }
+.moment-head .chev { transition: transform 0.2s ease; transform: rotate(-90deg); }
+[dir='rtl'] .moment-head .chev { transform: rotate(90deg); }
+.moment-head.open .chev, [dir='rtl'] .moment-head.open .chev { transform: none; }
+.moment-items { margin-top: 10px; }
+.more-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.more-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-decoration: none; color: inherit; min-height: 96px; }
+.more-ico { font-size: 1.8rem; }

@@ -13,7 +13,7 @@ const T = {
     message: 'Message de {name}', rewards: 'Récompenses', pending: 'En attente : {title}', next: 'Plus que {n} 🪙 pour « {title} »',
     canBuy: 'Tu peux déjà demander « {title} » 🎁', missions: 'Missions', habits: 'Habitudes', balance: 'Mon solde', coins: 'Pièces', xp: 'XP',
     today: 'Gains du jour', none: 'Rien encore aujourd’hui', goodDay: 'Bonne journée !', earned: 'Total gagné depuis le début : {n} 🪙',
-    moment: { morning: 'matin', noon: 'midi', afternoon: 'après-midi', evening: 'soir' } as Record<string, string>,
+    moment: { morning: 'matin', after_school: 'après l’école', evening: 'soir', bedtime: 'avant de se coucher' } as Record<string, string>,
     test: 'Test d’impression', testLine: 'Si tu lis ceci, l’imprimante fonctionne ✔️', density: 'Densité', cut: 'Coupe automatique', yes: 'oui', no: 'non',
   },
   ar: {
@@ -22,7 +22,7 @@ const T = {
     message: 'رسالة من {name}', rewards: 'المكافآت', pending: 'قيد الانتظار: {title}', next: 'بقي {n} 🪙 من أجل « {title} »',
     canBuy: 'يمكنك الآن طلب « {title} » 🎁', missions: 'المهام', habits: 'العادات', balance: 'رصيدي', coins: 'القطع', xp: 'الخبرة',
     today: 'مكاسب اليوم', none: 'لا شيء بعد اليوم', goodDay: 'يومًا سعيدًا!', earned: 'المجموع منذ البداية: {n} 🪙',
-    moment: { morning: 'صباحًا', noon: 'ظهرًا', afternoon: 'بعد الظهر', evening: 'مساءً' } as Record<string, string>,
+    moment: { morning: 'صباحًا', after_school: 'بعد المدرسة', evening: 'مساءً', bedtime: 'قبل النوم' } as Record<string, string>,
     test: 'تجربة الطباعة', testLine: 'إذا قرأت هذا، فالطابعة تعمل ✔️', density: 'الكثافة', cut: 'القطع التلقائي', yes: 'نعم', no: 'لا',
   },
 };
@@ -46,9 +46,9 @@ function child(db: DB, childId: number): ChildRow {
 
 /** Le jour a-t-il des missions pour cet enfant ? (pour l'impression automatique) */
 export function dayOccurrences(db: DB, childId: number, date: string) {
-  return db.prepare(`SELECT o.title_snapshot, o.status, t.kind, t.day_moment FROM occurrence o JOIN task t ON t.id = o.task_id
+  return db.prepare(`SELECT o.title_snapshot, o.status, t.kind, t.moment AS day_moment FROM occurrence o JOIN task t ON t.id = o.task_id
       WHERE o.child_id = ? AND o.scheduled_date = ? AND o.status NOT IN ('cancelled','excused')
-      ORDER BY t.kind = 'habit', CASE t.day_moment WHEN 'morning' THEN 1 WHEN 'noon' THEN 2 WHEN 'afternoon' THEN 3 WHEN 'evening' THEN 4 ELSE 5 END, o.id`)
+      ORDER BY t.kind = 'habit', CASE t.moment WHEN 'morning' THEN 1 WHEN 'after_school' THEN 2 WHEN 'evening' THEN 3 WHEN 'bedtime' THEN 4 ELSE 5 END, o.id`)
     .all(childId, date) as { title_snapshot: string; status: string; kind: 'mission' | 'habit'; day_moment: string | null }[];
 }
 

@@ -43,11 +43,11 @@ export function LevelCard({ child }: { child: Profile }) {
 function ParentHome() {
   const { t, formatDate } = useI18n();
   const { currentFor } = usePauses();
-  const { user, family } = useSession();
+  const { user } = useSession();
   const navigate = useNavigate();
   const errText = useErrorText();
   const [children, setChildren] = useState<Profile[] | null>(null);
-  const [pending, setPending] = useState(0);
+  const [pending, setPending] = useState<number | null>(null);
   const [rewardPending, setRewardPending] = useState(0);
   const [today, setToday] = useState<Occurrence[]>([]);
   const [error, setError] = useState('');
@@ -61,98 +61,89 @@ function ParentHome() {
     return { done: mine.filter((o) => o.status === 'validated').length, total: mine.length };
   };
 
+  // Simplifier (décision de Papa, 17 déc. 2026) : ce qui demande une action d'abord, puis les enfants d'un coup d'œil.
+  // Les autres pages sont rangées dans « Plus » (barre du bas).
   return (
-    <div className="stack" style={{ gap: 20 }}>
-      <div>
-        <h1>{t('parent.hello', { name: user!.firstName })}</h1>
-        <p className="dim">{family?.name} · {t('parent.overview')}</p>
-      </div>
+    <div className="stack" style={{ gap: 16 }}>
+      <h1 className="hello-title">{t('parent.hello', { name: user!.firstName })}</h1>
       <Alert kind="error">{error}</Alert>
-      {pending > 0 && (
-        <button className="card clickable row" onClick={() => navigate('/valider')} style={{ borderColor: 'var(--gold)' }}>
-          <span style={{ fontSize: '1.8rem' }}>✅</span>
+      {pending !== null && pending > 0 && (
+        <button className="card clickable row action-card" onClick={() => navigate('/valider')}>
+          <span className="action-ico" aria-hidden="true">✅</span>
           <b>{t('parent.pendingCount', { n: pending })}</b>
         </button>
       )}
-      <div className="home-links">
-        <Link className="card clickable row" to="/agenda" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>📅 {t('agenda.homeCard')}</b>
-        </Link>
-        <Link className="card clickable row" to="/repas" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>🍽️ {t('meal.homeCard')}</b>
-        </Link>
-        <Link className="card clickable row" to="/messages" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>{t('msg.parentCard')}</b>
-        </Link>
-        <Link className="card clickable row" to="/journal" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>📜 {t('act.parentCard')}</b>
-        </Link>
-        <Link className="card clickable row" to="/impression" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>🖨️ {t('print.title')}</b>
-        </Link>
-        <Link className="card clickable row" to="/documents" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>📄 {t('doc.homeCard')}</b>
-        </Link>
-        <Link className="card clickable row" to="/bibliotheque" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>📚 {t('lib.title')}</b>
-        </Link>
-        <Link className="card clickable row" to="/anniversaires" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>🎂 {t('bday.title')}</b>
-        </Link>
-        <Link className="card clickable row" to="/tele" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>📺 {t('tv.title')}</b>
-        </Link>
-        <Link className="card clickable row" to="/administration" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <b>⚙️ {t('adm.title')}</b>
-        </Link>
-      </div>
-      <AgendaStrip />
-      <MenuStrip />
-      <BirthdayStrip />
-      <OfferStrip />
-      <GoalStrip />
       {rewardPending > 0 && (
-        <button className="card clickable row" onClick={() => navigate('/boutique')} style={{ borderColor: 'var(--gold)' }}>
-          <span style={{ fontSize: '1.8rem' }}>🛍️</span>
+        <button className="card clickable row action-card" onClick={() => navigate('/boutique')}>
+          <span className="action-ico" aria-hidden="true">🛍️</span>
           <b>{t('rewards.pendingCount', { n: rewardPending })}</b>
         </button>
       )}
+      {pending === 0 && rewardPending === 0 && <p className="dim small">{t('validate.none')}</p>}
       {children && children.length === 0 && (
         <div className="card stack">
           <p>{t('parent.noChildren')}</p>
           <div><Link className="btn gold" to="/enfants/nouveau">{t('parent.addChild')}</Link></div>
         </div>
       )}
-      <div className="grid">
-        {children?.map((c) => (
-          <button key={c.id} className="card clickable stack" onClick={() => navigate(`/enfants/${c.id}`)}>
-            <div className="row">
-              <Avatar profile={c} size={56} />
-              <div>
-                <h3 style={{ margin: 0 }}>{c.firstName}</h3>
-                <span className="dim small">{t('children.age', { n: c.age ?? 0 })} · {t(`band.${c.ageBand!}`)}</span>
+      <div className="kid-list">
+        {children?.map((c) => {
+          const n = counts(c.id);
+          const pause = currentFor(c.id);
+          return (
+            <button key={c.id} className="card clickable kid-row" onClick={() => navigate(`/enfants/${c.id}`)}>
+              <Avatar profile={c} size={48} />
+              <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
+                <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
+                  <b>{c.firstName}</b>
+                  {pause ? <span className="chip">⏸️ {t('pause.until', { date: formatDate(pause.to) })}</span>
+                    : n.total > 0 ? <b className="kid-count">{n.done} / {n.total}</b> : null}
+                </div>
+                {!pause && n.total > 0 && (
+                  <div className="progress thin" role="progressbar" aria-label={t('parent.todayCount', n)}
+                    aria-valuenow={n.done} aria-valuemin={0} aria-valuemax={n.total}>
+                    <div style={{ width: `${Math.round((n.done / n.total) * 100)}%` }} />
+                  </div>
+                )}
               </div>
-            </div>
-            <LevelCard child={c} />
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="coin">🪙 <b>{c.balance!.coins}</b> {t('child.coins')}</span>
-              {currentFor(c.id) && <span className="chip">⏸️ {t('pause.until', { date: formatDate(currentFor(c.id)!.to) })}</span>}
-              {counts(c.id).total > 0 && <span className="dim small">{t('parent.todayCount', counts(c.id))}</span>}
-            </div>
-          </button>
-        ))}
+              <span className="coin kid-coins">🪙 <b>{c.balance!.coins}</b></span>
+            </button>
+          );
+        })}
       </div>
-
+      <AgendaStrip />
+      <MenuStrip />
+      <BirthdayStrip />
+      <OfferStrip />
+      <GoalStrip />
     </div>
   );
+}
+
+/** Les 4 moments de la journée (décision de Papa, 17 déc. 2026). */
+export const MOMENT_ORDER: DayMoment[] = ['morning', 'after_school', 'evening', 'bedtime'];
+export const MOMENT_ICON: Record<DayMoment, string> = { morning: '🌅', after_school: '🎒', evening: '🌆', bedtime: '🌙' };
+
+/**
+ * Moment en cours, à l'heure de la famille : Matin avant 12 h, Après l'école de 12 h à 18 h
+ * (déjà ouvert à midi pour les jours sans école), Soir de 18 h à 21 h, Avant de se coucher ensuite.
+ */
+export function currentMoment(timeZone?: string, now = new Date()): DayMoment {
+  let h = now.getHours() + now.getMinutes() / 60;
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+    h = Number(parts.find((x) => x.type === 'hour')!.value) + Number(parts.find((x) => x.type === 'minute')!.value) / 60;
+  } catch { /* fuseau inconnu : heure de l'appareil */ }
+  return h < 12 ? 'morning' : h < 18 ? 'after_school' : h < 21 ? 'evening' : 'bedtime';
 }
 
 function ChildHome() {
   const { t, tr, formatDate } = useI18n();
   const { currentFor } = usePauses();
-  const { user, refresh } = useSession();
+  const { user, family, refresh } = useSession();
   const errText = useErrorText();
   const me = user!;
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [list, setList] = useState<Occurrence[] | null>(null);
   const [week, setWeek] = useState<Occurrence[]>([]);
   const [error, setError] = useState('');
@@ -210,7 +201,8 @@ function ChildHome() {
         <span className="small">
           <span className="coin">🪙 {o.coinsPlanned}</span>{o.offer ? <span className="chip offer-chip">{t('offer.chip', { m: String(o.offer.multiplier).replace('.', ',') })}</span> : null} · <span className="xp">⚡ {o.xpPlanned}</span>
           {o.dueAt ? <span className="dim"> · {t('child.before', { time: o.dueAt.slice(11, 16) })}</span> : null}
-          {o.dayMoment ? <span className="dim"> · {t(`moment.${o.dayMoment as DayMoment}`)}</span> : null}
+          {/* Le moment est déjà le titre du groupe : on ne le répète que pour les missions bonus. */}
+          {o.optional && o.dayMoment ? <span className="dim"> · {t(`moment.${o.dayMoment as DayMoment}`)}</span> : null}
         </span>
         {o.kind === 'habit' && o.weeklyTarget ? (
           <span className="habit-progress">{t('child.weekProgress', { done: weekDone(o.taskId), target: o.weeklyTarget })}</span>
@@ -239,28 +231,29 @@ function ChildHome() {
       </div>
     </div>
   );
+  // Simplifier (décisions de Papa, 17 déc. 2026) : les missions d'abord, rangées par moment.
+  // Seul le moment en cours est ouvert ; un moment passé reste ouvert tant qu'il reste quelque chose à faire ;
+  // les moments à venir sont repliés et s'ouvrent d'un toucher.
+  const now = currentMoment(family?.timezone);
+  const todo = (o: Occurrence) => o.status === 'planned' || o.status === 'rejected';
+  const daily = [...(missions ?? []), ...habits];
+  const groups = ([...MOMENT_ORDER, null] as (DayMoment | null)[])
+    .map((m) => ({ m, items: daily.filter((o) => (o.dayMoment ?? null) === m) }))
+    .filter((g) => g.items.length > 0);
+  const openByDefault = (m: DayMoment | null, items: Occurrence[]) => {
+    if (m === null || m === now) return true;
+    return MOMENT_ORDER.indexOf(m) < MOMENT_ORDER.indexOf(now) && items.some(todo);
+  };
   return (
-    <div className="stack" style={{ gap: 20 }}>
-      <div className="card row" style={{ gap: 20 }}>
-        <Avatar profile={me} size={small ? 110 : 88} />
-        <div className="stack" style={{ flex: 1, minWidth: 200 }}>
-          <h1>{small ? t('child.welcomeSmall', { name: me.firstName }) : t('child.welcome', { name: me.firstName })} ✨</h1>
-          <LevelCard child={me} />
-        </div>
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="hello row">
+        <h1 className="hello-title">{small ? t('child.welcomeSmall', { name: me.firstName }) : t('child.welcome', { name: me.firstName })}</h1>
+        <span className="row" style={{ gap: 8 }}>
+          <span className="chip hello-chip coin" title={t('child.coins')}>🪙 {me.balance!.coins}</span>
+          <span className="chip hello-chip xp" title={t('child.xp')}>⚡ {me.balance!.xp}</span>
+        </span>
       </div>
-      <div className="row">
-        <div className="stat"><b className="coin">🪙 {me.balance!.coins}</b><span>{t('child.coins')}</span></div>
-        <div className="stat"><b className="xp">⚡ {me.balance!.xp}</b><span>{t('child.xp')}</span></div>
-        <Link className="btn ghost" to="/historique">📜 {t('ledger.seeHistory')}</Link>
-        <Link className="btn ghost" to="/documents">📄 {t('doc.mine')}</Link>
-        <Link className="btn ghost" to="/bibliotheque">📚 {t('lib.title')}</Link>
-        <Link className="btn ghost" to="/agenda">📅 {t('agenda.title')}</Link>
-        <Link className="btn ghost" to="/repas">🍽️ {t('meal.title')}</Link>
-      </div>
-      <AgendaStrip />
-      <MenuStrip />
-      <BirthdayStrip />
-      <ChildMessagesCard />
+      <Alert kind="error">{error}</Alert>
       {incoming.length > 0 && (
         <section className="card stack deleg-incoming">
           <h2>{t('deleg.incomingTitle')}</h2>
@@ -278,20 +271,28 @@ function ChildHome() {
           ))}
         </section>
       )}
-      <section className="stack">
-        <h2>{t('child.todayMissions')}</h2>
-        {missedCount > 0 && <span className="dim small">{t('pen.childMonth', { n: missedCount })}</span>}
-        <Alert kind="error">{error}</Alert>
+      <section className="stack" aria-label={t('child.todayMissions')}>
         {pause && <div className="card"><b>⏸️ {t('pause.childUntil', { date: formatDate(pause.to) })}</b>{pause.reason ? <p className="dim small">{pause.reason}</p> : null}</div>}
-        {missions?.length === 0 && !pause && !bonus.length && <div className="card"><p>{t('child.noMissions')}</p></div>}
-        {missions?.map(card)}
+        {list && daily.length === 0 && !pause && !bonus.length && <div className="card"><p>{t('child.noMissions')}</p></div>}
+        {groups.map(({ m, items }) => {
+          const key = m ?? 'none';
+          const open = opened[key] ?? openByDefault(m, items);
+          const done = items.filter((o) => !todo(o)).length;
+          return (
+            <div key={key} className={`moment ${m === now ? 'now' : ''}`}>
+              <button className={`moment-head ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpened({ ...opened, [key]: !open })}>
+                <span aria-hidden="true" className="moment-ico">{m ? MOMENT_ICON[m] : '🗓️'}</span>
+                <b>{m ? t(`moment.${m}`) : t('moment.none')}</b>
+                <span className="spacer" />
+                <span className={`moment-count ${done === items.length ? 'all' : ''}`}>{done === items.length ? '✓ ' : ''}{done} / {items.length}</span>
+                <span className="chev" aria-hidden="true">▾</span>
+              </button>
+              {open && <div className="stack moment-items">{items.map(card)}</div>}
+            </div>
+          );
+        })}
+        {missedCount > 0 && <span className="dim small">{t('pen.childMonth', { n: missedCount })}</span>}
       </section>
-      {habits.length > 0 && (
-        <section className="stack">
-          <h2>{t('child.todayHabits')}</h2>
-          {habits.map(card)}
-        </section>
-      )}
       {bonus.length > 0 && (
         <section className="stack">
           <h2>⭐ {t('opt.title')}</h2>
@@ -299,6 +300,11 @@ function ChildHome() {
           {bonus.map(card)}
         </section>
       )}
+      <ChildMessagesCard />
+      <AgendaStrip />
+      <MenuStrip />
+      <BirthdayStrip />
+      <div className="card"><LevelCard child={me} /></div>
       <OfferStrip />
       <GoalStrip />
       <BadgeStrip />
