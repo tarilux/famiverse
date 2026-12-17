@@ -28,6 +28,7 @@ import { MessagesPage } from './pages/Messages';
 import { DocumentsPage } from './pages/Documents';
 import { LibraryPage } from './pages/Library';
 import { BirthdaysPage } from './pages/Birthdays';
+import { ReadingBookPage, ReadingPage } from './pages/Reading';
 import { AgendaPage } from './pages/Agenda';
 import { MealsPage } from './pages/Meals';
 import { TvAdminPage } from './pages/TvAdmin';
@@ -61,6 +62,8 @@ function App() {
         <Route path="agenda" element={<AgendaPage />} />
         <Route path="repas" element={<MealsPage />} />
         <Route path="plus" element={<MorePage />} />
+        <Route path="lecture" element={<ReadingPage />} />
+        <Route path="lecture/:id" element={<ReadingBookPage />} />
         <Route path="relier" element={<PairScreen />} />
         <Route path="boutique" element={user.role === 'parent' ? <RewardsAdmin /> : <Shop />} />
         {user.role === 'child' && <Route path="historique" element={<MyHistory />} />}

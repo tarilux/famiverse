@@ -791,3 +791,32 @@ html[data-theme='dark'] .nc-chip { background: rgba(255, 255, 255, 0.12); color:
 .mission-card.st-missed { border-color: #fecaca !important; }
 .kid-ui .mission-card.st-excused { opacity: 0.8; border-color: #e2e8f0 !important; box-shadow: none; }
 .counts-check { border: 2px solid #22c55e33; border-radius: 14px; padding: 10px; }
+
+/* Espace Lecture (décisions de Papa, 17 déc. 2026). */
+.book-cover-emoji { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; line-height: 1; }
+.book-cover { display: inline-flex; flex: none; border-radius: 6px 12px 12px 6px; object-fit: cover; box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.2); }
+.book-cover.gen { position: relative; flex-direction: column; align-items: center; justify-content: space-between; padding: 10% 6% 8%; box-sizing: border-box; overflow: hidden; color: #fff; }
+.book-cover-title { display: block; flex: none; width: 100%; max-height: 2.2em; font-weight: 900; text-align: center; line-height: 1.1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); overflow: hidden; overflow-wrap: anywhere; }
+.book-card { display: flex; gap: 12px; align-items: flex-start; text-decoration: none; color: inherit; }
+.book-title { font-size: 1.05rem; }
+.book-bar { display: block; position: relative; height: 10px; border-radius: 999px; background: rgba(124, 92, 224, 0.14); overflow: hidden; }
+.book-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #4ade80); }
+[dir='rtl'] .book-bar > i { inset: 0 0 0 auto; }
+.chip.book-done { background: #dcfce7; color: #15803d; }
+.read-recap { border-radius: 22px; padding: 14px; color: #fff; background: linear-gradient(135deg, #6d21a8, #4e148c); }
+.read-recap small { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+html[lang='ar'] .read-recap small { letter-spacing: 0; }
+.read-recap-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.read-recap-nums span { background: rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 8px 4px; text-align: center; font-weight: 900; font-size: 1.1rem; }
+.read-recap-nums em { display: block; font-style: normal; font-size: 0.66rem; font-weight: 700; opacity: 0.85; }
+.book-head { display: flex; gap: 14px; align-items: center; }
+.chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; }
+.chapter { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-weight: 900; }
+.chapter.c-read { background: #22c55e; color: #fff; box-shadow: 0 3px 0 #15803d; }
+.chapter.c-wait { background: #ffe8cc; color: #d9670f; }
+.chapter.c-next { background: var(--kid-card, #fff); border: 2.5px solid #22c55e; color: #15803d; }
+.chapter.c-redo { background: #fff7ed; border: 2.5px solid #f97316; color: #c2410c; }
+.chapter.c-left { background: var(--kid-card, #fff); border: 2px solid rgba(124, 92, 224, 0.2); color: var(--text-dim); }
+.book-big-btn { width: 100%; padding: 14px; font-size: 1.05rem; }
+.book-photo { display: flex; gap: 12px; align-items: center; border: 2px dashed rgba(124, 92, 224, 0.35); border-radius: 16px; padding: 10px; cursor: pointer; }
+.book-kid .book-bar { min-width: 60px; }

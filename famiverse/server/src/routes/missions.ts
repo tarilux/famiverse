@@ -126,7 +126,7 @@ export interface OccRow {
   auto_validate: number; delegation_id: number | null; delegation_json: string | null;
   task_coins: number; offer_id: number | null; offer_json: string | null;
   optional: number; picto: string | null; photo_path: string | null; category_code: string | null;
-  counts_missed: number; not_counted: number;
+  counts_missed: number; not_counted: number; book_id: number | null; chapter: number | null;
 }
 
 // Délégation en cours ou acceptée liée à l'occurrence (comme mission d'origine ou comme mission reçue).
@@ -158,6 +158,8 @@ export function occDto(o: OccRow) {
     photoUrl: taskPhotoUrl(o.task_id, o.photo_path),
     // « L'oubli compte » pour cette tâche, et « Pas faite » (pas faite, sans oubli, car l'oubli ne compte pas).
     countsMissed: o.counts_missed === 1, notDone: o.not_counted === 1,
+    // Espace Lecture : chapitre d'un livre (affiché dans « Ma lecture », pas dans la liste des missions du jour).
+    bookId: o.book_id ?? null, chapter: o.chapter ?? null,
   };
 }
 

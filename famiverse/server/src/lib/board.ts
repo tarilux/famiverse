@@ -15,7 +15,7 @@ export interface BoardMission { title: Record<string, string>; picto: string | n
 export function dayBoard(db: DB, familyId: number, today: string, childIds: number[]) {
   const q = db.prepare(`SELECT o.title_snapshot, o.status, o.optional, t.kind, t.picto, t.moment AS day_moment, t.due_time, c.code AS category
     FROM occurrence o JOIN task t ON t.id = o.task_id LEFT JOIN category c ON c.id = t.category_id
-    WHERE o.child_id = ? AND o.scheduled_date = ? AND o.status IN ('planned','submitted','validated','rejected') ORDER BY o.id`);
+    WHERE o.book_id IS NULL AND o.child_id = ? AND o.scheduled_date = ? AND o.status IN ('planned','submitted','validated','rejected') ORDER BY o.id`);
   const missions = childIds.map((id) => ({
     childId: id,
     missions: (q.all(id, today) as { title_snapshot: string; status: string; optional: number; kind: 'mission' | 'habit'; picto: string | null; category: string | null; day_moment: string | null; due_time: string | null }[])

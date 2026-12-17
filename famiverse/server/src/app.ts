@@ -45,6 +45,7 @@ import { badgeRoutes } from './routes/badges.js';
 import { ledgerRoutes } from './routes/ledger.js';
 import { messageRoutes } from './routes/messages.js';
 import { missionRoutes } from './routes/missions.js';
+import { bookRoutes } from './routes/books.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { parentRoutes } from './routes/parents.js';
 import { profileRoutes } from './routes/profiles.js';
@@ -157,7 +158,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
   await systemRoutes(app, ctx);
   await authRoutes(app, ctx);
   await profileRoutes(app, ctx);
-  await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); await mealRoutes(app, ctx); await bilanRoutes(app, ctx);
+  await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); await mealRoutes(app, ctx); await bilanRoutes(app, ctx); await bookRoutes(app, ctx);
   await parentRoutes(app, ctx);
 
   // Interface web (fichiers construits) + retour sur index.html pour la navigation interne.

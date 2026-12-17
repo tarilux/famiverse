@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ReadingCard } from './Reading';
 import { BirthdayStrip } from './Birthdays';
 import { AgendaStrip } from './Agenda';
 import { MenuStrip } from './Meals';
@@ -214,12 +215,13 @@ function ChildHome() {
       // Derniers jours : les oublis et les « Pas faite » restent visibles (le statut arrive après le délai de grâce de 48 h).
       const back = (n: number) => { const d = new Date(`${r.today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
       const old = await api.occurrences({ from: back(4), to: back(1) });
-      setPast(old.occurrences.filter((o) => o.status === 'missed' || (o.status === 'excused' && o.notDone)).reverse().slice(0, 6));
+      setPast(old.occurrences.filter((o) => o.bookId === null).filter((o) => o.status === 'missed' || (o.status === 'excused' && o.notDone)).reverse().slice(0, 6));
       setMissedCount(pen.penalties.filter((x) => x.status !== 'cancelled').length);
       setIncoming(dl.incoming ?? []);
       setSiblings(dl.siblings ?? []);
       // Les missions annulées sont cachées, sauf celles confiées à un frère ou une sœur (« Confiée à … »).
-      setList(r.occurrences.filter((o) => o.status !== 'cancelled' || (o.delegation?.status === 'accepted' && o.delegation.fromChildId === me.id)));
+      // Les chapitres de lecture sont dans « Ma lecture », pas dans les missions du jour.
+      setList(r.occurrences.filter((o) => o.bookId === null).filter((o) => o.status !== 'cancelled' || (o.delegation?.status === 'accepted' && o.delegation.fromChildId === me.id)));
       // Progression de la semaine (lundi → dimanche) pour les habitudes avec objectif
       const d = new Date(`${r.today}T12:00:00Z`);
       const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -368,6 +370,7 @@ function ChildHome() {
         })}
         {missedCount > 0 && <span className="dim small">{t('pen.childMonth', { n: missedCount })}</span>}
       </section>
+      <ReadingCard />
       {past.length > 0 && (
         <section className="stack">
           <h2 className="kid-sec">{t('miss.recent')}</h2>

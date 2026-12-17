@@ -50,6 +50,8 @@ export interface Occurrence {
   optional: boolean; picto: string; photoUrl: string | null;
   /** L'oubli compte pour cette tâche ; notDone : pas faite, sans oubli (l'oubli ne compte pas). */
   countsMissed: boolean; notDone: boolean;
+  /** Espace Lecture : chapitre d'un livre (null pour une mission ordinaire). */
+  bookId: number | null; chapter: number | null;
 }
 /** Anniversaires (V1.2). */
 export interface UpcomingBirthday { key: string; name: string; relation: string | null; date: string; inDays: number; age: number | null; userId: number | null; isChild: boolean }
@@ -111,6 +113,17 @@ export interface Penalty {
   createdAt: string; decidedAt: string | null; childCoins?: number;
 }
 export interface Sibling { id: number; firstName: string; avatarKey: string | null; photoUrl: string | null; photoCrop: Crop | null }
+/** Espace Lecture (17 déc. 2026). États des chapitres : lu, en attente, à refaire, préparé ; null = pas encore lu. */
+export interface BookProgress {
+  childId: number; states: ('read' | 'waiting' | 'redo' | 'todo' | null)[]; read: number; waiting: number; next: number | null; nextRedo: boolean;
+  coins: number; xp: number; finishedAt: string | null;
+}
+export interface Book {
+  id: number; title: string; chapters: number; coins: number; xp: number; coverUrl: string | null; archived: boolean; createdAt: string;
+  childIds: number[]; progress: BookProgress[];
+}
+export interface BookSummary { chapters: number; coins: number; xp: number; booksFinished: number }
+export type BookInput = { title: string; chapters: number; coins: number; xp: number; childIds: number[] };
 export type TaskInput = {
   kind?: 'mission' | 'habit'; templateId?: number | null; title: Text; description?: Text | null; categoryId?: number | null;
   coins: number; xp: number; tags?: string[]; recurrence: Recurrence; startDate: string; endDate?: string | null; dueTime?: string | null;
@@ -389,6 +402,13 @@ export const api = {
   task: (id: number) => request<{ task: Task }>('GET', `/api/tasks/${id}`),
   createTask: (b: TaskInput) => request<{ task: Task }>('POST', '/api/tasks', b),
   updateTask: (id: number, b: Partial<TaskInput>) => request<{ task: Task }>('PATCH', `/api/tasks/${id}`, b),
+  books: (includeArchived = false) => request<{ books: Book[]; summary: BookSummary | null }>('GET', `/api/books?includeArchived=${includeArchived ? 1 : 0}`),
+  book: (id: number) => request<{ book: Book }>('GET', `/api/books/${id}`),
+  createBook: (b: BookInput) => request<{ book: Book }>('POST', '/api/books', b),
+  updateBook: (id: number, b: Partial<BookInput>) => request<{ book: Book }>('PATCH', `/api/books/${id}`, b),
+  archiveBook: (id: number, archived: boolean) => request<{ book: Book }>('POST', `/api/books/${id}/archive`, { archived }),
+  bookNext: (id: number) => request<{ occurrenceId: number; chapter: number }>('POST', `/api/books/${id}/next`, {}),
+  uploadBookCover: (id: number, file: File) => { const f = new FormData(); f.append('file', file); return request<{ book: Book }>('POST', `/api/books/${id}/cover`, f); },
   uploadTaskPhoto: (id: number, file: File) => { const f = new FormData(); f.append('file', file); return request<{ task: Task }>('POST', `/api/tasks/${id}/photo`, f); },
   deleteTaskPhoto: (id: number) => request<{ task: Task }>('DELETE', `/api/tasks/${id}/photo`),
   agenda: (from: string, to: string) => request<AgendaPage>('GET', `/api/agenda?from=${from}&to=${to}`),
