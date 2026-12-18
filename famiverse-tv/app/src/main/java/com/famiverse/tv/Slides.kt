@@ -113,6 +113,10 @@ fun badgeIcon(code: String) = BADGE_ICONS[code] ?: "🏅"
 
 object Texts {
     private val fr = mapOf(
+        // 1.4.0 (cartes colorées, image de Papa du 18 déc. 2026) : petit titre en haut de chaque carte.
+        "tag.vacation" to "Vacances", "tag.message" to "Mot des parents", "tag.birthday" to "Anniversaire", "tag.goal" to "Objectif atteint",
+        "tag.level" to "Nouveau niveau", "tag.badge" to "Nouveau badge", "tag.progress" to "Progression", "tag.family" to "Famille",
+        "tag.child" to "Profil", "tag.offers" to "Offres", "tag.birthdays" to "Anniversaires", "tag.countdown" to "Compte à rebours",
         "level" to "Niveau", "coins" to "pièces", "xp" to "XP", "badges" to "badges", "badge1" to "badge", "noBadge" to "Premier badge bientôt !",
         "next" to "encore {n} XP pour le niveau suivant", "toLevel" to "{p} % vers le niveau {n}", "max" to "Niveau maximum !", "bravo" to "Bravo {name} !", "newBadge" to "Nouveau badge",
         "offers" to "Offres en cours", "forKids" to "Pour {names}", "birthdays" to "Anniversaires", "today" to "Aujourd’hui !", "tomorrow" to "Demain",
@@ -127,6 +131,9 @@ object Texts {
         "loading" to "Connexion au Pi…",
     )
     private val ar = mapOf(
+        "tag.vacation" to "عطلة", "tag.message" to "كلمة الوالدين", "tag.birthday" to "عيد ميلاد", "tag.goal" to "هدف محقق",
+        "tag.level" to "مستوى جديد", "tag.badge" to "شارة جديدة", "tag.progress" to "التقدم", "tag.family" to "العائلة",
+        "tag.child" to "الملف", "tag.offers" to "العروض", "tag.birthdays" to "أعياد الميلاد", "tag.countdown" to "العد التنازلي",
         "level" to "المستوى", "coins" to "قطعة", "xp" to "نقطة خبرة", "badges" to "شارات", "badge1" to "شارة", "noBadge" to "الشارة الأولى قريباً!",
         "next" to "بقي {n} نقطة للمستوى التالي", "toLevel" to "{p}٪ نحو المستوى {n}", "max" to "أعلى مستوى!", "bravo" to "أحسنت يا {name}!", "newBadge" to "شارة جديدة",
         "offers" to "العروض الحالية", "forKids" to "لـ {names}", "birthdays" to "أعياد الميلاد", "today" to "اليوم!", "tomorrow" to "غداً",

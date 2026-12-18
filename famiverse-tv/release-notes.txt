@@ -1,2 +1,1 @@
-Nouveau style « jeu » : décor étoilé, textes plus gros et grand avatar de chaque enfant.
-Prénoms en arabe sur les diapos en arabe.
+Nouveau style : chaque diapo est une carte colorée avec un petit titre (Vacances, Anniversaire, Nouveau niveau…), et l'heure en petit en bas de la carte.

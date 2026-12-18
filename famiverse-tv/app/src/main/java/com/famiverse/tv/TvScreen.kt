@@ -46,6 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -81,10 +83,11 @@ private val LocalLang = staticCompositionLocalOf { "fr" }
 private val LocalCalm = staticCompositionLocalOf { false }
 
 private object Palette {
-    // 1.3.0 : style « jeu espace » choisi par Papa (17 déc. 2026) : bleu profond étoilé, plus sombre le soir.
-    val day = listOf(Color(0xFF0C2F66), Color(0xFF0A2352), Color(0xFF0B3B5E))
-    val evening = listOf(Color(0xFF06142E), Color(0xFF050E24), Color(0xFF061E2C))
-    val panel = Color(0xFF0E4A6B).copy(alpha = 0.55f)
+    // 1.4.0 : cartes colorées (image de Papa du 18 déc. 2026) sur un fond nuit quadrillé ; plus sombre le soir.
+    val day = listOf(Color(0xFF141A3A), Color(0xFF0E1430), Color(0xFF101C38))
+    val evening = listOf(Color(0xFF0A0E22), Color(0xFF070A1A), Color(0xFF0A1022))
+    val cardBase = Color(0xFF151B3D)
+    val panel = Color.White.copy(alpha = 0.07f) // tuiles « verre » dans les cartes
     val gold = Color(0xFFDDA94E)
     val label = Color(0xFF7DE3D6)
     val tileBlue = Color(0xFF3B82F6)
@@ -98,6 +101,42 @@ private object Palette {
     val text = Color.White
     val bedBanner = Color(0xFF2B2470)
 }
+
+/** Couleur de chaque sorte de carte (image de Papa) : la teinte colore le fond de la carte, son bord et son petit titre. */
+internal enum class Theme(val tint: Color, val tag: Color) {
+    VACATION(Color(0xFF1F8A5B), Color(0xFF7FE0B0)),
+    FAMILY(Color(0xFF5B4BC4), Color(0xFFB9AEF7)),
+    MESSAGE(Color(0xFF2F6FB8), Color(0xFF9CC8F5)),
+    BIRTHDAY(Color(0xFFB8407E), Color(0xFFF5A3C9)),
+    GOAL(Color(0xFF1F8C8C), Color(0xFF8FE3DD)),
+    LEVEL(Color(0xFFB8862A), Color(0xFFF3CD7A)),
+    BADGE(Color(0xFF9A6A2A), Color(0xFFF3CD7A)),
+    PROGRESS(Color(0xFF3557B5), Color(0xFFA9BEF5)),
+    CHILD(Color(0xFF4A47B8), Color(0xFFB4B2F5)),
+    OFFERS(Color(0xFFB86A2A), Color(0xFFF5BE8A)),
+    BIRTHDAYS(Color(0xFF9C3F8A), Color(0xFFEBA8DD)),
+    COUNTDOWN(Color(0xFF2A7FA8), Color(0xFF93D3F0)),
+}
+
+/** Sorte de carte et clé de son petit titre. */
+internal fun themeOf(s: Slide): Pair<Theme, String> = when (s) {
+    Slide.Message -> Theme.MESSAGE to "tag.message"
+    is Slide.BirthdayToday -> Theme.BIRTHDAY to "tag.birthday"
+    is Slide.Vacation -> Theme.VACATION to "tag.vacation"
+    Slide.Goals -> Theme.GOAL to "tag.goal"
+    is Slide.LevelUp -> Theme.LEVEL to "tag.level"
+    is Slide.NewBadgeSlide -> Theme.BADGE to "tag.badge"
+    is Slide.Encourage -> Theme.PROGRESS to "tag.progress"
+    Slide.Family -> Theme.FAMILY to "tag.family"
+    is Slide.ChildCard -> Theme.CHILD to "tag.child"
+    Slide.Offers -> Theme.OFFERS to "tag.offers"
+    Slide.Birthdays -> Theme.BIRTHDAYS to "tag.birthdays"
+    Slide.Countdowns -> Theme.COUNTDOWN to "tag.countdown"
+    is Slide.PhotoSlide -> Theme.FAMILY to "tag.family"
+}
+
+/** « 18:32 • vendredi 18 décembre », en bas de chaque carte (choix de Papa du 18 déc. 2026). */
+private val LocalNow = staticCompositionLocalOf<ZonedDateTime?> { null }
 
 private fun localeOf(l: String): Locale = if (l == "ar") Locale.forLanguageTag("ar-MA") else Locale.FRANCE
 private fun fmtDay(iso: String, l: String): String =
@@ -171,46 +210,28 @@ private fun Slideshow(feed: Feed, controller: TvController) {
             Modifier.fillMaxSize()
                 .background(Brush.linearGradient(colors))
                 .drawBehind {
-                    drawCircle(Brush.radialGradient(listOf(Palette.violetGlow.copy(alpha = glowAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.12f, size.height * 0.18f), radius = size.width * 0.45f), radius = size.width * 0.45f, center = Offset(size.width * 0.12f, size.height * 0.18f))
-                    drawCircle(Brush.radialGradient(listOf(Palette.turquoiseGlow.copy(alpha = glowAlpha * 0.8f), Color.Transparent),
-                        center = Offset(size.width * 0.88f, size.height * 0.85f), radius = size.width * 0.42f), radius = size.width * 0.42f, center = Offset(size.width * 0.88f, size.height * 0.85f))
-                    // Décor « espace » (inspiration de Papa) : étoiles fixes et sol en grille en perspective.
-                    // Rien d'animé : léger pour les petites box.
-                    val rnd = java.util.Random(7)
-                    repeat(90) {
-                        val sx = rnd.nextFloat() * size.width
-                        val sy = rnd.nextFloat() * size.height * 0.7f
-                        drawCircle(Color.White.copy(alpha = 0.15f + rnd.nextFloat() * 0.35f), radius = size.height * (0.0008f + rnd.nextFloat() * 0.0016f), center = Offset(sx, sy))
-                    }
-                    val horizon = size.height * 0.66f
-                    val line = Palette.turquoise.copy(alpha = 0.10f)
-                    drawLine(Palette.turquoise.copy(alpha = 0.18f), Offset(0f, horizon), Offset(size.width, horizon), 2f)
-                    val cx = size.width / 2
-                    for (k in -14..14) drawLine(line, Offset(cx + k * size.width * 0.035f, horizon), Offset(cx + k * size.width * 0.16f, size.height), 1.5f)
-                    var t = 0.03f
-                    while (t < 1f) { val y = horizon + (size.height - horizon) * t; drawLine(line, Offset(0f, y), Offset(size.width, y), 1.5f); t *= 1.6f }
+                    drawCircle(Brush.radialGradient(listOf(Palette.violetGlow.copy(alpha = glowAlpha * 0.6f), Color.Transparent),
+                        center = Offset(size.width * 0.12f, size.height * 0.15f), radius = size.width * 0.45f), radius = size.width * 0.45f, center = Offset(size.width * 0.12f, size.height * 0.15f))
+                    drawCircle(Brush.radialGradient(listOf(Palette.turquoiseGlow.copy(alpha = glowAlpha * 0.4f), Color.Transparent),
+                        center = Offset(size.width * 0.9f, size.height * 0.9f), radius = size.width * 0.4f), radius = size.width * 0.4f, center = Offset(size.width * 0.9f, size.height * 0.9f))
+                    // Quadrillage discret (image de Papa). Rien d'animé : léger pour les petites box.
+                    val step = size.height / 9f
+                    val line = Color.White.copy(alpha = 0.035f)
+                    var x = 0f; while (x < size.width) { drawLine(line, Offset(x, 0f), Offset(x, size.height), 1.5f); x += step }
+                    var y = 0f; while (y < size.height) { drawLine(line, Offset(0f, y), Offset(size.width, y), 1.5f); y += step }
                 }
                 .alpha(if (quiet) 0.72f else 1f),
         ) {
             val bottomClock = feed.display.clock.startsWith("bottom")
             Crossfade(targetState = Triple(idx, slide, l), animationSpec = tween(if (quiet) 2500 else 1200), label = "slide") { (i, s, lang) ->
-                CompositionLocalProvider(LocalLang provides lang) {
+                CompositionLocalProvider(LocalLang provides lang, LocalNow provides time) {
                     if (s is Slide.PhotoSlide) PhotoView(s.photo, controller.images[s.photo.url], i, slideMs, bottomClock)
-                    else Box(
-                        Modifier.fillMaxSize().padding(top = vh.dp(if (bottomClock) 3f else 13f), bottom = vh.dp(if (bottomClock) 15f else 3f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (s == null) Card { Txt(feed.familyName, 9f, bold = true) } else SlideView(s, feed, controller.images)
-                    }
+                    else if (s == null) SlideCard(Theme.FAMILY, null) { Txt(feed.familyName, 9f, bold = true) }
+                    else { val (th, tag) = themeOf(s); SlideCard(th, Texts.t(lang, tag), deco = decoOf(s)) { SlideView(s, feed, controller.images) } }
                 }
             }
-            // Cadre doré arrondi, comme l'écran du jeu (pas sur les photos).
-            if (slide !is Slide.PhotoSlide) Box(
-                Modifier.fillMaxSize().padding(vh.dp(1.5f))
-                    .border(vh.dp(0.6f), Brush.linearGradient(listOf(Color(0xFFFFCE21), Color(0xFFEE8E00)).map { it.copy(alpha = if (dark) 0.55f else 0.95f) }), RoundedCornerShape(vh.dp(5f))),
-            )
-            Clock(time, l, feed.display.clock, onPhoto = slide is Slide.PhotoSlide)
+            // Sur les photos seulement : petite heure, à la place choisie dans 📺 Télé (sur les cartes, elle est en bas de la carte).
+            if (slide is Slide.PhotoSlide) Clock(time, l, feed.display.clock, onPhoto = true)
             val bed = feed.children.filter { it.bedtime != null && bedtimeSoon(hm, it.bedtime) }
             if (bed.isNotEmpty()) BedBanner(bed, l)
             if (controller.offline) Box(Modifier.align(Alignment.BottomStart).padding(vh.dp(2f))) { Txt("●", 2.5f, color = Color(0xFFE0544B), fixed = true) }
@@ -234,11 +255,8 @@ private fun Clock(time: ZonedDateTime, l: String, position: String, onPhoto: Boo
     // Côté physique (gauche / droite) même en arabe : l'horloge ne saute pas d'un côté à l'autre.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize().padding(horizontal = vh.dp(5f), vertical = vh.dp(3f)), contentAlignment = align) {
-            val end = position.endsWith("right")
-            Column(horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
-                val shadow = if (onPhoto) Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 3f), 18f) else null
-                Txt("%02d:%02d".format(time.hour, time.minute), 9f, bold = true, shadow = shadow)
-                Txt(time.format(DateTimeFormatter.ofPattern("EEEE d MMMM", localeOf(l))), 3f, alpha = 0.85f, shadow = shadow)
+            Box(Modifier.clip(RoundedCornerShape(vh.dp(2f))).background(Color.Black.copy(alpha = if (onPhoto) 0.45f else 0f)).padding(horizontal = vh.dp(2.5f), vertical = vh.dp(0.8f))) {
+                Txt(clockLine(time, l), 3.4f, bold = true, alpha = 0.95f)
             }
         }
     }
@@ -280,14 +298,113 @@ private fun Txt(
 /** Version 1.3.0 (Peaufiner, Papa : « encore plus gros ») : aucune ligne sous 4,5 % de la hauteur de l'écran. */
 internal fun tvSize(s: Float): Float = if (s < 6f) maxOf(4.5f, s * 1.4f) else s * 1.15f
 
-/** Carte « verre » du cahier des charges. */
+internal fun clockLine(time: ZonedDateTime, l: String): String =
+    "%02d:%02d".format(time.hour, time.minute) + " • " + time.format(DateTimeFormatter.ofPattern(if (l == "ar") "EEEE d MMMM" else "EEEE d MMMM", localeOf(l)))
+
+/** Décor fixe propre à certaines cartes (feuilles, confettis, ballons, étincelles). */
+internal enum class Deco { NONE, LEAVES, PARTY, CONFETTI, SPARKLES }
+
+internal fun decoOf(s: Slide): Deco = when (s) {
+    is Slide.Vacation -> Deco.LEAVES
+    is Slide.BirthdayToday -> Deco.PARTY
+    Slide.Goals -> Deco.CONFETTI
+    is Slide.LevelUp, is Slide.NewBadgeSlide -> Deco.SPARKLES
+    else -> Deco.NONE
+}
+
+/**
+ * 1.4.0 : chaque écran est une grande carte colorée (image de Papa du 18 déc. 2026) : fond teinté, bord de la même couleur,
+ * petit titre en haut, contenu au milieu, heure et date en petit en bas.
+ */
+@Composable
+private fun SlideCard(theme: Theme, tag: String?, deco: Deco = Deco.NONE, content: @Composable () -> Unit) {
+    val vh = LocalVh.current
+    val l = LocalLang.current
+    val now = LocalNow.current
+    val shape = RoundedCornerShape(vh.dp(4.5f))
+    Box(Modifier.fillMaxSize().padding(horizontal = vh.dp(5f), vertical = vh.dp(4.5f))) {
+        Box(
+            Modifier.fillMaxSize().clip(shape)
+                .background(Palette.cardBase)
+                .background(Brush.linearGradient(listOf(theme.tint.copy(alpha = 0.55f), theme.tint.copy(alpha = 0.18f), Color.Transparent),
+                    start = Offset(0f, Float.POSITIVE_INFINITY), end = Offset(Float.POSITIVE_INFINITY, 0f)))
+                .border(vh.dp(0.35f), theme.tag.copy(alpha = 0.55f), shape)
+                .drawBehind { drawDeco(deco) },
+        ) {
+            if (deco == Deco.LEAVES) Leaves()
+            if (deco == Deco.PARTY) Balloons()
+            Column(Modifier.fillMaxSize().padding(horizontal = vh.dp(5f), vertical = vh.dp(3.5f))) {
+                if (tag != null) Label(tag, theme.tag, 4.6f)
+                Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = vh.dp(1f)), contentAlignment = Alignment.Center) { content() }
+                if (now != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    // L'heure garde l'ordre « 18:32 • date » même en arabe.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Txt(clockLine(now, l), 3.2f, alpha = 0.8f) }
+                }
+            }
+        }
+    }
+}
+
+/** Confettis, étincelles : dessinés une fois, sans animation. Jamais au centre (le texte). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDeco(deco: Deco) {
+    val rnd = java.util.Random(12)
+    fun outsideCenter(x: Float, y: Float) = !(x > 0.22f && x < 0.78f && y > 0.12f && y < 0.88f)
+    when (deco) {
+        Deco.PARTY, Deco.CONFETTI -> {
+            val colors = listOf(Color(0xFFFDE68A), Color(0xFFF472B6), Color(0xFF67E8F9), Color(0xFFA3E635), Color(0xFFA78BFA))
+            repeat(if (deco == Deco.PARTY) 110 else 70) {
+                val cx = rnd.nextFloat(); val cy = rnd.nextFloat()
+                if (!outsideCenter(cx, cy)) return@repeat
+                val c = colors[it % colors.size].copy(alpha = 0.85f)
+                val w = size.height * 0.022f; val h = size.height * 0.008f
+                val ang = rnd.nextFloat() * 180f
+                rotate(ang, Offset(cx * size.width, cy * size.height)) {
+                    drawRoundRect(c, topLeft = Offset(cx * size.width - w / 2, cy * size.height - h / 2), size = Size(w, h),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2))
+                }
+            }
+        }
+        Deco.SPARKLES -> {
+            val gold = Color(0xFFFFE08A)
+            repeat(14) {
+                val cx = rnd.nextFloat(); val cy = rnd.nextFloat()
+                if (!outsideCenter(cx, cy)) return@repeat
+                val r = size.height * (0.018f + rnd.nextFloat() * 0.03f)
+                val c = Offset(cx * size.width, cy * size.height)
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(c.x, c.y - r); quadraticBezierTo(c.x, c.y, c.x + r, c.y); quadraticBezierTo(c.x, c.y, c.x, c.y + r)
+                    quadraticBezierTo(c.x, c.y, c.x - r, c.y); quadraticBezierTo(c.x, c.y, c.x, c.y - r); close()
+                }
+                drawPath(p, gold.copy(alpha = 0.55f + rnd.nextFloat() * 0.4f))
+            }
+        }
+        else -> Unit
+    }
+}
+
+/** Feuilles de palmier dans deux coins (carte des vacances). */
+@Composable
+private fun BoxScope.Leaves() {
+    // Côté opposé au petit titre (qui change de côté en arabe).
+    Txt("🌿", 22f, fixed = true, alpha = 0.45f, modifier = Modifier.align(Alignment.TopEnd).graphicsLayer { rotationZ = -30f })
+    Txt("🌿", 22f, fixed = true, alpha = 0.45f, modifier = Modifier.align(Alignment.BottomStart).graphicsLayer { rotationZ = 150f })
+    Txt("🌴", 15f, fixed = true, alpha = 0.3f, modifier = Modifier.align(Alignment.BottomEnd))
+}
+
+/** Ballons sur les côtés (carte d'anniversaire). */
+@Composable
+private fun BoxScope.Balloons() {
+    val vh = LocalVh.current
+    Column(Modifier.align(AbsoluteAlignment.CenterLeft).padding(start = vh.dp(3f))) { Txt("🎈", 16f, fixed = true); Txt("🎈", 12f, fixed = true) }
+    Column(Modifier.align(AbsoluteAlignment.CenterRight).padding(end = vh.dp(3f)), horizontalAlignment = Alignment.End) { Txt("🎈", 12f, fixed = true); Txt("🎈", 16f, fixed = true) }
+}
+
+/** Ancienne carte « verre » : contenu simple, centré, dans la carte colorée. */
 @Composable
 private fun Card(center: Boolean = true, content: @Composable () -> Unit) {
     val vh = LocalVh.current
-    val shape = RoundedCornerShape(vh.dp(3.5f))
     Box(
-        Modifier.width(vh.dp(158f)).clip(shape).background(Palette.panel)
-            .border(vh.dp(0.25f), Palette.turquoise.copy(alpha = 0.45f), shape).padding(horizontal = vh.dp(7f), vertical = vh.dp(5f)),
+        Modifier.widthIn(max = vh.dp(150f)),
         contentAlignment = if (center) Alignment.Center else Alignment.CenterStart,
     ) {
         Column(
@@ -299,15 +416,15 @@ private fun Card(center: Boolean = true, content: @Composable () -> Unit) {
 
 /** Petit titre en majuscules espacées (« NIVEAU », « PIÈCES »), comme l'inspiration « Mission Hub ». */
 @Composable
-private fun Label(text: String, color: Color = Palette.label) {
+private fun Label(text: String, color: Color = Palette.label, size: Float = 3.4f) {
     val vh = LocalVh.current
     val l = LocalLang.current
     BasicText(
         text.uppercase(localeOf(l)), maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = TextStyle(
-            color = color, fontSize = vh.sp(3.4f), fontWeight = FontWeight.ExtraBold,
+            color = color, fontSize = vh.sp(if (l == "ar") size * 1.15f else size), fontWeight = FontWeight.ExtraBold,
             // Pas d'espacement en arabe : il casserait la liaison des lettres.
-            letterSpacing = if (l == "ar") TextUnit.Unspecified else vh.sp(3.4f * 0.14f),
+            letterSpacing = if (l == "ar") TextUnit.Unspecified else vh.sp(size * 0.12f),
         ),
     )
 }
@@ -318,7 +435,7 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
     val vh = LocalVh.current
     val shape = RoundedCornerShape(vh.dp(3f))
     Column(
-        modifier.clip(shape).background(Palette.panel).border(vh.dp(0.25f), Palette.turquoise.copy(alpha = 0.45f), shape).padding(vh.dp(2.5f)),
+        modifier.clip(shape).background(Palette.panel).border(vh.dp(0.25f), Color.White.copy(alpha = 0.18f), shape).padding(vh.dp(2.5f)),
         verticalArrangement = Arrangement.spacedBy(vh.dp(1.2f)), content = content,
     )
 }
@@ -448,38 +565,18 @@ private fun SlideView(s: Slide, feed: Feed, images: Map<String, ImageBitmap>) {
             Txt(Texts.t(l, "message"), 6f, bold = true, center = true)
             Txt("«\u00A0${feed.message?.text}\u00A0»", 6f, bold = true, center = true, ownDirection = true) // le message suit le sens de sa propre langue ; espaces insécables : « » jamais seuls sur une ligne
         }
-        is Slide.BirthdayToday -> Box(
-            // Confettis fixes (inspiration « anniversaire néon »), pas sur le texte du milieu.
-            Modifier.fillMaxSize().drawBehind {
-                val rnd = java.util.Random(12)
-                val colors = listOf(Color(0xFFFDE68A), Color(0xFFF472B6), Color(0xFF67E8F9), Color(0xFFA3E635))
-                repeat(130) {
-                    val cx = rnd.nextFloat(); val cy = rnd.nextFloat()
-                    if (cx > 0.2f && cx < 0.8f && cy > 0.15f && cy < 0.9f) return@repeat
-                    drawCircle(colors[it % colors.size].copy(alpha = 0.8f), radius = size.height * (0.004f + rnd.nextFloat() * 0.006f), center = Offset(cx * size.width, cy * size.height))
-                }
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = vh.dp(5f)), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column { Txt("🎈", 20f, fixed = true); Txt("🎈", 15f, fixed = true) }
-                Column(horizontalAlignment = Alignment.End) { Txt("🎈", 15f, fixed = true); Txt("🎈", 20f, fixed = true) }
-            }
-            Column(Modifier.widthIn(max = vh.dp(130f)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(vh.dp(2f))) {
-                // Titre « néon » : lettres claires avec un halo turquoise.
-                Txt(
-                    Texts.t(l, "hbd", mapOf("name" to s.b.shown(l))), 10f, bold = true, center = true, color = Color(0xFFE0FCFF),
-                    shadow = Shadow(Color(0xFF22D3EE), Offset.Zero, 40f),
-                )
-                Glow("🎂", 24f)
-                s.b.age?.let { Txt(Texts.t(l, "hbdAge", mapOf("n" to it)), 6f, bold = true, center = true, color = Color(0xFFFDE68A)) }
-            }
+        is Slide.BirthdayToday -> Column(Modifier.widthIn(max = vh.dp(130f)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(vh.dp(1.5f))) {
+            // Ballons et confettis : dessinés par la carte (pas sur le texte du milieu).
+            Glow("🎂", 18f)
+            Txt(Texts.t(l, "hbd", mapOf("name" to s.b.shown(l))), 9f, bold = true, center = true, color = Color.White,
+                shadow = Shadow(Color(0xFFF472B6).copy(alpha = 0.7f), Offset.Zero, 30f))
+            s.b.age?.let { Txt(Texts.t(l, "hbdAge", mapOf("n" to it)), 5f, bold = true, center = true, color = Color(0xFFFDE68A)) }
         }
         is Slide.Vacation -> Card {
             Txt("🌴", 18f)
             val title = if (s.children.size == feed.children.size) Texts.t(l, "holidays")
             else Texts.t(l, "holidaysFor", mapOf("names" to joinNames(l, s.children.map { it.shown(l) })))
-            Txt(title, 8f, bold = true, center = true, color = Color(0xFFFDE68A))
+            Txt(title, 8f, bold = true, center = true)
             Row(horizontalArrangement = Arrangement.spacedBy(vh.dp(4f))) { s.children.forEach { Face(it, 14f, images) } }
         }
         Slide.Goals -> Card {
@@ -511,18 +608,19 @@ private fun SlideView(s: Slide, feed: Feed, images: Map<String, ImageBitmap>) {
             Txt(Texts.t(l, "onlyXp", mapOf("n" to (c.xpToNext ?: 0))), 2.8f, center = true, alpha = 0.8f)
         }
         Slide.Family -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(vh.dp(3f))) {
-            Txt("🏡 ${feed.familyName}", 7f, bold = true, center = true)
+            Txt("${feed.familyName} 🏡", 7f, bold = true, center = true)
+            // Une tuile par enfant (image de Papa) : avatar rond, prénom, barre d'XP avec le niveau.
             val n = feed.children.size.coerceAtLeast(1)
-            val w = minOf(50f, (158f - 4f * (n - 1)) / n)
-            Row(horizontalArrangement = Arrangement.spacedBy(vh.dp(4f)), verticalAlignment = Alignment.Bottom) {
+            val w = minOf(46f, (150f - 4f * (n - 1)) / n)
+            Row(horizontalArrangement = Arrangement.spacedBy(vh.dp(4f))) {
                 feed.children.forEach { c ->
-                    Column(Modifier.width(vh.dp(w)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(vh.dp(1.5f))) {
-                        BigAvatar(c, minOf(30f, w * 0.7f), images)
-                        Panel(Modifier.fillMaxWidth()) {
-                            Txt(c.shown(l), 6f, bold = true, maxLines = 1)
+                    Panel(Modifier.width(vh.dp(w))) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(vh.dp(1.5f))) {
+                            Face(c, minOf(17f, w * 0.42f), images)
+                            Txt(c.shown(l), 6f, bold = true, maxLines = 1, center = true)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(vh.dp(1.5f))) {
-                                LevelCircle(c.level.number, 8f)
-                                Bar(levelPercent(c), null, 2.2f)
+                                Box(Modifier.weight(1f)) { Bar(levelPercent(c), null, 2.2f) }
+                                LevelCircle(c.level.number, 7f)
                             }
                         }
                     }
@@ -570,10 +668,10 @@ private fun ChildView(c: Child, images: Map<String, ImageBitmap>) {
     val vh = LocalVh.current
     // Style « jeu espace » (choix de Papa) : profil en haut, panneaux sur les côtés, avatar géant au centre.
     // Mêmes places en arabe qu'en français (côtés physiques) : le profil ne passe jamais sous l'horloge en haut à droite.
-    Box(Modifier.fillMaxSize().padding(horizontal = vh.dp(5f), vertical = vh.dp(1f))) {
+    Box(Modifier.fillMaxSize()) {
         Panel(Modifier.align(AbsoluteAlignment.TopLeft)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(vh.dp(3f))) {
-                Face(c, 18f, images, square = true)
+                Face(c, 14f, images, square = true)
                 Column(verticalArrangement = Arrangement.spacedBy(vh.dp(1f))) {
                     Txt(c.shown(l), 7f, bold = true, maxLines = 1)
                     Txt(tr(l, c.level.name), 4f, bold = true, color = Palette.label, maxLines = 1)
@@ -588,7 +686,7 @@ private fun ChildView(c: Child, images: Map<String, ImageBitmap>) {
             c.coins?.let { SidePanel("💰", "$it", Texts.t(l, "coins")) }
             SidePanel("🏅", "${c.badges.size}", Texts.t(l, if (c.badges.size > 1) "badges" else "badge1"))
         }
-        Box(Modifier.align(Alignment.BottomCenter)) { BigAvatar(c, 42f, images) }
+        Box(Modifier.align(Alignment.BottomCenter)) { BigAvatar(c, 34f, images) }
         Panel(Modifier.align(AbsoluteAlignment.BottomRight).width(vh.dp(58f))) {
             if (c.successes.isNotEmpty()) {
                 Label("✨ ${Texts.t(l, "successes")}")
