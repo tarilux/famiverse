@@ -44,7 +44,7 @@ done
 REMOTE
 
 # Applis des écrans (décision de Papa du 11 déc. 2026) : la dernière version construite sur le PC est déposée dans le dossier
-# updates/<tv|tablet> du Pi (données de FAMIVERSE) ; les écrans la proposent à l'ouverture. Le Pi garde la dernière et la précédente.
+# updates/<tv|tablet|mobile> du Pi (données de FAMIVERSE) ; les écrans la proposent à l'ouverture. Le Pi garde la dernière et la précédente.
 publish_app() { # $1 = dossier du projet de l'appli sur le PC, $2 = tv ou tablet
   local src="../$1/dist" json apk name
   [ -d "$src" ] || return 0
@@ -62,3 +62,4 @@ publish_app() { # $1 = dossier du projet de l'appli sur le PC, $2 = tv ou tablet
 }
 publish_app famiverse-tv tv
 publish_app famiverse-tablet tablet
+publish_app famiverse-mobile mobile

@@ -7,12 +7,13 @@ import { notifyParents } from './notify.js';
 
 /**
  * Mises à jour des applis télé et tablette (décisions de Papa du 11 déc. 2026).
- * Dossier du Pi : <données>/updates/tv/ et <données>/updates/tablet/. Chaque version = l'appli (.apk) + sa fiche (.json,
+ * Dossier du Pi : <données>/updates/tv/, <données>/updates/tablet/ et <données>/updates/mobile/. Chaque version = l'appli (.apk) + sa fiche (.json,
  * même nom) : { "versionCode": 2, "versionName": "1.1.0", "notes": "…" }. Le script de déploiement y dépose la dernière
  * version construite sur le PC. On garde la dernière et la précédente (pour revenir en arrière). Pas dans les sauvegardes :
  * ces fichiers se refont depuis le PC.
  */
-export const APP_KINDS = ['tv', 'tablet'] as const;
+/** « mobile » : appli Android des téléphones de la famille (18 déc. 2026, passe toujours par Tailscale). */
+export const APP_KINDS = ['tv', 'tablet', 'mobile'] as const;
 export type AppKind = (typeof APP_KINDS)[number];
 export const KEEP_VERSIONS = 2;
 

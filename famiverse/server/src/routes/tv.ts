@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import type { AppContext } from '../app.js';
-import { requireParent } from '../auth.js';
+import { requireParent, requireUser } from '../auth.js';
 import { ageOn, todayIn } from '../lib/age.js';
 import { APP_KINDS, latestVersion, type AppKind } from '../lib/appUpdates.js';
 import { audit } from '../lib/audit.js';
@@ -367,17 +367,21 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
 
   // ------------------------------------------------------------------ Mises à jour des applis (décisions de Papa du 11 déc. 2026)
   /** L'écran demande la dernière version de son appli (dossier updates/<tv|tablet> du Pi). */
-  app.get('/api/updates/:kind', async (req) => {
-    requireTv(req);
+  // Appli mobile : pour toute personne connectée de la famille (parents et enfants), pas d'écran relié.
+  const appKind = (req: FastifyRequest): AppKind => {
     const { kind } = z.object({ kind: z.enum(APP_KINDS) }).parse(req.params);
+    if (kind === 'mobile') requireUser(req); else requireTv(req);
+    return kind;
+  };
+  app.get('/api/updates/:kind', async (req) => {
+    const kind = appKind(req);
     const v = latestVersion(config.dataDir, kind);
     return { latest: v ? { versionCode: v.versionCode, versionName: v.versionName, notes: v.notes, size: v.size, sha256: v.sha256, url: `/api/updates/${kind}/apk` } : null };
   });
 
-  /** Téléchargement de la dernière version (réservé aux écrans reliés). */
+  /** Téléchargement de la dernière version (réservé aux écrans reliés ; appli mobile : personne connectée). */
   app.get('/api/updates/:kind/apk', async (req, reply) => {
-    requireTv(req);
-    const { kind } = z.object({ kind: z.enum(APP_KINDS) }).parse(req.params);
+    const kind = appKind(req);
     const v = latestVersion(config.dataDir, kind);
     if (!v) throw notFound('update.not_found');
     reply.header('Content-Type', 'application/vnd.android.package-archive');

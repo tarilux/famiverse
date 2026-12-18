@@ -1,0 +1,245 @@
+package com.famiverse.mobile
+
+import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.Intent
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.Uri
+import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.concurrent.thread
+
+/**
+ * Appli mobile FAMIVERSE (décisions de Papa du 18 déc. 2026) : elle passe toujours par l'adresse Tailscale, à la maison
+ * comme dehors. Avant d'ouvrir FAMIVERSE, elle vérifie que la maison répond ; sinon elle dit pourquoi (Tailscale absent,
+ * éteint, autre VPN, maison injoignable) et réessaie toute seule dès que le réseau change.
+ */
+class MainActivity : ComponentActivity() {
+    private val server = BuildConfig.SERVER
+    private var status by mutableStateOf(Status.CHECKING)
+    private lateinit var root: FrameLayout
+    private lateinit var overlay: ComposeView
+    private var web: WebView? = null
+    private var webFailed = false
+    private var checking: Job? = null
+    private var resumed = false
+    private var updateAsked = false
+    private var updating = false
+    private var waitingPermission: AppRelease? = null
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val autoRetry = Runnable { check() }
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        fileCallback?.onReceiveValue(uris.toTypedArray()); fileCallback = null
+    }
+
+    /** Tailscale allumé ou éteint, Wi-Fi ou 4G : Android prévient, on vérifie de nouveau. */
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(n: Network) { handler.post { soon() } }
+        override fun onLost(n: Network) { handler.post { soon() } }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(0x12, 0x0C, 0x33)) }
+        overlay = ComposeView(this).apply { setContent { StatusScreen(status, ::action, { check() }) } }
+        root.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        setContentView(root)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val w = web
+                if (status == Status.OK && w != null && w.canGoBack()) w.goBack() else moveTaskToBack(true)
+            }
+        })
+        runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(network) }
+        check()
+    }
+
+    // ------------------------------------------------------------ Vérification de Tailscale
+    private fun soon() { handler.removeCallbacks(autoRetry); handler.postDelayed(autoRetry, 800) }
+
+    private fun check() {
+        handler.removeCallbacks(autoRetry)
+        if (checking?.isActive == true) return
+        if (web == null) show(Status.CHECKING) // premier démarrage ; ensuite FAMIVERSE reste affiché pendant la vérification
+        checking = lifecycleScope.launch {
+            val s = withContext(Dispatchers.IO) { Probe(applicationContext, server).run() }
+            show(s)
+            if (s == Status.OK) openFamiverse()
+            else if (resumed) handler.postDelayed(autoRetry, 8_000)
+        }
+    }
+
+    private fun show(s: Status) {
+        status = s
+        overlay.visibility = if (s == Status.OK) View.GONE else View.VISIBLE
+        web?.visibility = if (s == Status.OK) View.VISIBLE else View.INVISIBLE
+    }
+
+    /** Bouton principal de l'avertissement : installer Tailscale (Play Store) ou ouvrir Tailscale pour l'allumer. */
+    private fun action() {
+        val open = if (status == Status.NOT_INSTALLED) null else packageManager.getLaunchIntentForPackage(Check.TAILSCALE)
+        val store = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${Check.TAILSCALE}"))
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${Check.TAILSCALE}"))
+        for (i in listOfNotNull(open, store, web)) if (runCatching { startActivity(i) }.isSuccess) return
+    }
+
+    // ------------------------------------------------------------ FAMIVERSE
+    private fun openFamiverse() {
+        val w = web
+        if (w == null) {
+            newWebView().also { web = it; root.addView(it, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }.loadUrl(server)
+        } else if (webFailed) { webFailed = false; w.reload() }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun newWebView() = WebView(this).apply {
+        setBackgroundColor(Color.rgb(0x12, 0x0C, 0x33))
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        // La page « 📱 Appli Android » reconnaît l'appli à cette mention.
+        settings.userAgentString = settings.userAgentString + " FamiverseMobile/" + BuildConfig.VERSION_NAME
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+        webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                if (Address.isOurs(server, url)) return false
+                if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("tel:") || url.startsWith("mailto:"))
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                return true
+            }
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) { webFailed = true; check() } // Tailscale coupé, réseau perdu… : on dit pourquoi
+            }
+            override fun onPageFinished(view: WebView, url: String) {
+                if (!webFailed) checkUpdate()
+            }
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                root.removeView(view); view.destroy(); if (web === view) web = null
+                handler.post { check() }
+                return true
+            }
+        }
+        webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                fileCallback?.onReceiveValue(null); fileCallback = callback
+                val type = params.acceptTypes.firstOrNull { it.contains("/") }?.let { if (it.startsWith("image/")) "image/*" else it } ?: "*/*"
+                return runCatching { pickFile.launch(type) }.onFailure { fileCallback?.onReceiveValue(null); fileCallback = null }.isSuccess
+            }
+        }
+        // Documents de FAMIVERSE : téléchargés avec la session de la personne connectée, dans « Téléchargements ».
+        setDownloadListener { url, _, disposition, mime, _ ->
+            if (!Address.isOurs(server, url)) return@setDownloadListener
+            val ok = runCatching {
+                val r = DownloadManager.Request(Uri.parse(url))
+                    .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
+                    .setMimeType(mime)
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime))
+                getSystemService(DownloadManager::class.java).enqueue(r)
+            }.isSuccess
+            if (ok) toast(getString(R.string.download_started))
+        }
+    }
+
+    // ------------------------------------------------------------ Mises à jour depuis le Pi
+    /** Une fois par ouverture, quand quelqu'un est connecté. « Plus tard » : reproposée à la prochaine ouverture. */
+    private fun checkUpdate() {
+        val cookie = CookieManager.getInstance().getCookie(server).orEmpty()
+        if (updateAsked || updating || cookie.isEmpty()) return
+        updateAsked = true
+        thread {
+            val r = Updater.check(this, server, cookie) ?: return@thread
+            runOnUiThread {
+                if (isFinishing || updating) return@runOnUiThread
+                val mine = runCatching { Updater.installed(this).second }.getOrDefault("?")
+                AlertDialog.Builder(this).setTitle("⬆️ " + getString(R.string.update_title))
+                    .setMessage(getString(R.string.update_text, r.versionName, mine) + (if (r.notes.isNotBlank()) "\n\n${r.notes}" else "") + "\n\n" + getString(R.string.update_confirm))
+                    .setPositiveButton(R.string.update_now) { _, _ -> update(r) }
+                    .setNegativeButton(R.string.later, null).show()
+            }
+        }
+    }
+
+    private fun update(r: AppRelease) {
+        if (!Updater.canInstall(this)) {
+            waitingPermission = r
+            toast(getString(R.string.update_permission))
+            Updater.askInstallPermission(this)
+            return
+        }
+        updating = true
+        toast(getString(R.string.update_downloading, r.versionName))
+        val cookie = CookieManager.getInstance().getCookie(server).orEmpty()
+        thread {
+            try {
+                val apk = Updater.download(this, server, cookie, r) { }
+                runOnUiThread { updating = false; Updater.install(this, apk) }
+            } catch (e: Exception) {
+                runOnUiThread { updating = false; toast(getString(R.string.update_failed)) }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ Cycle de vie
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        web?.onResume()
+        check() // retour depuis Tailscale : FAMIVERSE s'ouvre tout seul
+        val r = waitingPermission ?: return
+        waitingPermission = null
+        if (Updater.canInstall(this)) update(r) // retour des réglages : droit donné
+    }
+
+    override fun onPause() {
+        resumed = false
+        handler.removeCallbacks(autoRetry)
+        web?.onPause()
+        CookieManager.getInstance().flush() // la connexion (code PIN) reste gardée
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(network) }
+        web?.destroy(); web = null
+        super.onDestroy()
+    }
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+}

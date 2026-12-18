@@ -6,6 +6,7 @@ import '@fontsource/nunito/800.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MorePage } from './pages/More';
+import { MobileAppPage } from './pages/MobileApp';
 import { BilanPage } from './pages/Bilan';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
@@ -62,6 +63,7 @@ function App() {
         <Route path="agenda" element={<AgendaPage />} />
         <Route path="repas" element={<MealsPage />} />
         <Route path="plus" element={<MorePage />} />
+        <Route path="appli" element={<MobileAppPage />} />
         <Route path="lecture" element={<ReadingPage />} />
         <Route path="lecture/:id" element={<ReadingBookPage />} />
         <Route path="relier" element={<PairScreen />} />

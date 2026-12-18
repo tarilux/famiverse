@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checking">جارٍ الاتصال بالبيت…</string>
+    <string name="not_installed_title">تطبيق Tailscale غير مثبت</string>
+    <string name="not_installed_text">يمر FAMIVERSE عبر Tailscale للوصول إلى البيت بأمان. ثبّت Tailscale، ثم اطلب من أحد الوالدين ربط هذا الهاتف.</string>
+    <string name="not_installed_button">تثبيت Tailscale</string>
+    <string name="off_title">Tailscale غير مفعّل</string>
+    <string name="off_text">فعّل Tailscale لفتح FAMIVERSE، في البيت وخارجه. اضغط الزر، شغّل المفتاح، ثم عُد إلى هنا: سيفتح FAMIVERSE تلقائيًا.</string>
+    <string name="open_tailscale">فتح Tailscale</string>
+    <string name="other_vpn_title">شبكة VPN أخرى مفعّلة</string>
+    <string name="other_vpn_text">لا يقبل أندرويد إلا شبكة VPN واحدة في نفس الوقت. أطفئ الشبكة الأخرى، ثم فعّل Tailscale.</string>
+    <string name="unreachable_title">البيت لا يجيب</string>
+    <string name="unreachable_text">Tailscale مفعّل، لكن FAMIVERSE لا يجيب. تحقق من اتصال الهاتف بالإنترنت. وإلا فقد يكون خادم البيت مطفأً أو بلا إنترنت.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="auto_retry">سيتم التحقق من جديد تلقائيًا بعد بضع ثوانٍ.</string>
+    <string name="update_title">تحديث متاح</string>
+    <string name="update_text">الإصدار %1$s جاهز (على هذا الهاتف الإصدار %2$s).</string>
+    <string name="update_confirm">سيطلب أندرويد بعد ذلك التأكيد بالضغط على «تثبيت».</string>
+    <string name="update_now">تحديث</string>
+    <string name="later">لاحقًا</string>
+    <string name="update_downloading">جارٍ تحميل الإصدار %1$s…</string>
+    <string name="update_failed">تعذر التحديث. أعد المحاولة لاحقًا.</string>
+    <string name="update_permission">اسمح لـ FAMIVERSE بتثبيت التطبيقات، ثم عُد.</string>
+    <string name="download_started">بدأ التحميل (مجلد التنزيلات).</string>
+</resources>

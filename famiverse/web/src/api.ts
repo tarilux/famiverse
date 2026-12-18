@@ -442,6 +442,7 @@ export const api = {
   birthdayGift: (b: { toChildId: number; coins: number; message?: string }) => request<{ giftId: number }>('POST', '/api/birthdays/gift', b),
 
   tvSettings: () => request<TvAdmin>('GET', '/api/tv/settings'),
+  mobileApp: () => request<{ latest: { versionCode: number; versionName: string; notes: string; size: number } | null }>('GET', '/api/updates/mobile'),
   saveTvSettings: (b: Partial<Omit<TvSettings, 'messageAt'>>) => request<{ settings: TvSettings }>('PUT', '/api/tv/settings', b),
   saveBedtimes: (bedtimes: { childId: number; bedtime: string | null }[]) => request<{ ok: true }>('PUT', '/api/tv/bedtimes', { bedtimes }),
   pairInfo: (code: string) => request<{ code: string; kind: 'tv' | 'tablet'; expiresAt: string }>('GET', `/api/tv/pair/${code}`),

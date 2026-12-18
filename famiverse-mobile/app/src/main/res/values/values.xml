@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FAMIVERSE</string>
+    <style name="Theme.Famiverse" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+        <item name="android:colorAccent">#5EEAD4</item>
+    </style>
+    <color name="night">#120C33</color>
+
+    <!-- Écrans de vérification de Tailscale (demande de Papa du 18 déc. 2026). -->
+    <string name="checking">Connexion à la maison…</string>
+    <string name="not_installed_title">Tailscale n’est pas installé</string>
+    <string name="not_installed_text">FAMIVERSE passe par Tailscale pour joindre la maison en toute sécurité. Installe Tailscale, puis demande à un parent de relier ce téléphone.</string>
+    <string name="not_installed_button">Installer Tailscale</string>
+    <string name="off_title">Tailscale n’est pas activé</string>
+    <string name="off_text">Active Tailscale pour ouvrir FAMIVERSE, à la maison comme dehors. Touche le bouton, allume l’interrupteur, puis reviens ici : FAMIVERSE s’ouvrira tout seul.</string>
+    <string name="open_tailscale">Ouvrir Tailscale</string>
+    <string name="other_vpn_title">Un autre VPN est allumé</string>
+    <string name="other_vpn_text">Android n’accepte qu’un seul VPN à la fois. Éteins l’autre VPN, puis active Tailscale.</string>
+    <string name="unreachable_title">La maison ne répond pas</string>
+    <string name="unreachable_text">Tailscale est activé, mais FAMIVERSE ne répond pas. Vérifie la connexion Internet du téléphone. Sinon, le serveur de la maison est peut-être éteint ou sans Internet.</string>
+    <string name="retry">Réessayer</string>
+    <string name="auto_retry">Nouvelle vérification automatique dans quelques secondes.</string>
+    <string name="update_title">Mise à jour disponible</string>
+    <string name="update_text">La version %1$s est prête (ce téléphone a la version %2$s).</string>
+    <string name="update_confirm">Android demandera ensuite de confirmer avec « Installer ».</string>
+    <string name="update_now">Mettre à jour</string>
+    <string name="later">Plus tard</string>
+    <string name="update_downloading">Téléchargement de la version %1$s…</string>
+    <string name="update_failed">Mise à jour impossible. Réessaie plus tard.</string>
+    <string name="update_permission">Autorise FAMIVERSE à installer des applis, puis reviens.</string>
+    <string name="download_started">Téléchargement commencé (dossier Téléchargements).</string>
+</resources>

@@ -1,0 +1,1 @@
+Première version : FAMIVERSE sur le téléphone, à la maison comme dehors, par Tailscale. L'appli vérifie que Tailscale est activé avant d'ouvrir FAMIVERSE.

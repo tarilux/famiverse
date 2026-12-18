@@ -9,9 +9,9 @@ export function moreLinks(role: 'parent' | 'child'): [string, MessageKey, string
     ? [['/bilan', 'bilan.title', '📊'], ['/lecture', 'read.parentTitle', '📖'], ['/planning', 'nav.planning', '📋'], ['/boutique', 'nav.rewards', '🛍️'], ['/agenda', 'agenda.homeCard', '📅'], ['/repas', 'meal.homeCard', '🍽️'],
       ['/messages', 'more.messages', '✉️'], ['/journal', 'act.parentCard', '📜'], ['/impression', 'print.title', '🖨️'], ['/documents', 'doc.homeCard', '📄'],
       ['/bibliotheque', 'lib.title', '📚'], ['/anniversaires', 'bday.title', '🎂'], ['/tele', 'tv.title', '📺'], ['/administration', 'adm.title', '⚙️'],
-      ['/profil', 'nav.profile', '👤']]
+      ['/appli', 'mobile.title', '📱'], ['/profil', 'nav.profile', '👤']]
     : [['/lecture', 'read.title', '📖'], ['/planning', 'nav.planning', '📋'], ['/historique', 'ledger.seeHistory', '📜'], ['/documents', 'doc.mine', '📄'], ['/bibliotheque', 'lib.title', '📚'],
-      ['/repas', 'meal.title', '🍽️'], ['/profil', 'nav.profile', '👤']];
+      ['/repas', 'meal.title', '🍽️'], ['/appli', 'mobile.title', '📱'], ['/profil', 'nav.profile', '👤']];
 }
 
 export function MorePage() {

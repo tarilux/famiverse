@@ -158,6 +158,7 @@ function useNotificationText() {
               detail: [typeof p.price === 'number' ? `🪙 ${p.price}` : '', typeof p.quantity === 'number' ? t('offer.left', { n: p.quantity }) : ''].filter(Boolean).join(' · ') || null };
         }
         if (p.event === 'app_update') {
+          if (p.kind === 'mobile') return { text: t('notif.appUpdate.mobile', { v: str(p.version) }), detail: t('notif.appUpdate.mobileDetail') };
           return { text: t(p.kind === 'tablet' ? 'notif.appUpdate.tablet' : 'notif.appUpdate.tv', { v: str(p.version) }), detail: t('notif.appUpdate.detail') };
         }
         return { text: t('notif.family_event'), detail: null };
@@ -184,7 +185,7 @@ function useNotificationText() {
 function targetOf(n: AppNotification, role: 'parent' | 'child'): string {
   if (n.type === 'family_event' && n.payload.goalId) return role === 'parent' ? '/boutique?vue=objectifs' : '/boutique';
   if (n.type === 'family_event' && n.payload.event === 'agenda_reminder') return '/agenda';
-  if (n.type === 'family_event' && n.payload.event === 'app_update') return '/tele';
+  if (n.type === 'family_event' && n.payload.event === 'app_update') return n.payload.kind === 'mobile' ? '/appli' : '/tele';
   if (n.type === 'family_event' && n.payload.event === 'weekly_summary') return `/bilan?semaine=${String(n.payload.from)}`;
   if (n.type === 'system' && typeof n.payload.event === 'string' && n.payload.event.startsWith('alert')) return '/sauvegardes';
   if (role === 'parent') return n.type === 'mission_submitted' || n.type === 'mission_missed' || n.type.startsWith('delegation_') ? '/valider' : n.type === 'reward_requested' ? '/boutique' : '/';
