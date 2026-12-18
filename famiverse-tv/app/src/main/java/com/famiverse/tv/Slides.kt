@@ -114,7 +114,7 @@ fun badgeIcon(code: String) = BADGE_ICONS[code] ?: "🏅"
 object Texts {
     private val fr = mapOf(
         "level" to "Niveau", "coins" to "pièces", "xp" to "XP", "badges" to "badges", "badge1" to "badge", "noBadge" to "Premier badge bientôt !",
-        "next" to "encore {n} XP pour le niveau suivant", "max" to "Niveau maximum !", "bravo" to "Bravo {name} !", "newBadge" to "Nouveau badge",
+        "next" to "encore {n} XP pour le niveau suivant", "toLevel" to "{p} % vers le niveau {n}", "max" to "Niveau maximum !", "bravo" to "Bravo {name} !", "newBadge" to "Nouveau badge",
         "offers" to "Offres en cours", "forKids" to "Pour {names}", "birthdays" to "Anniversaires", "today" to "Aujourd’hui !", "tomorrow" to "Demain",
         "inDays" to "Dans {n} jours", "turns" to "{n} ans", "countdown" to "Compte à rebours", "daysLeft" to "Plus que {n} jours", "dayLeft" to "C’est demain !",
         "message" to "Un mot des parents", "bed" to "🌙 {name} : au lit à {t}", "offline" to "Pas de connexion au Pi", "update" to "⬆️ Mise à jour {v} disponible : ouvrez FAMIVERSE TV",
@@ -128,7 +128,7 @@ object Texts {
     )
     private val ar = mapOf(
         "level" to "المستوى", "coins" to "قطعة", "xp" to "نقطة خبرة", "badges" to "شارات", "badge1" to "شارة", "noBadge" to "الشارة الأولى قريباً!",
-        "next" to "بقي {n} نقطة للمستوى التالي", "max" to "أعلى مستوى!", "bravo" to "أحسنت يا {name}!", "newBadge" to "شارة جديدة",
+        "next" to "بقي {n} نقطة للمستوى التالي", "toLevel" to "{p}٪ نحو المستوى {n}", "max" to "أعلى مستوى!", "bravo" to "أحسنت يا {name}!", "newBadge" to "شارة جديدة",
         "offers" to "العروض الحالية", "forKids" to "لـ {names}", "birthdays" to "أعياد الميلاد", "today" to "اليوم!", "tomorrow" to "غداً",
         "inDays" to "بعد {n} أيام", "turns" to "{n} سنة", "countdown" to "العد التنازلي", "daysLeft" to "بقي {n} يوماً", "dayLeft" to "غداً!",
         "message" to "كلمة من الوالدين", "bed" to "🌙 {name}: النوم على الساعة {t}", "offline" to "لا اتصال بالخادم", "update" to "⬆️ التحديث {v} متاح: افتحوا FAMIVERSE TV",
@@ -142,7 +142,10 @@ object Texts {
     private val VAR = Regex("\\{(\\w+)\\}")
     fun t(l: String, key: String, vars: Map<String, Any> = emptyMap()): String {
         val s = (if (l == "ar") ar[key] else null) ?: fr[key] ?: key
-        return VAR.replace(s) { m -> vars[m.groupValues[1]]?.toString() ?: "" }
+        // En arabe, un prénom en lettres latines est « isolé » : la ponctuation (« ! ») reste à sa place.
+        return VAR.replace(s) { m ->
+            when (val v = vars[m.groupValues[1]]) { null -> ""; is String -> if (l == "ar") "\u2068$v\u2069" else v; else -> v.toString() }
+        }
     }
     fun has(key: String) = fr.containsKey(key) && ar.containsKey(key)
     val keys: Set<String> get() = fr.keys + ar.keys

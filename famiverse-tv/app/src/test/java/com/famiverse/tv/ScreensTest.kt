@@ -51,5 +51,8 @@ class ScreensTest {
         .replace("\"language\":\"alternate\"", "\"language\":\"ar\"").replace("\"clock\":\"top-right\"", "\"clock\":\"bottom-left\"")
         .replace("\"quiet\":{\"from\":\"21:30\",\"to\":\"07:00\"}", "\"quiet\":{\"from\":\"23:58\",\"to\":\"23:59\"}"), 4)
 
+    @Test fun `anniversaire du jour`() = shoot("fete", sample.replace("\"inDays\":2", "\"inDays\":0")
+        .replace("\"quiet\":{\"from\":\"21:30\",\"to\":\"07:00\"}", "\"quiet\":{\"from\":\"23:58\",\"to\":\"23:59\"}"), 2)
+
     @Test fun `mode calme`() = shoot("calme", sample.replace("\"quiet\":{\"from\":\"21:30\",\"to\":\"07:00\"}", "\"quiet\":{\"from\":\"00:00\",\"to\":\"23:59\"}"), 2)
 }

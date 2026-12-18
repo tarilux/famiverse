@@ -17,15 +17,23 @@ data class Child(
     val id: Int, val firstName: String, val age: Int, val avatarKey: String?, val photoUrl: String?, val photoCrop: Crop?,
     val xp: Int, val coins: Int?, val level: Level, val xpToNext: Int?, val encourage: Boolean, val levelUp: Boolean,
     val onVacation: Boolean, val bedtime: String?, val badges: List<Badge>, val successes: List<Success>,
+    val firstNameAr: String = firstName,
 )
-data class NewBadge(val childId: Int, val firstName: String, val code: String, val name: Text, val awardedAt: String)
+data class NewBadge(val childId: Int, val firstName: String, val code: String, val name: Text, val awardedAt: String, val firstNameAr: String = firstName)
 data class OfferReward(val title: Text, val price: Int, val offerPrice: Int?, val remaining: Int?)
 data class Offer(
     val id: Int, val kind: String, val title: Text, val dateTo: String, val daysLeft: Int, val multiplier: Double?,
-    val children: String?, val reward: OfferReward?,
+    val children: String?, val reward: OfferReward?, val childrenAr: String? = children,
 )
-data class Goal(val id: Int, val title: Text, val reachedAt: String, val children: List<String>)
-data class Birthday(val key: String, val name: String, val date: String, val inDays: Int, val age: Int?, val isChild: Boolean, val userId: Int?)
+data class Goal(val id: Int, val title: Text, val reachedAt: String, val children: List<String>, val childrenAr: List<String> = children)
+data class Birthday(val key: String, val name: String, val date: String, val inDays: Int, val age: Int?, val isChild: Boolean, val userId: Int?, val nameAr: String = name)
+
+// Prénom affiché selon la langue de la diapo : version arabe (réglée par un parent) quand la diapo est en arabe.
+fun Child.shown(l: String) = if (l == "ar") firstNameAr else firstName
+fun NewBadge.shown(l: String) = if (l == "ar") firstNameAr else firstName
+fun Offer.childrenShown(l: String) = if (l == "ar") childrenAr else children
+fun Goal.shown(l: String) = if (l == "ar") childrenAr else children
+fun Birthday.shown(l: String) = if (l == "ar") nameAr else name
 data class Countdown(val kind: String, val label: Text, val startDate: String, val inDays: Int)
 data class Photo(val id: Int, val caption: String?, val takenOn: String?, val url: String)
 data class Display(val language: String, val slideSeconds: Int, val clock: String, val encouragements: Boolean, val hideCoins: Boolean)
@@ -56,7 +64,7 @@ data class Feed(
         private fun level(o: JSONObject) = Level(o.getInt("number"), o.text("name"), o.getInt("xpThreshold"), o.int("nextThreshold"))
 
         private fun child(o: JSONObject) = Child(
-            id = o.getInt("id"), firstName = o.getString("firstName"), age = o.optInt("age"), avatarKey = o.str("avatarKey"),
+            id = o.getInt("id"), firstName = o.getString("firstName"), firstNameAr = o.optString("firstNameAr").ifBlank { o.getString("firstName") }, age = o.optInt("age"), avatarKey = o.str("avatarKey"),
             photoUrl = o.str("photoUrl"),
             photoCrop = o.optJSONObject("photoCrop")?.let { Crop(it.optDouble("x", 50.0), it.optDouble("y", 50.0), it.optDouble("zoom", 1.0)) },
             xp = o.getInt("xp"), coins = o.int("coins"), level = level(o.getJSONObject("level")), xpToNext = o.int("xpToNext"),
@@ -81,18 +89,21 @@ data class Feed(
                 message = o.optJSONObject("message")?.let { Message(it.getString("text"), it.str("at")) },
                 children = o.optJSONArray("children").list(::child),
                 newBadges = o.optJSONArray("newBadges").list {
-                    NewBadge(it.getInt("childId"), it.getString("firstName"), it.getString("code"), it.text("name"), it.getString("awardedAt"))
+                    NewBadge(it.getInt("childId"), it.getString("firstName"), it.getString("code"), it.text("name"), it.getString("awardedAt"),
+                        it.optString("firstNameAr").ifBlank { it.getString("firstName") })
                 },
                 offers = o.optJSONArray("offers").list {
                     Offer(
                         id = it.getInt("id"), kind = it.getString("kind"), title = it.text("title"), dateTo = it.getString("dateTo"),
-                        daysLeft = it.optInt("daysLeft"), multiplier = it.dbl("multiplier"), children = it.str("children"),
+                        daysLeft = it.optInt("daysLeft"), multiplier = it.dbl("multiplier"), children = it.str("children"), childrenAr = it.str("childrenAr") ?: it.str("children"),
                         reward = it.optJSONObject("reward")?.let { r -> OfferReward(r.text("title"), r.getInt("price"), r.int("offerPrice"), r.int("remaining")) },
                     )
                 },
-                goalsReached = o.optJSONArray("goalsReached").list { Goal(it.getInt("id"), it.text("title"), it.getString("reachedAt"), it.optJSONArray("children").strings()) },
+                goalsReached = o.optJSONArray("goalsReached").list { Goal(it.getInt("id"), it.text("title"), it.getString("reachedAt"), it.optJSONArray("children").strings(),
+                    (it.optJSONArray("childrenAr") ?: it.optJSONArray("children")).strings()) },
                 birthdays = o.optJSONArray("birthdays").list {
-                    Birthday(it.getString("key"), it.getString("name"), it.getString("date"), it.getInt("inDays"), it.int("age"), it.optBoolean("isChild"), it.int("userId"))
+                    Birthday(it.getString("key"), it.getString("name"), it.getString("date"), it.getInt("inDays"), it.int("age"), it.optBoolean("isChild"), it.int("userId"),
+                        it.optString("nameAr").ifBlank { it.getString("name") })
                 },
                 countdowns = o.optJSONArray("countdowns").list { Countdown(it.getString("kind"), it.text("label"), it.getString("startDate"), it.getInt("inDays")) },
                 photos = o.optJSONArray("photos").list { Photo(it.getInt("id"), it.str("caption"), it.str("takenOn"), it.getString("url")) },

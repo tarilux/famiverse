@@ -1,1 +1,2 @@
-Version d'essai de la mise à jour automatique : rien ne change à l'écran.
+Nouveau style « jeu » : décor étoilé, textes plus gros et grand avatar de chaque enfant.
+Prénoms en arabe sur les diapos en arabe.
