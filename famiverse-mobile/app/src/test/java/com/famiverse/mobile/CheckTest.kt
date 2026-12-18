@@ -39,6 +39,11 @@ class CheckTest {
         assertFalse(Address.isOurs(s, "https://maison.example.org:8443/"))
         assertFalse(Address.isOurs(s, "https://evil.example/"))
         assertFalse(Address.isOurs(s, "https://user@maison.example.org/"))
+        // Wi-Fi de la maison et Tailscale : les deux adresses restent dans l'appli.
+        val both = listOf("https://192.0.2.10:8443", s)
+        assertTrue(Address.isOurs(both, "https://192.0.2.10:8443/missions"))
+        assertTrue(Address.isOurs(both, "https://maison.example.org/"))
+        assertFalse(Address.isOurs(both, "http://192.0.2.10:8090/"))
     }
 
     @Test fun `fiche de mise a jour lue`() {

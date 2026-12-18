@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Seul le dossier des mises à jour est partagé avec l'installateur d'Android. -->
+<!-- Partagés : les mises à jour (installateur d'Android) et les documents téléchargés à la maison. -->
 <paths>
     <files-path name="updates" path="updates/" />
+    <cache-path name="documents" path="documents/" />
 </paths>

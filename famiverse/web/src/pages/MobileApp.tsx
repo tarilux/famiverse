@@ -8,8 +8,8 @@ export function insideMobileApp(): string | null {
 }
 
 /**
- * 📱 Appli Android (décisions de Papa du 18 déc. 2026) : une appli pour les téléphones de la famille, qui passe toujours
- * par Tailscale (même à la maison) et vérifie qu'il est activé avant d'ouvrir FAMIVERSE. Téléchargée depuis le Pi.
+ * 📱 Appli Android (décisions de Papa du 18 déc. 2026) : une appli pour les téléphones de la famille ; à la maison par le
+ * Wi-Fi, dehors par Tailscale (avertissement s'il est éteint). Téléchargée depuis le Pi.
  */
 export function MobileAppPage() {
   const { t } = useI18n();

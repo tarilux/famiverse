@@ -3,13 +3,23 @@ package com.famiverse.mobile
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.util.Base64
+import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
 
 /**
- * Vérification de Tailscale (demande de Papa du 18 déc. 2026). L'appli passe TOUJOURS par l'adresse Tailscale, même à la
- * maison. Le vrai test est la réponse du Pi ; les autres vérifications servent seulement à dire pourquoi ça ne marche pas.
+ * Où joindre FAMIVERSE (demandes de Papa du 18 déc. 2026) : d'abord par le Wi-Fi de la maison (https, certificat de la maison) ;
+ * si la maison ne répond pas par là, par Tailscale ; sinon un avertissement qui dit pourquoi (Tailscale absent, éteint…).
+ * Le vrai test est la réponse du Pi ; les autres vérifications servent seulement à expliquer.
  */
 enum class Status { CHECKING, OK, NOT_INSTALLED, OFF, OTHER_VPN, HOME_UNREACHABLE }
 
@@ -37,8 +47,39 @@ object Check {
     }
 }
 
+/**
+ * Le Pi sur le réseau local : on n'accepte que le certificat signé par l'autorité de la maison (créée par le Pi, publique
+ * dans l'appli). Un autre appareil qui aurait la même adresse sur un autre Wi-Fi n'est donc jamais pris pour le Pi.
+ */
+class Home(caBase64: String) {
+    val ca: X509Certificate? = runCatching {
+        CertificateFactory.getInstance("X.509").generateCertificate(ByteArrayInputStream(Base64.decode(caBase64, Base64.DEFAULT))) as X509Certificate
+    }.getOrNull()
+
+    /** Pour les vérifications (HttpsURLConnection) : seule l'autorité de la maison est reconnue. */
+    val sockets: SSLSocketFactory? by lazy {
+        val c = ca ?: return@lazy null
+        runCatching {
+            val ks = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null); setCertificateEntry("maison", c) }
+            val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(ks) }
+            SSLContext.getInstance("TLS").apply { init(null, tmf.trustManagers, null) }.socketFactory
+        }.getOrNull()
+    }
+
+    /** Pour la fenêtre de FAMIVERSE : certificat du Pi signé par la maison, en cours de validité, et pour cette adresse. */
+    fun trusts(cert: X509Certificate, host: String): Boolean = runCatching {
+        val c = ca ?: return false
+        cert.checkValidity()
+        cert.verify(c.publicKey)
+        cert.subjectAlternativeNames?.any { (it[1] as? String).equals(host, true) } == true
+    }.getOrDefault(false)
+}
+
+/** Où FAMIVERSE a répondu : l'adresse à ouvrir (null si nulle part) et l'état à afficher. */
+data class Result(val status: Status, val base: String?)
+
 /** Les vérifications réelles sur le téléphone (réseau et appli Tailscale). À lancer hors du fil de l'écran. */
-class Probe(private val context: Context, private val server: String) {
+class Probe(private val context: Context, private val server: String, private val local: String = "", private val home: Home? = null) {
     fun installed(): Boolean = runCatching { context.packageManager.getPackageInfo(Check.TAILSCALE, 0); true }.getOrDefault(false)
 
     /** (VPN allumé ?, adresse Tailscale ?). Android n'accepte qu'un seul VPN à la fois. */
@@ -55,21 +96,33 @@ class Probe(private val context: Context, private val server: String) {
     }
 
     /** Le Pi répond-il par Tailscale ? 5 secondes au plus. */
-    fun homeAnswers(): Boolean = runCatching {
-        val c = URL("$server/api/health").openConnection() as HttpURLConnection
-        c.connectTimeout = 5_000; c.readTimeout = 5_000; c.useCaches = false
+    fun homeAnswers(): Boolean = answers(server, 5_000, null)
+
+    /** Le Pi répond-il par le Wi-Fi de la maison ? 2,5 secondes au plus, certificat de la maison obligatoire. */
+    fun localAnswers(): Boolean {
+        val f = home?.sockets ?: return false
+        return local.startsWith("https://") && answers(local, 2_500, f)
+    }
+
+    private fun answers(base: String, ms: Int, sockets: SSLSocketFactory?): Boolean = runCatching {
+        val c = URL("$base/api/health").openConnection() as HttpURLConnection
+        if (sockets != null) (c as HttpsURLConnection).sslSocketFactory = sockets
+        c.connectTimeout = ms; c.readTimeout = ms; c.useCaches = false; c.instanceFollowRedirects = false
         try { c.responseCode == 200 } finally { c.disconnect() }
     }.getOrDefault(false)
 
-    fun run(): Status {
-        if (homeAnswers()) return Status.OK
+    fun run(): Result {
+        if (localAnswers()) return Result(Status.OK, local)
+        if (homeAnswers()) return Result(Status.OK, server)
         val (on, ts) = vpn()
-        return Check.decide(false, installed(), on, ts)
+        return Result(Check.decide(false, installed(), on, ts), null)
     }
 }
 
 /** Seules les pages de FAMIVERSE s'ouvrent dans l'appli ; tout autre lien va dans le navigateur du téléphone. */
 object Address {
+    fun isOurs(servers: List<String>, url: String): Boolean = servers.any { it.isNotEmpty() && isOurs(it, url) }
+
     fun isOurs(server: String, url: String): Boolean = runCatching {
         val a = java.net.URI(server); val b = java.net.URI(url)
         b.scheme == "https" && a.scheme == b.scheme && a.host.equals(b.host, true) && a.port == b.port && b.userInfo == null

@@ -36,8 +36,8 @@ object Updater {
     }
 
     /** Nouvelle version sur le Pi (plus récente que celle installée), sinon null (aussi si le Pi ne répond pas). */
-    fun check(context: Context, server: String, cookie: String): AppRelease? = runCatching {
-        val c = connect("$server/api/updates/$KIND", cookie, context)
+    fun check(context: Context, server: String, cookie: String, sockets: javax.net.ssl.SSLSocketFactory? = null): AppRelease? = runCatching {
+        val c = connect("$server/api/updates/$KIND", cookie, sockets)
         try {
             if (c.responseCode != 200) return null
             parse(c.inputStream.bufferedReader().use { it.readText() })?.takeIf { it.versionCode > installed(context).first }
@@ -45,11 +45,11 @@ object Updater {
     }.getOrNull()
 
     /** Télécharge l'appli dans la mémoire du téléphone et vérifie qu'elle est intacte (empreinte sha256 donnée par le Pi). */
-    fun download(context: Context, server: String, cookie: String, r: AppRelease, progress: (Int) -> Unit): File {
+    fun download(context: Context, server: String, cookie: String, r: AppRelease, sockets: javax.net.ssl.SSLSocketFactory? = null, progress: (Int) -> Unit): File {
         val dir = File(context.filesDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val f = File(dir, "famiverse-mobile-${r.versionName}.apk")
-        val c = connect(server + r.url, cookie, context)
+        val c = connect(server + r.url, cookie, sockets)
         try {
             if (c.responseCode != 200) throw IllegalStateException("HTTP ${c.responseCode}")
             val md = MessageDigest.getInstance("SHA-256")
@@ -85,7 +85,9 @@ object Updater {
         })
     }
 
-    private fun connect(url: String, cookie: String, @Suppress("UNUSED_PARAMETER") context: Context) = (URL(url).openConnection() as HttpURLConnection).apply {
+    /** sockets : certificat de la maison quand on passe par le Wi-Fi de la maison. */
+    private fun connect(url: String, cookie: String, sockets: javax.net.ssl.SSLSocketFactory?) = (URL(url).openConnection() as HttpURLConnection).apply {
+        if (sockets != null && this is javax.net.ssl.HttpsURLConnection) sslSocketFactory = sockets
         connectTimeout = 10_000; readTimeout = 30_000; useCaches = false
         if (cookie.isNotEmpty()) setRequestProperty("Cookie", cookie) // session de la personne connectée (pas de code d'écran)
     }

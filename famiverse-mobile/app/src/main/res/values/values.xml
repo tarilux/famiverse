@@ -12,15 +12,15 @@
     <!-- Écrans de vérification de Tailscale (demande de Papa du 18 déc. 2026). -->
     <string name="checking">Connexion à la maison…</string>
     <string name="not_installed_title">Tailscale n’est pas installé</string>
-    <string name="not_installed_text">FAMIVERSE passe par Tailscale pour joindre la maison en toute sécurité. Installe Tailscale, puis demande à un parent de relier ce téléphone.</string>
+    <string name="not_installed_text">FAMIVERSE ne répond pas sur ce réseau. Hors de la maison, il passe par Tailscale : installe Tailscale, puis demande à un parent de relier ce téléphone.</string>
     <string name="not_installed_button">Installer Tailscale</string>
     <string name="off_title">Tailscale n’est pas activé</string>
-    <string name="off_text">Active Tailscale pour ouvrir FAMIVERSE, à la maison comme dehors. Touche le bouton, allume l’interrupteur, puis reviens ici : FAMIVERSE s’ouvrira tout seul.</string>
+    <string name="off_text">FAMIVERSE ne répond pas sur ce réseau. Hors du Wi-Fi de la maison, active Tailscale : touche le bouton, allume l’interrupteur, puis reviens ici. FAMIVERSE s’ouvrira tout seul.</string>
     <string name="open_tailscale">Ouvrir Tailscale</string>
     <string name="other_vpn_title">Un autre VPN est allumé</string>
     <string name="other_vpn_text">Android n’accepte qu’un seul VPN à la fois. Éteins l’autre VPN, puis active Tailscale.</string>
     <string name="unreachable_title">La maison ne répond pas</string>
-    <string name="unreachable_text">Tailscale est activé, mais FAMIVERSE ne répond pas. Vérifie la connexion Internet du téléphone. Sinon, le serveur de la maison est peut-être éteint ou sans Internet.</string>
+    <string name="unreachable_text">FAMIVERSE ne répond ni par le Wi-Fi de la maison ni par Tailscale. Vérifie la connexion Internet du téléphone. Sinon, le serveur de la maison est peut-être éteint ou sans Internet.</string>
     <string name="retry">Réessayer</string>
     <string name="auto_retry">Nouvelle vérification automatique dans quelques secondes.</string>
     <string name="update_title">Mise à jour disponible</string>
@@ -32,4 +32,6 @@
     <string name="update_failed">Mise à jour impossible. Réessaie plus tard.</string>
     <string name="update_permission">Autorise FAMIVERSE à installer des applis, puis reviens.</string>
     <string name="download_started">Téléchargement commencé (dossier Téléchargements).</string>
+    <string name="download_started_home">Téléchargement du document…</string>
+    <string name="download_failed">Impossible d’ouvrir ce document. Réessaie.</string>
 </resources>
