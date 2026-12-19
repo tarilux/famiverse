@@ -1795,6 +1795,10 @@ const ar: Record<MessageKey, string> = {
   "errors.guest.not_started": "لم تبدأ الإقامة بعد.",
   "errors.guest.parent_exists": "لهذا الضيف والد ضيف بالفعل.",
   "errors.guest.forbidden": "هذه الصفحة غير متاحة للوالد الضيف.",
+  "guests.model": "نفس المهام والعادات مثل",
+  "guests.modelNone": "لا أحد (أعطيه مهامه بنفسي)",
+  "guests.modelHelp": "يتلقى الضيف تلقائيًا نفس المهام والعادات مثل هذا الطفل، بما فيها التي تضيفونها أثناء الإقامة. افتراضيًا: الطفل الأقرب في العمر.",
+  "errors.guest.model_invalid": "اختر طفلًا من العائلة.",
 };
 
 export default ar;

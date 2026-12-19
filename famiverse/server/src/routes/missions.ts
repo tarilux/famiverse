@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../app.js';
+import { syncFamilyGuests } from '../lib/guests.js';
 import { requireParent, requireValidator, requireUser, type SessionUser } from '../auth.js';
 import type { DB } from '../db.js';
 import { todayIn } from '../lib/age.js';
@@ -360,6 +361,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
       return taskId;
     })();
     const today = todayIn(familyTimezone(db, u.familyId));
+    syncFamilyGuests(db, u.familyId); // les invités suivent leur enfant modèle
     ensureOccurrences(db, u.familyId, b.recurrence.type === 'once' ? b.startDate : today, addDays(today, HORIZON_DAYS), id);
     reply.code(201);
     return { task: taskDto(db, getTask(u, id)) };
@@ -398,6 +400,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
       audit(db, { familyId: u.familyId, actorId: u.id, action: `${t.kind}.update`, entityType: 'task', entityId: t.id, data: { fields: Object.keys(b) } });
     })();
     rescheduleTask(db, u.familyId, t.id);
+    syncFamilyGuests(db, u.familyId); // les invités suivent leur enfant modèle
     return { task: taskDto(db, getTask(u, t.id)) };
   });
 
@@ -448,6 +451,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
       .run(b.status, b.status === 'suspended' ? b.until : null, b.status === 'archived' ? isoNow() : null, isoNow(), t.id);
     audit(db, { familyId: u.familyId, actorId: u.id, action: `${t.kind}.${b.status}`, entityType: 'task', entityId: t.id, data: { until: b.until } });
     rescheduleTask(db, u.familyId, t.id);
+    syncFamilyGuests(db, u.familyId); // les invités suivent leur enfant modèle
     return { task: taskDto(db, getTask(u, t.id)) };
   });
 

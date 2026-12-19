@@ -2,6 +2,7 @@ import type { DB } from '../db.js';
 import { revokeAllSessions } from '../auth.js';
 import { audit } from './audit.js';
 import { addDays, isoNow, nowLocal } from './dates.js';
+import { rescheduleTask } from './occurrences.js';
 import { removePhoto } from './photos.js';
 import { familyTimezone } from './profiles.js';
 import type { PrintService } from './print/service.js';
@@ -11,6 +12,7 @@ import { guestTicket } from './print/tickets.js';
 export interface StayRow {
   id: number; family_id: number; child_id: number; parent_id: number | null; date_from: string; date_to: string;
   ticket: 'morning' | 'evening' | 'manual'; ticket_printed_at: string | null; purged_at: string | null; created_at: string;
+  model_child_id: number | null;
 }
 
 /** Les invités restent un mois après leur départ, puis tout est effacé (décision de Papa, 19 déc. 2026). */
@@ -84,6 +86,48 @@ export function purgeStay(db: DB, dataDir: string, s: StayRow, actorId: number |
   })();
 }
 
+/**
+ * L'invité reçoit les mêmes missions et habitudes que l'enfant modèle (décision de Papa, 19 déc. 2026), y compris
+ * celles ajoutées pendant le séjour. Une mission que l'enfant modèle n'a plus est retirée à l'invité.
+ * Les missions données directement à l'invité par un administrateur ne sont jamais touchées.
+ */
+export function syncGuestTasks(db: DB, s: StayRow, today: string): number {
+  if (s.purged_at || stayState(s, today) === 'ended') return 0;
+  const has = db.prepare('SELECT removed_at FROM task_assignee WHERE task_id = ? AND child_id = ?');
+  const wanted = s.model_child_id === null ? [] : (db.prepare(`SELECT a.task_id FROM task_assignee a JOIN task t ON t.id = a.task_id
+      WHERE a.child_id = ? AND a.removed_at IS NULL AND t.status <> 'archived'`).all(s.model_child_id) as { task_id: number }[]).map((x) => x.task_id);
+  const mirrored = new Set((db.prepare('SELECT task_id FROM guest_task WHERE stay_id = ?').all(s.id) as { task_id: number }[]).map((x) => x.task_id));
+  let changes = 0;
+  const touched: number[] = [];
+  db.transaction(() => {
+    for (const taskId of wanted) {
+      if (mirrored.has(taskId)) continue;
+      const cur = has.get(taskId, s.child_id) as { removed_at: string | null } | undefined;
+      if (cur && cur.removed_at === null) continue; // déjà donnée par un administrateur : on n'y touche pas
+      db.prepare(`INSERT INTO task_assignee(task_id, child_id) VALUES (?, ?)
+          ON CONFLICT(task_id, child_id) DO UPDATE SET removed_at = NULL, assigned_at = excluded.assigned_at`).run(taskId, s.child_id);
+      db.prepare('INSERT OR IGNORE INTO guest_task(stay_id, task_id) VALUES (?, ?)').run(s.id, taskId);
+      touched.push(taskId); changes += 1;
+    }
+    for (const taskId of mirrored) {
+      if (wanted.includes(taskId)) continue;
+      db.prepare('UPDATE task_assignee SET removed_at = ? WHERE task_id = ? AND child_id = ? AND removed_at IS NULL').run(isoNow(), taskId, s.child_id);
+      db.prepare('DELETE FROM guest_task WHERE stay_id = ? AND task_id = ?').run(s.id, taskId);
+      touched.push(taskId); changes += 1;
+    }
+  })();
+  for (const taskId of touched) rescheduleTask(db, s.family_id, taskId);
+  return changes;
+}
+
+/** Après une création ou une modification de mission : les invités de la famille suivent tout de suite. */
+export function syncFamilyGuests(db: DB, familyId: number): void {
+  const stays = db.prepare('SELECT * FROM guest_stay WHERE family_id = ? AND purged_at IS NULL AND model_child_id IS NOT NULL').all(familyId) as StayRow[];
+  if (!stays.length) return;
+  const today = nowLocal(familyTimezone(db, familyId)).slice(0, 10);
+  for (const s of stays) syncGuestTasks(db, s, today);
+}
+
 /** Chaque minute : ouverture et fermeture des comptes, ticket de départ, effacement un mois après. */
 export function runGuests(db: DB, print: PrintService | null, dataDir: string, now = new Date()): void {
   const stays = db.prepare('SELECT * FROM guest_stay WHERE purged_at IS NULL').all() as StayRow[];
@@ -92,6 +136,7 @@ export function runGuests(db: DB, print: PrintService | null, dataDir: string, n
     const today = nowL.slice(0, 10);
     if (today >= purgeDate(s)) { purgeStay(db, dataDir, s, null); continue; }
     syncStay(db, s, today);
+    syncGuestTasks(db, s, today);
     if (print && ticketDue(s, nowL)) printGuestTicket(db, print, s, 'auto', null);
   }
 }

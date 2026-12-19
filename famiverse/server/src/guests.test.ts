@@ -138,3 +138,35 @@ describe('Enfants et parents invités', () => {
     expect((await call('GET', '/api/guests', f.papa)).json.stays).toEqual([]);
   });
 });
+
+describe('Missions des invités copiées d’un enfant de la famille', () => {
+  it('l’invité reçoit les missions et habitudes de l’enfant modèle, puis suit ses changements', async () => {
+    const occOf = async (childId: number) => ((await call('GET', `/api/occurrences?childId=${childId}`, f.papa)).json.occurrences as any[]).filter((o) => o.status !== 'cancelled').map((o) => o.title.fr).sort();
+    // Lina a déjà une mission quotidienne et une habitude ; Adam a la sienne.
+    const lit = (await call('POST', '/api/tasks', f.papa, { startDate: today, coins: 5, xp: 5, title: { fr: 'Faire son lit' }, recurrence: { type: 'daily' }, childIds: [f.linaId] })).json.task;
+    await call('POST', '/api/tasks', f.papa, { kind: 'habit', startDate: today, coins: 2, xp: 2, title: { fr: 'Se brosser les dents' }, recurrence: { type: 'daily' }, childIds: [f.linaId] });
+    await call('POST', '/api/tasks', f.papa, { startDate: today, coins: 5, xp: 5, title: { fr: 'Mission d’Adam' }, childIds: [f.adamId] });
+    const r = await newGuest({ modelChildId: f.linaId, parent: null, child: { firstName: 'Yanis', birthDate: '2016-02-02', pin: '4321' } });
+    expect(r.status).toBe(201);
+    const yanis = r.json.stay.child.id;
+    expect(r.json.stay.modelChildId).toBe(f.linaId);
+    const linaToday = await occOf(f.linaId);
+    expect(linaToday).toContain('Faire son lit');
+    expect(await occOf(yanis)).toEqual(expect.arrayContaining(['Faire son lit', 'Se brosser les dents']));
+    expect(await occOf(yanis)).not.toContain('Mission d’Adam');
+    // Nouvelle mission pour Lina pendant le séjour : Yanis la reçoit aussi, sans rien faire.
+    await call('POST', '/api/tasks', f.papa, { startDate: today, coins: 3, xp: 3, title: { fr: 'Arroser les plantes' }, childIds: [f.linaId] });
+    expect(await occOf(yanis)).toContain('Arroser les plantes');
+    // Lina n'a plus « Faire son lit » : Yanis non plus.
+    await call('PATCH', `/api/tasks/${lit.id}`, f.papa, { childIds: [f.adamId] });
+    expect(await occOf(yanis)).not.toContain('Faire son lit');
+    // Une mission donnée directement à l'invité reste à lui.
+    await call('POST', '/api/tasks', f.papa, { startDate: today, coins: 1, xp: 1, title: { fr: 'Rien que pour Yanis' }, childIds: [yanis] });
+    await call('PATCH', `/api/guests/${r.json.stay.id}`, f.papa, { modelChildId: null });
+    const after = await occOf(yanis);
+    expect(after).toContain('Rien que pour Yanis');
+    expect(after).not.toContain('Arroser les plantes');
+    // Le modèle doit être un enfant de la famille.
+    expect((await call('PATCH', `/api/guests/${r.json.stay.id}`, f.papa, { modelChildId: yanis })).status).toBe(400);
+  });
+});

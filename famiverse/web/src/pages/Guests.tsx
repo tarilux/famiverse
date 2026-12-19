@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { api, type GuestOverview, type GuestStay, type GuestTicket } from '../api';
+import { api, type GuestOverview, type GuestStay, type GuestTicket, type Profile } from '../api';
 import { Logo } from '../components/Logo';
 import { Alert, Avatar, AvatarPicker, Confirm, LanguageSwitch, useErrorText } from '../components/ui';
 import { useI18n, type Locale } from '../i18n';
@@ -30,6 +30,8 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
   const [addParent, setAddParent] = useState<{ id: number; firstName: string; pin: string } | null>(null);
   const [erase, setErase] = useState<GuestStay | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [kids, setKids] = useState<Profile[]>([]);
+  useEffect(() => { api.children().then((r) => setKids(r.children.filter((c) => !c.guest && c.status === 'active'))).catch(() => undefined); }, []);
   const load = () => api.guests().then((r) => { setStays(r.stays); setToday(r.today); }).catch((e) => setMsg({ kind: 'error', text: errText(e) }));
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,7 +48,7 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
       </div>
       <p className="dim small" style={{ margin: 0 }}>{t('guests.help')}</p>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      {adding && <GuestForm today={today} onCancel={() => setAdding(false)}
+      {adding && <GuestForm today={today} kids={kids} onCancel={() => setAdding(false)}
         onDone={() => { setAdding(false); setMsg({ kind: 'ok', text: t('guests.created') }); void load(); void refreshNames(); onChange?.(); }} />}
       {stays?.length === 0 && !adding && <p className="dim">{t('guests.none')}</p>}
       <div className="stack" style={{ gap: 10 }}>
@@ -67,6 +69,11 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
               <select className="input" value={s.ticket} onChange={(e) => void run(() => api.updateGuest(s.id, { ticket: e.target.value as GuestTicket }), t('common.saved'))}>
                 {TICKETS.map((k) => <option key={k} value={k}>{t(`guests.ticket.${k}`)}</option>)}
               </select></label>
+            {s.state !== 'ended' && <label className="field" style={{ margin: 0 }}><span>🎯 {t('guests.model')}</span>
+              <select className="input" value={s.modelChildId ?? ''} onChange={(e) => void run(() => api.updateGuest(s.id, { modelChildId: e.target.value ? Number(e.target.value) : null }), t('common.saved'))}>
+                <option value="">{t('guests.modelNone')}</option>
+                {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}</option>)}
+              </select></label>}
             {s.ticketPrintedAt && <span className="small dim">✔️ {t('guests.ticketPrinted')}</span>}
             {editDates?.id === s.id ? (
               <form className="row" style={{ gap: 8, flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); const d = editDates; setEditDates(null);
@@ -107,13 +114,22 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
   );
 }
 
-function GuestForm({ today, onCancel, onDone }: { today: string; onCancel: () => void; onDone: () => void }) {
-  const { t, locale } = useI18n();
+function GuestForm({ today, kids, onCancel, onDone }: { today: string; kids: Profile[]; onCancel: () => void; onDone: () => void }) {
+  const { t, locale, nm } = useI18n();
   const errText = useErrorText();
   const [f, setF] = useState({
     firstName: '', firstNameAr: '', birthDate: '', childLocale: locale as Locale, avatarKey: null as string | null, pin: '',
     withParent: true, parentName: '', parentPin: '', parentLocale: locale as Locale, dateFrom: today, dateTo: today, ticket: 'morning' as GuestTicket,
+    model: '' as string, modelTouched: false,
   });
+  // Par défaut : l'enfant de la famille dont l'âge est le plus proche (modifiable).
+  const closest = (birth: string) => {
+    const b = Date.parse(birth);
+    const withAge = kids.filter((k) => k.birthDate);
+    if (!withAge.length || Number.isNaN(b)) return kids[0] ? String(kids[0].id) : '';
+    return String(withAge.reduce((a, k) => (Math.abs(Date.parse(k.birthDate!) - b) < Math.abs(Date.parse(a.birthDate!) - b) ? k : a)).id);
+  };
+  const model = f.modelTouched ? f.model : (f.birthDate ? closest(f.birthDate) : (kids[0] ? String(kids[0].id) : ''));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
@@ -123,7 +139,7 @@ function GuestForm({ today, onCancel, onDone }: { today: string; onCancel: () =>
       await api.createGuest({
         child: { firstName: f.firstName, firstNameAr: f.firstNameAr.trim() || null, birthDate: f.birthDate, locale: f.childLocale, avatarKey: f.avatarKey, pin: f.pin },
         parent: f.withParent ? { firstName: f.parentName, locale: f.parentLocale, pin: f.parentPin } : null,
-        dateFrom: f.dateFrom, dateTo: f.dateTo, ticket: f.ticket,
+        dateFrom: f.dateFrom, dateTo: f.dateTo, ticket: f.ticket, modelChildId: model ? Number(model) : null,
       });
       onDone();
     } catch (err) { setError(errText(err)); } finally { setBusy(false); }
@@ -157,6 +173,12 @@ function GuestForm({ today, onCancel, onDone }: { today: string; onCancel: () =>
       </div>
       <div className="field"><span className="dim">{t('children.avatar')}</span>
         <AvatarPicker value={f.avatarKey} onChange={(k) => setF({ ...f, avatarKey: k })} /></div>
+      <label className="field"><span>🎯 {t('guests.model')}</span>
+        <select className="input" value={model} onChange={(e) => setF({ ...f, model: e.target.value, modelTouched: true })}>
+          <option value="">{t('guests.modelNone')}</option>
+          {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}{k.age != null ? ` (${t('children.age', { n: k.age })})` : ''}</option>)}
+        </select></label>
+      <p className="dim small" style={{ margin: 0 }}>{t('guests.modelHelp')}</p>
       <label className="check"><input type="checkbox" checked={f.withParent} onChange={(e) => setF({ ...f, withParent: e.target.checked })} />👤 {t('guests.withParentQ')}</label>
       {f.withParent && (
         <div className="grid2">

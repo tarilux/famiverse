@@ -257,13 +257,13 @@ export interface Profile {
 
 export type GuestTicket = 'morning' | 'evening' | 'manual';
 export interface GuestStay {
-  id: number; dateFrom: string; dateTo: string; ticket: GuestTicket; ticketPrintedAt: string | null;
+  id: number; dateFrom: string; dateTo: string; ticket: GuestTicket; ticketPrintedAt: string | null; modelChildId: number | null;
   state: 'upcoming' | 'active' | 'ended'; purgeOn: string; child: Profile; parent: { id: number; firstName: string; locale: Locale } | null;
 }
 export interface GuestCreate {
   child: { firstName: string; firstNameAr?: string | null; birthDate: string; locale: Locale; avatarKey: string | null; pin: string };
   parent: { firstName: string; locale: Locale; pin: string } | null;
-  dateFrom: string; dateTo: string; ticket: GuestTicket;
+  dateFrom: string; dateTo: string; ticket: GuestTicket; modelChildId: number | null;
 }
 export interface GuestOcc { id: number; date: string; status: string; title: Text; coins: number; xp: number; submittedAt: string | null }
 export interface GuestOverview {
@@ -416,7 +416,7 @@ export const api = {
   parents: () => request<{ parents: Profile[] }>('GET', '/api/parents'),
   guests: () => request<{ today: string; stays: GuestStay[] }>('GET', '/api/guests'),
   createGuest: (b: GuestCreate) => request<{ stay: GuestStay }>('POST', '/api/guests', b),
-  updateGuest: (id: number, b: Partial<{ dateFrom: string; dateTo: string; ticket: GuestTicket; parent: GuestCreate['parent']; parentPin: string }>) =>
+  updateGuest: (id: number, b: Partial<{ dateFrom: string; dateTo: string; ticket: GuestTicket; parent: GuestCreate['parent']; parentPin: string; modelChildId: number | null }>) =>
     request<{ stay: GuestStay }>('PATCH', `/api/guests/${id}`, b),
   printGuestTicket: (id: number) => request<{ jobId: number }>('POST', `/api/guests/${id}/ticket`),
   deleteGuest: (id: number) => request<{ ok: true }>('DELETE', `/api/guests/${id}`),

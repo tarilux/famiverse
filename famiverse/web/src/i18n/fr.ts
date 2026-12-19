@@ -1793,6 +1793,10 @@ const fr = {
   "errors.guest.not_started": "Le séjour n’a pas encore commencé.",
   "errors.guest.parent_exists": "Cet invité a déjà un parent invité.",
   "errors.guest.forbidden": "Cette page n’est pas disponible pour un parent invité.",
+  "guests.model": "Mêmes missions et habitudes que",
+  "guests.modelNone": "Personne (je donne ses missions moi-même)",
+  "guests.modelHelp": "L’invité reçoit automatiquement les mêmes missions et habitudes que cet enfant, y compris celles que vous ajoutez pendant le séjour. Par défaut : l’enfant dont l’âge est le plus proche.",
+  "errors.guest.model_invalid": "Choisissez un enfant de la famille.",
 } as const;
 
 export default fr;
