@@ -1,1 +1,1 @@
-Nouvelle icône : le logo de FAMIVERSE, le même que celui de l'appli web.
+Notifications sur le téléphone : tout ce qui arrive dans la cloche 🔔 (missions à valider, messages, agenda, anniversaires…), vérifié environ toutes les 15 minutes, sans son la nuit. Touchez « Autoriser » quand l'appli le demande.

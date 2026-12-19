@@ -31,8 +31,8 @@ android {
         applicationId = "com.famiverse.mobile"
         minSdk = 26 // Android 8 et plus
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         buildConfigField("String", "SERVER", "\"$server\"")
         buildConfigField("String", "LOCAL", "\"$local\"")
         buildConfigField("String", "HOME_CA", "\"$homeCa\"")

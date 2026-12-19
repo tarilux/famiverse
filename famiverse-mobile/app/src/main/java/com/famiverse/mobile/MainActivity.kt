@@ -1,5 +1,6 @@
 package com.famiverse.mobile
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -70,6 +71,9 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val handler = Handler(Looper.getMainLooper())
     private val autoRetry = Runnable { check() }
+    /** Page à ouvrir après avoir touché une notification (ex. « /valider »). */
+    private var pendingPath: String? = null
+    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         fileCallback?.onReceiveValue(uris.toTypedArray()); fileCallback = null
@@ -94,7 +98,28 @@ class MainActivity : ComponentActivity() {
             }
         })
         runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(network) }
+        pendingPath = pathOf(intent)
+        Notifier.channels(this)
+        Notifier.schedule(this)
         check()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val p = pathOf(intent) ?: return
+        val w = web
+        if (w != null && status == Status.OK) w.loadUrl(base + p) else pendingPath = p
+    }
+
+    private fun pathOf(i: Intent?): String? = i?.getStringExtra(Notifier.EXTRA_PATH)?.takeIf { it.startsWith("/") && !it.startsWith("//") }
+
+    /** Android 13+ : demande une fois l'accord pour les notifications, quand quelqu'un est connecté. */
+    private fun askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33 || Notifier.allowed(this)) return
+        val prefs = getSharedPreferences("notifications", MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return
+        prefs.edit().putBoolean("asked", true).apply()
+        askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     // ------------------------------------------------------------ Vérification de Tailscale
@@ -129,15 +154,18 @@ class MainActivity : ComponentActivity() {
     // ------------------------------------------------------------ FAMIVERSE
     private fun openFamiverse(to: String) {
         val w = web
+        val p = pendingPath
+        if (p != null) pendingPath = null
         if (w == null) {
             base = to
-            newWebView().also { web = it; root.addView(it, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }.loadUrl(to)
+            newWebView().also { web = it; root.addView(it, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }.loadUrl(to + (p ?: ""))
         } else if (to != base) {
             // On sort de la maison ou on y rentre : même page, autre adresse.
             val path = runCatching { Uri.parse(w.url).let { (it.encodedPath ?: "/") + (it.encodedQuery?.let { q -> "?$q" } ?: "") } }.getOrDefault("/")
             base = to; webFailed = false
             w.loadUrl(to + path)
-        } else if (webFailed) { webFailed = false; w.reload() }
+        } else if (p != null) { webFailed = false; w.loadUrl(to + p) }
+        else if (webFailed) { webFailed = false; w.reload() }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -234,6 +262,7 @@ class MainActivity : ComponentActivity() {
         val cookie = CookieManager.getInstance().getCookie(at).orEmpty()
         if (updateAsked || updating || cookie.isEmpty()) return
         updateAsked = true
+        askNotificationsOnce()
         thread {
             val r = Updater.check(this, at, cookie, sockets(at)) ?: return@thread
             runOnUiThread {

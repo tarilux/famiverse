@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../app.js';
 import { requireUser } from '../auth.js';
-import { isoNow } from '../lib/dates.js';
+import { isoNow, nowLocal } from '../lib/dates.js';
+import { isQuiet, phoneText } from '../lib/phoneNotif.js';
+import { DEFAULT_SETTINGS } from './tv.js';
 
 /**
  * Notifications internes : chacun ne voit que les siennes. Liste paginée, compteur de non lues,
@@ -37,6 +39,25 @@ export async function notificationRoutes(app: FastifyInstance, { db }: AppContex
   app.get('/api/notifications/count', async (req) => {
     const u = requireUser(req);
     return { unread: unread(u.id) };
+  });
+
+  /**
+   * Appli Android (19 déc. 2026) : notifications non lues plus récentes que `after`, avec leur texte prêt
+   * dans la langue de la personne, et `quiet` pendant le mode calme de la nuit (son coupé).
+   * Sans `after` (premier passage) : seulement le dernier numéro, pour ne pas ressortir les anciennes.
+   */
+  app.get('/api/notifications/phone', async (req) => {
+    const u = requireUser(req);
+    const q = z.object({ after: z.coerce.number().int().min(0).optional() }).parse(req.query);
+    const last = (db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM notification WHERE recipient_id = ?').get(u.id) as { m: number }).m;
+    const fam = db.prepare('SELECT timezone FROM family WHERE id = ?').get(u.familyId) as { timezone: string } | undefined;
+    const tv = db.prepare("SELECT value FROM setting WHERE family_id = ? AND key = 'tv'").get(u.familyId) as { value: string } | undefined;
+    const s = { ...DEFAULT_SETTINGS, ...(tv ? JSON.parse(tv.value) as Partial<typeof DEFAULT_SETTINGS> : {}) };
+    const quiet = isQuiet(nowLocal(fam?.timezone ?? 'Africa/Casablanca').slice(11, 16), s.quietFrom, s.quietTo);
+    if (q.after === undefined) return { lastId: last, quiet, items: [] };
+    const rows = db.prepare(`SELECT id, type, payload FROM notification WHERE recipient_id = ? AND id > ? AND read_at IS NULL
+        ORDER BY id DESC LIMIT 20`).all(u.id, q.after) as { id: number; type: string; payload: string }[];
+    return { lastId: last, quiet, items: rows.reverse().map((r) => phoneText({ id: r.id, type: r.type, payload: JSON.parse(r.payload) }, u.locale, u.role)) };
   });
 
   app.post('/api/notifications/read', async (req) => {

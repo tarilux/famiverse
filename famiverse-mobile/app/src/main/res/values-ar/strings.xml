@@ -24,4 +24,6 @@
     <string name="download_started">بدأ التحميل (مجلد التنزيلات).</string>
     <string name="download_started_home">جارٍ تحميل المستند…</string>
     <string name="download_failed">تعذر فتح هذا المستند. أعد المحاولة.</string>
+    <string name="notif_channel">إشعارات FAMIVERSE</string>
+    <string name="notif_channel_quiet">FAMIVERSE ليلًا (بدون صوت)</string>
 </resources>

@@ -34,4 +34,6 @@
     <string name="download_started">Téléchargement commencé (dossier Téléchargements).</string>
     <string name="download_started_home">Téléchargement du document…</string>
     <string name="download_failed">Impossible d’ouvrir ce document. Réessaie.</string>
+    <string name="notif_channel">Notifications FAMIVERSE</string>
+    <string name="notif_channel_quiet">FAMIVERSE la nuit (sans son)</string>
 </resources>
