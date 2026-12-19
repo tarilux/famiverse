@@ -1,5 +1,6 @@
 // FAMIVERSE — service worker : ouverture rapide et page claire si le Raspberry Pi n'est pas joignable.
 // Les données (/api) ne sont jamais mises en cache : elles viennent toujours du serveur.
+// Nom remplacé à chaque version par scripts/version-sw.mjs : l'ancien cache est alors effacé (activate).
 const CACHE = 'famiverse-v1';
 const SHELL = ['/offline.html', '/logo.svg', '/icon-192.png'];
 

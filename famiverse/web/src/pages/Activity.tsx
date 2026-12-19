@@ -4,13 +4,13 @@ import { api, type ActivityCategory, type ActivityEvent, type Profile, type Text
 import { Alert, Avatar, useErrorText } from '../components/ui';
 import { usePauseText } from '../components/Pauses';
 import { useI18n } from '../i18n';
-import fr, { type MessageKey } from '../i18n/fr';
+import type { MessageKey } from '../i18n/fr';
 
 const CATEGORIES: ActivityCategory[] = ['missions', 'coins', 'rewards', 'messages', 'badges', 'printing', 'family'];
 const ICON: Record<ActivityCategory, string> = { missions: '📋', coins: '🪙', rewards: '🎁', messages: '✉️', badges: '🏅', printing: '🖨️', family: '👨‍👩‍👧‍👦' };
 
 /** Clé de traduction d'une action du journal. */
-function keyFor(action: string): MessageKey {
+function keyFor(action: string, has: (k: string) => k is MessageKey): MessageKey {
   const [a, b] = action.split('.');
   let k = `act.${action}`;
   if ((a === 'mission' || a === 'habit') && b !== 'create') k = `act.task.${b}`;
@@ -18,11 +18,11 @@ function keyFor(action: string): MessageKey {
   else if (a === 'child' && b !== 'create' && b !== 'permissions') k = 'act.child.status';
   else if (a === 'parent' && b !== 'create' && b !== 'update') k = 'act.parent.status';
   else if (a === 'photo') k = 'act.photo';
-  return (k in fr ? k : 'act.other') as MessageKey;
+  return has(k) ? k : 'act.other';
 }
 
 function useEventText() {
-  const { nm, t, tr } = useI18n();
+  const { has, nm, t, tr } = useI18n();
   const period = usePauseText();
   return (e: ActivityEvent): { text: string; detail: string | null } => {
     const d = e.data;
@@ -31,7 +31,7 @@ function useEventText() {
     const amount = [num(d.coins) ? `${num(d.coins)} 🪙` : '', num(d.xp) ? `${num(d.xp)} ⚡` : ''].filter(Boolean).join(' + ');
     // Un enfant qui modifie son propre profil ou sa photo : « a modifié son profil ».
     const self = e.actor && e.children.length === 1 && e.children[0].id === e.actor.id;
-    const key = self && e.action === 'profile.update' ? 'act.profile.self' : self && e.action.startsWith('photo.') ? 'act.photo.self' : keyFor(e.action);
+    const key = self && e.action === 'profile.update' ? 'act.profile.self' : self && e.action.startsWith('photo.') ? 'act.photo.self' : keyFor(e.action, has);
     const text = t(key, {
       actor: e.actor?.name ? nm(e.actor.name) : 'FAMIVERSE', title, amount, cost: num(d.cost), to: num(d.to),
       child: e.children.map((c) => nm(c.name)).join(', '), action: e.action,

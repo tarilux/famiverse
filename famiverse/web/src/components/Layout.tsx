@@ -8,7 +8,7 @@ import { Logo } from './Logo';
 import { NotificationBell, NotificationCountProvider } from '../pages/Notifications';
 import { Avatar, LanguageSwitch } from './ui';
 import { moreLinks } from '../pages/More';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Bravo } from './Bravo';
 
 export function Layout() {
@@ -57,7 +57,7 @@ export function Layout() {
           <span aria-hidden="true" className="logout-ico">🚪</span><span className="logout-label">{t('nav.exit')}</span>
         </button>
       </header>
-      <main className="shell"><Outlet /></main>
+      <main className="shell"><Suspense fallback={<div className="center dim">{t('common.loading')}</div>}><Outlet /></Suspense></main>
       {nav('bottom-nav')}
       {user.role === 'child' && <Bravo />}
     </div>

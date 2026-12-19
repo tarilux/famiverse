@@ -3,46 +3,90 @@ import '@fontsource/cairo/700.css';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
-import { StrictMode } from 'react';
+import { Component, lazy, StrictMode, Suspense, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MorePage } from './pages/More';
-import { MobileAppPage } from './pages/MobileApp';
-import { BilanPage } from './pages/Bilan';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { I18nProvider, useI18n } from './i18n';
-import { ChildDetail, ChildNew, ChildrenList } from './pages/Children';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
-import { PairScreen } from './pages/PairScreen';
-import { MissionForm, MissionsList } from './pages/Missions';
-import { Planning } from './pages/Planning';
-import { MyHistory } from './pages/Ledger';
-import { MyBadges } from './pages/Badges';
-import { RewardsAdmin, Shop } from './pages/Rewards';
-import { NotificationsPage } from './pages/Notifications';
-import { ActivityPage } from './pages/Activity';
-import { PrintCenter } from './pages/Print';
-import { BackupsPage } from './pages/Backups';
-import { AdminPage } from './pages/Admin';
-import { MessagesPage } from './pages/Messages';
-import { DocumentsPage } from './pages/Documents';
-import { LibraryPage } from './pages/Library';
-import { BirthdaysPage } from './pages/Birthdays';
-import { ReadingBookPage, ReadingPage } from './pages/Reading';
-import { AgendaPage } from './pages/Agenda';
-import { MealsPage } from './pages/Meals';
-import { TvAdminPage } from './pages/TvAdmin';
-import { TvApp } from './pages/Tv';
-import { TabletApp } from './pages/Tablet';
+import { Setup } from './pages/Setup';
 import { isTablet, TabletGuard } from './tablet';
 import './tabletGuard.css';
-import { Validate } from './pages/Validate';
-import { GuestParentApp } from './pages/Guests';
-import { MyProfile } from './pages/MyProfile';
-import { Setup } from './pages/Setup';
 import { SessionProvider, useSession } from './session';
 import './styles.css';
+
+const RELOAD_KEY = 'famiverse.chunkReload';
+/**
+ * Allègement (19 déc. 2026) : chaque écran n'est téléchargé que quand on l'ouvre.
+ * Si le Pi a été mis à jour pendant que l'appli était ouverte, l'ancien morceau n'existe plus :
+ * on recharge une fois la page pour prendre la nouvelle version.
+ */
+function page<M, K extends keyof M>(load: () => Promise<M>, name: K) {
+  return lazy(async () => {
+    try {
+      const m = await load();
+      sessionStorage.removeItem(RELOAD_KEY);
+      return { default: m[name] as ComponentType<any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    } catch (e) {
+      if (!sessionStorage.getItem(RELOAD_KEY)) {
+        sessionStorage.setItem(RELOAD_KEY, '1');
+        window.location.reload();
+        return new Promise<never>(() => undefined);
+      }
+      throw e;
+    }
+  });
+}
+
+/** Un écran n'a pas pu être téléchargé (Pi injoignable) : message clair au lieu d'une page blanche. */
+class LoadGuard extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <div className="center dim" style={{ padding: 24, textAlign: 'center' }}>
+        <p>FAMIVERSE n'a pas pu se charger. · تعذّر تحميل FAMIVERSE.</p>
+        <button type="button" className="btn" onClick={() => { sessionStorage.removeItem(RELOAD_KEY); window.location.reload(); }}>↻ Réessayer · أعد المحاولة</button>
+      </div>
+    );
+  }
+}
+
+const MorePage = page(() => import('./pages/More'), 'MorePage');
+const MobileAppPage = page(() => import('./pages/MobileApp'), 'MobileAppPage');
+const BilanPage = page(() => import('./pages/Bilan'), 'BilanPage');
+const ChildDetail = page(() => import('./pages/Children'), 'ChildDetail');
+const ChildNew = page(() => import('./pages/Children'), 'ChildNew');
+const ChildrenList = page(() => import('./pages/Children'), 'ChildrenList');
+const PairScreen = page(() => import('./pages/PairScreen'), 'PairScreen');
+const MissionForm = page(() => import('./pages/Missions'), 'MissionForm');
+const MissionsList = page(() => import('./pages/Missions'), 'MissionsList');
+const Planning = page(() => import('./pages/Planning'), 'Planning');
+const MyHistory = page(() => import('./pages/Ledger'), 'MyHistory');
+const MyBadges = page(() => import('./pages/Badges'), 'MyBadges');
+const RewardsAdmin = page(() => import('./pages/Rewards'), 'RewardsAdmin');
+const Shop = page(() => import('./pages/Rewards'), 'Shop');
+const NotificationsPage = page(() => import('./pages/Notifications'), 'NotificationsPage');
+const ActivityPage = page(() => import('./pages/Activity'), 'ActivityPage');
+const PrintCenter = page(() => import('./pages/Print'), 'PrintCenter');
+const BackupsPage = page(() => import('./pages/Backups'), 'BackupsPage');
+const AdminPage = page(() => import('./pages/Admin'), 'AdminPage');
+const MessagesPage = page(() => import('./pages/Messages'), 'MessagesPage');
+const DocumentsPage = page(() => import('./pages/Documents'), 'DocumentsPage');
+const LibraryPage = page(() => import('./pages/Library'), 'LibraryPage');
+const BirthdaysPage = page(() => import('./pages/Birthdays'), 'BirthdaysPage');
+const ReadingBookPage = page(() => import('./pages/Reading'), 'ReadingBookPage');
+const ReadingPage = page(() => import('./pages/Reading'), 'ReadingPage');
+const AgendaPage = page(() => import('./pages/Agenda'), 'AgendaPage');
+const MealsPage = page(() => import('./pages/Meals'), 'MealsPage');
+const TvAdminPage = page(() => import('./pages/TvAdmin'), 'TvAdminPage');
+const TvApp = page(() => import('./pages/Tv'), 'TvApp');
+const TabletApp = page(() => import('./pages/Tablet'), 'TabletApp');
+const Validate = page(() => import('./pages/Validate'), 'Validate');
+const GuestParentApp = page(() => import('./pages/Guests'), 'GuestParentApp');
+const MyProfile = page(() => import('./pages/MyProfile'), 'MyProfile');
 
 function App() {
   const { loading, needsSetup, user } = useSession();
@@ -51,7 +95,7 @@ function App() {
   if (needsSetup) return <Setup />;
   if (!user) return <Login />;
   // Parent invité : une seule page (son enfant), rien d'autre de FAMIVERSE.
-  if (user.role === 'parent' && user.guest) return <GuestParentApp />;
+  if (user.role === 'parent' && user.guest) return <Suspense fallback={<div className="center dim">{t('common.loading')}</div>}><GuestParentApp /></Suspense>;
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -105,7 +149,8 @@ const isTv = window.location.pathname === '/tv' || window.location.pathname.star
 const isBoard = window.location.pathname === '/tablette';
 
 createRoot(document.getElementById('root')!).render(
-  isTv ? <StrictMode><TvApp /></StrictMode> : isBoard ? <StrictMode><TabletApp /></StrictMode> : <StrictMode>
+  isTv ? <StrictMode><LoadGuard><Suspense fallback={null}><TvApp /></Suspense></LoadGuard></StrictMode> : isBoard ? <StrictMode><LoadGuard><Suspense fallback={null}><TabletApp /></Suspense></LoadGuard></StrictMode> : <StrictMode>
+    <LoadGuard>
     <I18nProvider>
       <SessionProvider>
         <BrowserRouter>
@@ -114,6 +159,7 @@ createRoot(document.getElementById('root')!).render(
         </BrowserRouter>
       </SessionProvider>
     </I18nProvider>
+    </LoadGuard>
   </StrictMode>,
 );
 

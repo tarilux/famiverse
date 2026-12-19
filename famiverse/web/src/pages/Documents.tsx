@@ -1,14 +1,16 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, type DocKind, type DocumentsList, type EditorBlock, type FamDocument, type ListItem, type Locale, type Profile, type TicketBlock } from '../api';
 import { BlocksView, textToBlocks, ticketToBlocks } from '../components/BlockEditor';
 import { blocksToOps, cleanOps, toggleCheck, type RichOp } from '../components/rich';
-import { RichEditor } from '../components/RichEditor';
 import { RichView } from '../components/RichView';
 import { Alert, Confirm, useErrorText } from '../components/ui';
 import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n/fr';
 import { useSession } from '../session';
+
+// Allègement (19 déc. 2026) : l'éditeur de texte (le plus gros morceau de l'appli) n'est téléchargé qu'au moment d'écrire.
+const RichEditor = lazy(() => import('../components/RichEditor').then((m) => ({ default: m.RichEditor })));
 
 type Msg = { kind: 'ok' | 'error'; text: string } | null;
 const ICON: Record<DocKind, string> = { list: '☑️', document: '📄', certificate: '🏅', printable: '🖨️' };
@@ -269,7 +271,7 @@ function DocEditor({ editing, kids, onDone, asChild = false }: { editing: Editin
         <section className="card stack">
           <h2 style={{ margin: 0 }}>{t('editor.blocks')}</h2>
           <p className="dim small" style={{ margin: 0 }}>{t('rich.help')}</p>
-          <RichEditor value={rich} onChange={(ops) => { setRich(ops); setPreviewUrl(null); }} />
+          <Suspense fallback={<div className="center dim">{t('common.loading')}</div>}><RichEditor value={rich} onChange={(ops) => { setRich(ops); setPreviewUrl(null); }} /></Suspense>
         </section>
       )}
       {k === 'document' && (
