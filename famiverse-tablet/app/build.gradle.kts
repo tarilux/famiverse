@@ -16,11 +16,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.famiverse.tablet"
+        applicationId = "com.famiverse.maison.tablette" // nom enregistré chez Google le 19 déc. 2026 (l'ancien était déjà vu sur Android)
         minSdk = 28 // Redmi Pad SE 8.7 4G : Android 14
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
     }
 
     signingConfigs {

@@ -17,11 +17,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.famiverse.tv"
+        applicationId = "com.famiverse.maison.tv" // nom enregistré chez Google le 19 déc. 2026 (l'ancien était déjà vu sur Android)
         minSdk = 26 // Mi Box S 1re génération : Android 8.1 puis 9
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
     }
 
     signingConfigs {

@@ -1,1 +1,1 @@
-Nouvelle icône : le logo de FAMIVERSE avec « TAB ».
+Nouveau nom de l'appli, reconnu par Google. Elle s'installe à côté de l'ancienne : refaites le jumelage avec le code, puis désinstallez l'ancienne appli FAMIVERSE.

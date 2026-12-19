@@ -45,7 +45,7 @@ Google TV cache le choix de l'écran de veille. Il faut l'activer une fois depui
 
 ```
 adb connect <adresse de la box>
-adb shell settings put secure screensaver_components com.famiverse.tv/.FamiverseDream
+adb shell settings put secure screensaver_components com.famiverse.maison.tv/com.famiverse.tv.FamiverseDream
 adb shell settings put secure screensaver_enabled 1
 adb shell settings put system screen_off_timeout 900000
 ```
