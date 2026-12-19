@@ -49,6 +49,8 @@ interface Manifest {
 export const BACKUP_DIRS = ['uploads', 'prints'] as const; // dossiers de /data inclus dans la sauvegarde
 const DB_FILE = 'famiverse.db';
 const KEEP_PRE_RESTORE = 3;
+/** Décision de Papa (19 déc. 2026) : les 20 dernières sauvegardes manuelles (une à chaque mise à jour) sont gardées. */
+export const KEEP_MANUAL = 20;
 export const EXTERNAL_KEEP = 60;
 
 const sha256File = (file: string) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -305,12 +307,16 @@ export class BackupService {
     return Number.isFinite(n) && n >= 1 ? n : 14;
   }
 
-  /** Garde les N dernières sauvegardes automatiques et les 3 dernières « avant restauration ». Les manuelles ne sont jamais effacées automatiquement. */
+  /** Nombre de sauvegardes manuelles gardées (modifiable par les tests). */
+  keepManual = KEEP_MANUAL;
+
+  /** Garde les N dernières sauvegardes automatiques, les 20 dernières manuelles et les 3 dernières « avant restauration ». Les importées ne sont jamais effacées. */
   rotate(): void {
     const all = this.list();
     const drop = [
       ...all.filter((b) => b.kind === 'auto').slice(this.keepVersions()),
       ...all.filter((b) => b.kind === 'pre_restore').slice(KEEP_PRE_RESTORE),
+      ...all.filter((b) => b.kind === 'manual').slice(this.keepManual),
     ];
     for (const b of drop) {
       fs.rmSync(path.join(this.dir, b.file), { force: true });

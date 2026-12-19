@@ -112,6 +112,23 @@ describe('Sauvegardes', () => {
     expect((await list(kit, f.papa)).journal.some((x) => x.event === 'backup.rotated')).toBe(true);
   });
 
+  it('sauvegardes manuelles : seules les plus récentes sont gardées (20 sur le Pi)', async () => {
+    const before = (await list(kit, f.papa)).backups;
+    const others = before.filter((b) => b.kind !== 'manual').map((b) => b.file).sort();
+    kit.ctx.backup.keepManual = 2;
+    try {
+      const made = [];
+      for (let i = 0; i < 3; i++) made.push((await kit.ctx.backup.create('manual')).file);
+      const after = (await list(kit, f.papa)).backups;
+      const manual = after.filter((b) => b.kind === 'manual').map((b) => b.file);
+      expect(manual).toHaveLength(2);
+      expect(manual.sort()).toEqual(made.slice(1).sort()); // les deux plus récentes
+      expect(after.filter((b) => b.kind !== 'manual').map((b) => b.file).sort()).toEqual(others); // les autres ne bougent pas
+    } finally {
+      kit.ctx.backup.keepManual = 20;
+    }
+  });
+
   it('sauvegarde automatique : une fois par jour, à l’heure prévue', async () => {
     const tz = 'Africa/Casablanca';
     const day = '2030-03-04';
