@@ -30,6 +30,7 @@ export function Validate() {
   const [recent, setRecent] = useState<Occurrence[]>([]);
   const [lastDone, setLastDone] = useState<Occurrence[]>([]);
   const [undoing, setUndoing] = useState<Occurrence[] | null>(null);
+  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -45,6 +46,20 @@ export function Validate() {
   }, [errText]);
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Recherche (Papa, 19 déc. 2026) : filtre par titre de la tâche/mission ou prénom de l'enfant,
+  // sans tenir compte des majuscules, des accents ni des voyelles arabes.
+  const fold0 = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0670]/g, '').toLowerCase();
+  const q = fold0(query.trim());
+  const hit = (o: Occurrence) => match(...Object.values(o.title ?? {}), nm(o.childName), o.childName);
+  // Le titre est cherché dans toutes ses langues (français et arabe), le prénom aussi sous sa forme arabe.
+  const match = (...xs: (string | undefined)[]) => !q || xs.some((x) => x && fold0(x).includes(q));
+  const shownPending = pending.filter(hit);
+  const shownToday = todayOpen.filter(hit);
+  const shownRecent = recent.filter(hit);
+  const shownDeleg = delegations.filter((d) => match(...Object.values(d.title ?? {}), d.fromName, d.toName, nm(d.fromName), nm(d.toName)));
+  const shownPenPending = penalties.pending.filter((x) => match(...Object.values(x.title ?? {}), x.childName, nm(x.childName)));
+  const shownPenMonth = penalties.month.filter((x) => match(...Object.values(x.title ?? {}), x.childName, nm(x.childName)));
+  const found = shownPending.length + shownToday.length + shownRecent.length + shownDeleg.length + shownPenPending.length + shownPenMonth.length;
   const all = [...pending, ...todayOpen];
   const totals = (list: Occurrence[]) => list.reduce((a, o) => ({ coins: a.coins + o.coinsPlanned, xp: a.xp + o.xpPlanned }), { coins: 0, xp: 0 });
 
@@ -107,10 +122,10 @@ export function Validate() {
   const kidColor = (i: number) => ['violet', 'turq', 'rose', 'gold'][i % 4];
   const fold = (key: string, title: string, n: number, pillCls: string, body: ReactNode, warn = false) => (
     <section className="stack" style={{ gap: 10 }}>
-      <button className={`fold-head ${warn ? 'warn' : ''}`} aria-expanded={!!open[key]} onClick={() => setOpen({ ...open, [key]: !open[key] })}>
-        <span>{title}</span><span className={`pill ${pillCls}`}>{n}</span><span className="spacer" /><span aria-hidden="true">{open[key] ? '▾' : '▸'}</span>
+      <button className={`fold-head ${warn ? 'warn' : ''}`} aria-expanded={!!open[key] || !!q} onClick={() => setOpen({ ...open, [key]: !open[key] })}>
+        <span>{title}</span><span className={`pill ${pillCls}`}>{n}</span><span className="spacer" /><span aria-hidden="true">{open[key] || q ? '▾' : '▸'}</span>
       </button>
-      {open[key] && body}
+      {(open[key] || !!q) && body}
     </section>
   );
 
@@ -122,9 +137,18 @@ export function Validate() {
           <> <button className="btn ghost small" disabled={busy} onClick={() => setUndoing(lastDone)}>{t('validate.undoLast')}</button></>
         )}</Alert>}
       {loaded && all.length === 0 && <div className="card"><p>{t('validate.none')}</p></div>}
+      {loaded && all.length + recent.length > 0 && (
+        <div className="row" style={{ gap: 8 }}>
+          <input className="input" type="search" dir="auto" style={{ flex: 1 }} value={query} placeholder={t('validate.search')}
+            aria-label={t('validate.search')} onChange={(e) => setQuery(e.target.value)} />
+          {query && <button className="btn ghost small" onClick={() => setQuery('')}>{t('validate.searchClear')}</button>}
+        </div>
+      )}
+      {q && found === 0 && <div className="card"><p className="dim">{t('validate.noMatch', { q: query.trim() })}</p></div>}
 
       {kids.filter((k) => k.status === 'active').map((k, i) => {
-        const mine = pending.filter((o) => o.childId === k.id);
+        const mine = shownPending.filter((o) => o.childId === k.id);
+        if (q && mine.length === 0) return null; // en recherche : seulement les enfants qui ont un résultat
         return (
           <section key={k.id} className={`card stack vgroup kc-${kidColor(i)}`} style={{ gap: 4 }}>
             <div className="vhead">
@@ -140,16 +164,16 @@ export function Validate() {
         );
       })}
       {/* Missions d'un enfant archivé ou inconnu (rare) : affichées à part pour ne rien perdre. */}
-      {pending.filter((o) => !kids.some((k) => k.status === 'active' && k.id === o.childId)).length > 0 && (
+      {shownPending.filter((o) => !kids.some((k) => k.status === 'active' && k.id === o.childId)).length > 0 && (
         <section className="card stack vgroup" style={{ gap: 4 }}>
-          {pending.filter((o) => !kids.some((k) => k.status === 'active' && k.id === o.childId)).map((o) => row(o, true))}
+          {shownPending.filter((o) => !kids.some((k) => k.status === 'active' && k.id === o.childId)).map((o) => row(o, true))}
         </section>
       )}
 
-      {delegations.length > 0 && (
+      {shownDeleg.length > 0 && (
         <section className="card stack">
           <h2>{t('deleg.parentTitle')}</h2>
-          {delegations.map((d) => (
+          {shownDeleg.map((d) => (
             <div key={d.id} className="occ-row">
               <span className="stack" style={{ gap: 2, flex: 1 }}>
                 <b>{t('deleg.parentRow', { from: d.fromName, to: d.toName, title: tr(d.title) })}</b>
@@ -163,10 +187,10 @@ export function Validate() {
         </section>
       )}
 
-      {penalties.pending.length > 0 && fold('penPending', `⏰ ${t('pen.pendingTitle').replace(' ⏰', '')}`, penalties.pending.length, 'red', (
+      {shownPenPending.length > 0 && fold('penPending', `⏰ ${t('pen.pendingTitle').replace(' ⏰', '')}`, shownPenPending.length, 'red', (
         <section className="card stack" style={{ borderColor: 'var(--gold)' }}>
           <p className="dim small">{t('pen.pendingHelp')}</p>
-          {penalties.pending.map((x) => {
+          {shownPenPending.map((x) => {
             const val = amounts[x.id] ?? '';
             const n = Number(val);
             const ok = val !== '' && Number.isInteger(n) && n >= 0 && n <= (x.childCoins ?? 0);
@@ -187,12 +211,12 @@ export function Validate() {
           })}
         </section>
       ), true)}
-      {todayOpen.length > 0 && fold('today', `📋 ${t('validate.today')}`, todayOpen.length, 'grey', (
-        <section className="card stack vgroup" style={{ gap: 4 }}>{todayOpen.map((o) => row(o, true))}</section>
+      {shownToday.length > 0 && fold('today', `📋 ${t('validate.today')}`, shownToday.length, 'grey', (
+        <section className="card stack vgroup" style={{ gap: 4 }}>{shownToday.map((o) => row(o, true))}</section>
       ))}
-      {penalties.month.length > 0 && fold('month', `🗓️ ${t('pen.monthTitle').replace(' ⏰', '')}`, penalties.month.length, 'grey', (
+      {shownPenMonth.length > 0 && fold('month', `🗓️ ${t('pen.monthTitle').replace(' ⏰', '')}`, shownPenMonth.length, 'grey', (
         <section className="card stack">
-          {penalties.month.map((x) => (
+          {shownPenMonth.map((x) => (
             <div key={x.id} className="occ-row">
               <span className="stack" style={{ gap: 2, flex: 1 }}>
                 <b>{t(x.rank === 1 ? 'pen.row1' : 'pen.row', { child: x.childName, rank: x.rank, title: tr(x.title) })}</b>
@@ -204,10 +228,10 @@ export function Validate() {
         </section>
       ))}
 
-      {recent.length > 0 && fold('recent', `↩️ ${t('validate.recentTitle')}`, recent.length, 'grey', (
+      {shownRecent.length > 0 && fold('recent', `↩️ ${t('validate.recentTitle')}`, shownRecent.length, 'grey', (
         <section className="card stack vgroup" style={{ gap: 4 }}>
           <p className="dim small" style={{ margin: 0 }}>{t('validate.recentHelp')}</p>
-          {recent.map((o) => (
+          {shownRecent.map((o) => (
             <div key={o.id} className="vrow">
               <span className="vpic" aria-hidden="true">{o.picto}</span>
               <span className="vtxt">
