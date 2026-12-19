@@ -163,6 +163,8 @@ export interface Level { number: number; name: Text; xpThreshold: number }
 
 export interface Reward {
   id: number; categoryId: number | null; title: Text; description: Text | null; costCoins: number; active: boolean; archived: boolean;
+  /** Boutique des invités (friandises…), séparée de celle de la famille. */
+  forGuests: boolean;
   /** Offre en cours : prix réduit (price) et/ou quantité limitée (remaining = exemplaires restants). */
   offer: { id: number; title: Text; price: number | null; quantity: number | null; remaining: number | null; dateTo: string } | null;
 }
@@ -183,7 +185,7 @@ export interface RewardRequest {
   id: number; rewardId: number; childId: number; childName: string; title: Text; costCoins: number; status: RewardRequestStatus;
   requestedAt: string; decidedAt: string | null; decisionNote: string | null; decidedBy: string | null;
 }
-export type RewardInput = { title: Text; description?: Text | null; categoryId?: number | null; costCoins: number };
+export type RewardInput = { title: Text; description?: Text | null; categoryId?: number | null; costCoins: number; forGuests?: boolean };
 
 export interface AppNotification { id: number; type: string; payload: Record<string, unknown>; groupKey: string | null; read: boolean; createdAt: string }
 
@@ -249,6 +251,25 @@ export interface Profile {
   balance?: { xp: number; coins: number };
   level?: { number: number; name: Record<string, string>; xpThreshold: number; nextThreshold: number | null };
   permissions?: Record<Permission, boolean>;
+  /** Invité (enfant ou parent) : dates du séjour. */
+  guest?: { stayId: number; dateFrom: string; dateTo: string; childId: number } | null;
+}
+
+export type GuestTicket = 'morning' | 'evening' | 'manual';
+export interface GuestStay {
+  id: number; dateFrom: string; dateTo: string; ticket: GuestTicket; ticketPrintedAt: string | null;
+  state: 'upcoming' | 'active' | 'ended'; purgeOn: string; child: Profile; parent: { id: number; firstName: string; locale: Locale } | null;
+}
+export interface GuestCreate {
+  child: { firstName: string; firstNameAr?: string | null; birthDate: string; locale: Locale; avatarKey: string | null; pin: string };
+  parent: { firstName: string; locale: Locale; pin: string } | null;
+  dateFrom: string; dateTo: string; ticket: GuestTicket;
+}
+export interface GuestOcc { id: number; date: string; status: string; title: Text; coins: number; xp: number; submittedAt: string | null }
+export interface GuestOverview {
+  child: Profile; stay: { dateFrom: string; dateTo: string }; balance: { xp: number; coins: number };
+  level: { number: number; name: Record<string, string>; xpThreshold: number; nextThreshold: number | null };
+  pending: GuestOcc[]; today: GuestOcc[];
 }
 
 export interface Family { id: number; name: string; defaultLocale: Locale; timezone: string }
@@ -393,6 +414,13 @@ export const api = {
     request<{ child: Profile }>('PUT', `/api/children/${id}/permissions`, { permissions }),
   uploadChildPhoto: (id: number, file: File) => { const f = new FormData(); f.append('file', file); return request<{ user: Profile }>('POST', `/api/children/${id}/photo`, f); },
   parents: () => request<{ parents: Profile[] }>('GET', '/api/parents'),
+  guests: () => request<{ today: string; stays: GuestStay[] }>('GET', '/api/guests'),
+  createGuest: (b: GuestCreate) => request<{ stay: GuestStay }>('POST', '/api/guests', b),
+  updateGuest: (id: number, b: Partial<{ dateFrom: string; dateTo: string; ticket: GuestTicket; parent: GuestCreate['parent']; parentPin: string }>) =>
+    request<{ stay: GuestStay }>('PATCH', `/api/guests/${id}`, b),
+  printGuestTicket: (id: number) => request<{ jobId: number }>('POST', `/api/guests/${id}/ticket`),
+  deleteGuest: (id: number) => request<{ ok: true }>('DELETE', `/api/guests/${id}`),
+  guestOverview: () => request<GuestOverview>('GET', '/api/guest/overview'),
   createParent: (b: { firstName: string; firstNameAr?: string | null; pin: string; locale: Locale }) => request<{ parent: Profile }>('POST', '/api/parents', b),
   resetParentPin: (id: number, pin: string) => request<{ ok: true }>('POST', `/api/parents/${id}/reset-pin`, { pin }),
   setParentStatus: (id: number, status: 'active' | 'disabled' | 'archived') => request<{ parent: Profile }>('POST', `/api/parents/${id}/status`, { status }),

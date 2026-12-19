@@ -38,6 +38,7 @@ import { TabletApp } from './pages/Tablet';
 import { isTablet, TabletGuard } from './tablet';
 import './tabletGuard.css';
 import { Validate } from './pages/Validate';
+import { GuestParentApp } from './pages/Guests';
 import { MyProfile } from './pages/MyProfile';
 import { Setup } from './pages/Setup';
 import { SessionProvider, useSession } from './session';
@@ -49,6 +50,8 @@ function App() {
   if (loading) return <div className="center dim">{t('common.loading')}</div>;
   if (needsSetup) return <Setup />;
   if (!user) return <Login />;
+  // Parent invité : une seule page (son enfant), rien d'autre de FAMIVERSE.
+  if (user.role === 'parent' && user.guest) return <GuestParentApp />;
   return (
     <Routes>
       <Route element={<Layout />}>

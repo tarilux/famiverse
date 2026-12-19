@@ -29,7 +29,7 @@ export async function parentRoutes(app: FastifyInstance, ctx: AppContext) {
 
   app.get('/api/parents', async (req) => {
     const u = requireParent(req);
-    const rows = db.prepare("SELECT * FROM user WHERE family_id = ? AND role = 'parent' ORDER BY (admin_level = 'super_admin') DESC, id")
+    const rows = db.prepare("SELECT * FROM user WHERE family_id = ? AND role = 'parent' AND guest_stay_id IS NULL ORDER BY (admin_level = 'super_admin') DESC, id")
       .all(u.familyId) as UserRow[];
     return { parents: rows.map((r) => profileDto(db, r)) };
   });

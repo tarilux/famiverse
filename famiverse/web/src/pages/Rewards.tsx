@@ -276,8 +276,8 @@ function RequestsPanel() {
   );
 }
 
-interface Draft { titleFr: string; titleAr: string; cost: string; categoryId: string }
-const toDraft = (r?: Reward): Draft => ({ titleFr: r?.title.fr ?? '', titleAr: r?.title.ar ?? '', cost: r ? String(r.costCoins) : '', categoryId: r?.categoryId ? String(r.categoryId) : '' });
+interface Draft { titleFr: string; titleAr: string; cost: string; categoryId: string; forGuests: boolean }
+const toDraft = (r?: Reward, forGuests = false): Draft => ({ titleFr: r?.title.fr ?? '', titleAr: r?.title.ar ?? '', cost: r ? String(r.costCoins) : '', categoryId: r?.categoryId ? String(r.categoryId) : '', forGuests: r?.forGuests ?? forGuests });
 
 function CatalogPanel() {
   const { t, tr } = useI18n();
@@ -294,11 +294,11 @@ function CatalogPanel() {
   };
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (r?: Reward) => { setEditing(r ? r.id : 'new'); setDraft(toDraft(r)); setMsg(null); };
+  const open = (r?: Reward, forGuests = false) => { setEditing(r ? r.id : 'new'); setDraft(toDraft(r, forGuests)); setMsg(null); };
   async function save(e: FormEvent) {
     e.preventDefault();
     const title = { ...(draft.titleFr.trim() ? { fr: draft.titleFr.trim() } : {}), ...(draft.titleAr.trim() ? { ar: draft.titleAr.trim() } : {}) };
-    const body = { title, costCoins: Number(draft.cost), categoryId: draft.categoryId ? Number(draft.categoryId) : null };
+    const body = { title, costCoins: Number(draft.cost), categoryId: draft.categoryId ? Number(draft.categoryId) : null, forGuests: draft.forGuests };
     try {
       if (editing === 'new') await api.createReward(body); else if (editing) await api.updateReward(editing, body);
       setEditing(null); setMsg({ kind: 'ok', text: t('common.saved') }); await load();
@@ -326,6 +326,7 @@ function CatalogPanel() {
             {cats.map((c) => <option key={c.id} value={c.id}>{catIcon(c)} {tr(c.name)}</option>)}
           </select></label>
       </div>
+      <label className="check"><input type="checkbox" checked={draft.forGuests} onChange={(e) => setDraft({ ...draft, forGuests: e.target.checked })} />🎒 {t('guests.shopFor')}</label>
       <div className="row">
         <button className="btn gold">{t('rewards.save')}</button>
         <button type="button" className="btn ghost" onClick={() => setEditing(null)}>{t('common.cancel')}</button>
@@ -337,10 +338,13 @@ function CatalogPanel() {
     <div className="stack" style={{ gap: 16 }}>
       <p className="dim small">{t('rewards.help')}</p>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      {editing === 'new' ? form : <div><button type="button" className="btn gold" onClick={() => open()}>{t('rewards.new')}</button></div>}
-      {groupByCategory(rewards, cats).map((g) => (
-        <section key={g.cat?.id ?? 'none'} className="card stack">
-          <h2 style={{ margin: 0 }}>{catIcon(g.cat)} {g.cat ? tr(g.cat.name) : t('rewards.noCategory')}</h2>
+      {editing === 'new' ? form : <div className="row"><button type="button" className="btn gold" onClick={() => open()}>{t('rewards.new')}</button>
+        <button type="button" className="btn ghost" onClick={() => open(undefined, true)}>🎒 {t('guests.shopNew')}</button></div>}
+      {[...groupByCategory(rewards.filter((r) => !r.forGuests), cats).map((g) => ({ key: String(g.cat?.id ?? 'none'), title: `${catIcon(g.cat)} ${g.cat ? tr(g.cat.name) : t('rewards.noCategory')}`, items: g.items })),
+        ...(rewards.some((r) => r.forGuests) ? [{ key: 'guests', title: `🎒 ${t('guests.shop')}`, items: rewards.filter((r) => r.forGuests) }] : [])].map((g) => (
+        <section key={g.key} className="card stack">
+          <h2 style={{ margin: 0 }}>{g.title}</h2>
+          {g.key === 'guests' && <p className="dim small" style={{ margin: 0 }}>{t('guests.shopHelp')}</p>}
           {g.items.map((r) => editing === r.id ? <div key={r.id}>{form}</div> : (
             <div key={r.id} className="occ-row" style={{ opacity: r.active ? 1 : 0.55 }}>
               <div className="stack" style={{ gap: 2, flex: 1, minWidth: 160 }}>

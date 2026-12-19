@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../app.js';
-import { requireParent, requireUser, type SessionUser } from '../auth.js';
+import { requireParent, requireValidator, requireUser, type SessionUser } from '../auth.js';
 import type { DB } from '../db.js';
 import { todayIn } from '../lib/age.js';
 import { audit } from '../lib/audit.js';
@@ -226,7 +226,8 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
   /** Occurrence accessible : celle d'un enfant de la famille (parent) ou la sienne (enfant). Sinon 404. */
   function getOcc(u: SessionUser, id: number): OccRow {
     const o = db.prepare(`${OCC_SELECT} WHERE o.id = ?`).get(id) as OccRow | undefined;
-    if (!o || o.family_id !== u.familyId || (u.role === 'child' && o.child_id !== u.id)) throw notFound('occurrence.not_found');
+    if (!o || o.family_id !== u.familyId || (u.role === 'child' && o.child_id !== u.id)
+      || (u.guestChildId !== null && o.child_id !== u.guestChildId)) throw notFound('occurrence.not_found');
     return o;
   }
 
@@ -583,7 +584,9 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
         afterLedgerChange(db, o.child_id, xp);
       } else {
         // Une notification par jour et par enfant, qui se met à jour (« Lina : 5 missions à valider »).
-        const parents = db.prepare("SELECT id FROM user WHERE family_id = ? AND role = 'parent' AND status = 'active'").all(u.familyId) as { id: number }[];
+        // Parents de la maison, et le parent invité seulement pour son propre enfant.
+        const parents = db.prepare("SELECT id FROM user WHERE family_id = ? AND role = 'parent' AND status = 'active' AND (guest_stay_id IS NULL OR guest_stay_id IS ?)")
+          .all(u.familyId, u.guestStayId) as { id: number }[];
         for (const p of parents) notifyMerge(db, p.id, 'mission_submitted', `submitted:${today}:${u.id}`, { childId: u.id, childName: o.first_name },
           { occurrenceId: o.id, title: j(o.title_snapshot) });
       }
@@ -609,7 +612,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
    * Les pièces et XP sont figés à cet instant (valeurs prévues de l'occurrence) et crédités dans le registre.
    */
   app.post('/api/occurrences/validate', async (req) => {
-    const u = requireParent(req);
+    const u = requireValidator(req);
     const { ids, note } = Ids.parse(req.body);
     const uniq = [...new Set(ids)];
     const result = db.transaction(() => {
@@ -740,7 +743,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
 
   /** Refus groupé. Tout ou rien ; une mission déjà « à refaire » est laissée telle quelle. */
   app.post('/api/occurrences/reject', async (req) => {
-    const u = requireParent(req);
+    const u = requireValidator(req);
     const { ids, note } = Ids.parse(req.body);
     const group = `rejected:${isoNow()}`;
     const rejected = db.transaction(() => {
@@ -771,7 +774,7 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
   });
 
   app.post('/api/occurrences/:id/reject', async (req) => {
-    const u = requireParent(req);
+    const u = requireValidator(req);
     const o = getOcc(u, IdParam.parse(req.params).id);
     const { note } = Note.parse(req.body ?? {});
     db.transaction(() => rejectOne(o, u, note))();

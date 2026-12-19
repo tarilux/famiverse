@@ -85,7 +85,7 @@ export function runBirthdays(db: DB, now = new Date()): void {
   for (const f of families) {
     const today = todayIn(familyTimezone(db, f.id), now);
     const year = Number(today.slice(0, 4));
-    const members = (db.prepare("SELECT id FROM user WHERE family_id = ? AND status = 'active'").all(f.id) as { id: number }[]).map((x) => x.id);
+    const members = (db.prepare("SELECT id FROM user WHERE family_id = ? AND status = 'active' AND NOT (role = 'parent' AND guest_stay_id IS NOT NULL)").all(f.id) as { id: number }[]).map((x) => x.id);
     for (const b of upcomingBirthdays(db, f.id, today, 0)) {
       db.transaction(() => {
         if (b.isChild && b.userId && !db.prepare('SELECT 1 FROM birthday_bonus WHERE child_id = ? AND year = ?').get(b.userId, year)) {

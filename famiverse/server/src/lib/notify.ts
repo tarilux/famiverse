@@ -14,7 +14,7 @@ export function notify(db: DB, recipientId: number, type: NotificationType, payl
 }
 
 export function notifyParents(db: DB, familyId: number, type: NotificationType, payload: Record<string, unknown>, groupKey?: string): void {
-  const parents = db.prepare("SELECT id FROM user WHERE family_id = ? AND role = 'parent' AND status = 'active'").all(familyId) as { id: number }[];
+  const parents = db.prepare("SELECT id FROM user WHERE family_id = ? AND role = 'parent' AND status = 'active' AND guest_stay_id IS NULL").all(familyId) as { id: number }[];
   for (const p of parents) notify(db, p.id, type, payload, groupKey);
 }
 

@@ -23,7 +23,7 @@ const Note = z.object({ note: z.string().trim().max(300).nullable().default(null
 const IdParam = z.object({ id: z.coerce.number().int().positive() });
 const j = (s: string | null) => (s ? JSON.parse(s) : null);
 
-interface RewardRow { id: number; family_id: number; category_id: number | null; title: string; description: string | null; cost_coins: number; active: number; archived_at: string | null }
+interface RewardRow { id: number; family_id: number; category_id: number | null; title: string; description: string | null; cost_coins: number; active: number; archived_at: string | null; for_guests: number }
 interface RequestRow { id: number; reward_id: number; child_id: number; title_snapshot: string; cost_snapshot: number; status: string;
   requested_at: string; decided_at: string | null; decision_note: string | null; first_name: string; decided_by_name: string | null }
 
@@ -42,7 +42,7 @@ export async function rewardRoutes(app: FastifyInstance, { db }: AppContext): Pr
     const f = u && !r.archived_at ? rewardOfferFor(db, u.familyId, r.id, u.role === 'child' ? u.id : null, today(u)) : null;
     return {
       id: r.id, categoryId: r.category_id, title: j(r.title), description: j(r.description), costCoins: r.cost_coins,
-      active: r.active === 1, archived: r.archived_at !== null,
+      active: r.active === 1, archived: r.archived_at !== null, forGuests: r.for_guests === 1,
       offer: f ? { id: f.offer.id, title: j(f.offer.title), price: f.offer.price, quantity: f.offer.quantity, remaining: f.remaining, dateTo: f.offer.date_to } : null,
     };
   };
@@ -78,7 +78,9 @@ export async function rewardRoutes(app: FastifyInstance, { db }: AppContext): Pr
     const childOffer = `OR (archived_at IS NULL AND EXISTS (SELECT 1 FROM offer f JOIN offer_child fc ON fc.offer_id = f.id
         WHERE f.reward_id = reward.id AND f.kind = 'reward' AND f.status = 'active' AND f.date_from <= ? AND f.date_to >= ? AND fc.child_id = ?))`;
     const rows = (u.role === 'child'
-      ? db.prepare(`SELECT * FROM reward WHERE family_id = ? AND ((active = 1 AND archived_at IS NULL) ${childOffer}) ORDER BY cost_coins, id`).all(u.familyId, today(u), today(u), u.id)
+      // Enfant invité : seulement la boutique des invités ; enfant de la famille : seulement celle de la famille.
+      ? db.prepare(`SELECT * FROM reward WHERE family_id = ? AND for_guests = ? AND ((active = 1 AND archived_at IS NULL) ${childOffer}) ORDER BY cost_coins, id`)
+        .all(u.familyId, u.guestStayId !== null ? 1 : 0, today(u), today(u), u.id)
       : db.prepare(`SELECT * FROM reward WHERE family_id = ? ${parentAll ? '' : 'AND archived_at IS NULL'} ORDER BY cost_coins, id`).all(u.familyId)) as RewardRow[];
     const out: Record<string, unknown> = { rewards: rows.map((r) => rewardDto(r, u)) };
     if (u.role === 'child') {
@@ -90,13 +92,14 @@ export async function rewardRoutes(app: FastifyInstance, { db }: AppContext): Pr
 
   const RewardCreate = z.object({
     title: Text(120), description: OptText(500).nullable().default(null), categoryId: z.number().int().positive().nullable().default(null), costCoins: Cost,
+    forGuests: z.boolean().default(false),
   }).strict();
   app.post('/api/rewards', async (req, reply) => {
     const u = requireParent(req);
     const b = RewardCreate.parse(req.body);
     checkCategory(u, b.categoryId);
-    const r = db.prepare('INSERT INTO reward(family_id, category_id, title, description, cost_coins, created_by) VALUES (?,?,?,?,?,?)')
-      .run(u.familyId, b.categoryId, JSON.stringify(b.title), b.description ? JSON.stringify(b.description) : null, b.costCoins, u.id);
+    const r = db.prepare('INSERT INTO reward(family_id, category_id, title, description, cost_coins, created_by, for_guests) VALUES (?,?,?,?,?,?,?)')
+      .run(u.familyId, b.categoryId, JSON.stringify(b.title), b.description ? JSON.stringify(b.description) : null, b.costCoins, u.id, b.forGuests ? 1 : 0);
     const id = Number(r.lastInsertRowid);
     audit(db, { familyId: u.familyId, actorId: u.id, action: 'reward.create', entityType: 'reward', entityId: id, data: { cost: b.costCoins } });
     reply.code(201);
@@ -110,7 +113,7 @@ export async function rewardRoutes(app: FastifyInstance, { db }: AppContext): Pr
     if (r.archived_at) throw badRequest('reward.archived');
     const b = z.object({
       title: Text(120).optional(), description: OptText(500).nullable().optional(), categoryId: z.number().int().positive().nullable().optional(),
-      costCoins: Cost.optional(), active: z.boolean().optional(),
+      costCoins: Cost.optional(), active: z.boolean().optional(), forGuests: z.boolean().optional(),
     }).strict().parse(req.body);
     if (b.categoryId !== undefined) checkCategory(u, b.categoryId);
     const sets: string[] = [], vals: unknown[] = [];
@@ -119,6 +122,7 @@ export async function rewardRoutes(app: FastifyInstance, { db }: AppContext): Pr
     if (b.categoryId !== undefined) { sets.push('category_id = ?'); vals.push(b.categoryId); }
     if (b.costCoins !== undefined) { sets.push('cost_coins = ?'); vals.push(b.costCoins); }
     if (b.active !== undefined) { sets.push('active = ?'); vals.push(b.active ? 1 : 0); }
+    if (b.forGuests !== undefined) { sets.push('for_guests = ?'); vals.push(b.forGuests ? 1 : 0); }
     if (sets.length) {
       db.prepare(`UPDATE reward SET ${sets.join(', ')}, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?`).run(...vals, r.id);
       audit(db, { familyId: u.familyId, actorId: u.id, action: 'reward.update', entityType: 'reward', entityId: r.id, data: { fields: Object.keys(b) } });
@@ -158,7 +162,7 @@ export async function rewardRoutes(app: FastifyInstance, { db }: AppContext): Pr
     if (u.role !== 'child') throw forbidden();
     const { rewardId } = z.object({ rewardId: z.number().int().positive() }).strict().parse(req.body);
     const r = getReward(u, rewardId);
-    if (r.archived_at) throw badRequest('reward.unavailable');
+    if (r.archived_at || r.for_guests !== (u.guestStayId !== null ? 1 : 0)) throw badRequest('reward.unavailable');
     // Offre en cours : prix réduit et/ou stock limité. Une récompense masquée n'est disponible que par une offre.
     const f = rewardOfferFor(db, u.familyId, r.id, u.id, today(u));
     if (!r.active && !f) throw badRequest('reward.unavailable');

@@ -19,6 +19,7 @@ export interface UserRow {
   status: 'active' | 'disabled' | 'archived';
   archived_at: string | null;
   created_at: string;
+  guest_stay_id: number | null;
 }
 
 export function getUser(db: DB, id: number): UserRow | undefined {
@@ -65,6 +66,8 @@ export function profileDto(db: DB, u: UserRow) {
     displayPrefs: JSON.parse(u.display_prefs),
     status: u.status,
     archivedAt: u.archived_at,
+    // Invité : dates du séjour (l'appli affiche un petit badge « Invité »).
+    guest: u.guest_stay_id ? guestOf(db, u.guest_stay_id) : null,
   };
   if (u.role !== 'child' || !u.birth_date) return base;
   const age = ageOn(u.birth_date, todayIn(familyTimezone(db, u.family_id)));
@@ -82,4 +85,10 @@ export function profileDto(db: DB, u: UserRow) {
     level: levelFor(db, bal.xp_total),
     permissions: childPermissions(db, u.id),
   };
+}
+
+function guestOf(db: DB, stayId: number) {
+  const g = db.prepare('SELECT id, date_from, date_to, child_id FROM guest_stay WHERE id = ?').get(stayId) as
+    { id: number; date_from: string; date_to: string; child_id: number } | undefined;
+  return g ? { stayId: g.id, dateFrom: g.date_from, dateTo: g.date_to, childId: g.child_id } : null;
 }

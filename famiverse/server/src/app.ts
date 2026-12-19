@@ -5,7 +5,9 @@ import Fastify, { type FastifyInstance, type FastifyServerFactory } from 'fastif
 import fs from 'node:fs';
 import path from 'node:path';
 import { ZodError } from 'zod';
-import { loadSessionUser, SESSION_COOKIE } from './auth.js';
+import { guestRoutes } from './routes/guests.js';
+import { runGuests } from './lib/guests.js';
+import { guestParentAllowed, loadSessionUser, SESSION_COOKIE } from './auth.js';
 import type { Config } from './config.js';
 import { migrate, openDatabase, type DB } from './db.js';
 import { AppError } from './lib/errors.js';
@@ -100,6 +102,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
       try { runAgendaReminders(db); } catch (e) { app.log.error(e, 'rappels de l’agenda'); }
       try { checkNewVersions(db, config.dataDir); } catch (e) { app.log.error(e, 'mises à jour des applis'); }
       try { runWeeklySummary(db); } catch (e) { app.log.error(e, 'bilan du dimanche'); }
+      try { runGuests(db, print, config.dataDir); } catch (e) { app.log.error(e, 'invités'); }
       void print.kick();
       const fam = db.prepare('SELECT id FROM family ORDER BY id LIMIT 1').get() as { id: number } | undefined;
       const tz = fam ? familyTimezone(db, fam.id) : 'Africa/Casablanca';
@@ -138,6 +141,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
       }
     }
     req.user = loadSessionUser(db, req.cookies[SESSION_COOKIE]);
+    if (req.user?.guestChildId != null && !guestParentAllowed(req.method, req.url)) throw new AppError(403, 'guest.forbidden');
   });
 
   app.setErrorHandler((err, req, reply) => {
@@ -158,7 +162,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
   await systemRoutes(app, ctx);
   await authRoutes(app, ctx);
   await profileRoutes(app, ctx);
-  await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); await mealRoutes(app, ctx); await bilanRoutes(app, ctx); await bookRoutes(app, ctx);
+  await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); await mealRoutes(app, ctx); await bilanRoutes(app, ctx); await bookRoutes(app, ctx); await guestRoutes(app, ctx);
   await parentRoutes(app, ctx);
 
   // Interface web (fichiers construits) + retour sur index.html pour la navigation interne.

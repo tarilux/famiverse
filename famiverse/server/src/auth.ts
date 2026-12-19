@@ -16,6 +16,10 @@ export interface SessionUser {
   sessionId: number;
   /** Connexion faite depuis la tablette de la maison (écran relié), sinon null. */
   deviceId: number | null;
+  /** Séjour d'un invité (enfant ou parent invité), sinon null. */
+  guestStayId: number | null;
+  /** Parent invité : l'enfant qu'il suit (le seul qu'il voit). Sinon null. */
+  guestChildId: number | null;
 }
 
 declare module 'fastify' {
@@ -47,8 +51,9 @@ export function revokeAllSessions(db: DB, userId: number): void {
 export function loadSessionUser(db: DB, token: string | undefined): SessionUser | null {
   if (!token || token.length > 100) return null;
   const row = db.prepare(`
-    SELECT s.id AS sessionId, s.last_seen_at, u.id, u.family_id AS familyId, u.role, u.admin_level AS adminLevel, u.first_name AS firstName, u.locale, s.device_id AS deviceId
-    FROM session s JOIN user u ON u.id = s.user_id
+    SELECT s.id AS sessionId, s.last_seen_at, u.id, u.family_id AS familyId, u.role, u.admin_level AS adminLevel, u.first_name AS firstName, u.locale, s.device_id AS deviceId,
+      u.guest_stay_id AS guestStayId, CASE WHEN u.role = 'parent' THEN g.child_id END AS guestChildId
+    FROM session s JOIN user u ON u.id = s.user_id LEFT JOIN guest_stay g ON g.id = u.guest_stay_id
     WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.status = 'active'
   `).get(sha256(token), nowIso()) as (SessionUser & { last_seen_at: string }) | undefined;
   if (!row) return null;
@@ -72,8 +77,32 @@ export function requireUser(req: FastifyRequest): SessionUser {
 
 export function requireParent(req: FastifyRequest): SessionUser {
   const u = requireUser(req);
+  if (u.role !== 'parent' || u.guestChildId !== null) throw forbidden();
+  return u;
+}
+
+/** Un parent, y compris un parent invité (qui ne verra que son enfant : voir getOcc). Pour valider ou refaire. */
+export function requireValidator(req: FastifyRequest): SessionUser {
+  const u = requireUser(req);
   if (u.role !== 'parent') throw forbidden();
   return u;
+}
+
+/**
+ * Parent invité : seules ces adresses lui sont ouvertes (sa page, la validation de son enfant, ses notifications).
+ * Tout le reste de FAMIVERSE (agenda, messages, documents, réglages…) lui est fermé.
+ */
+const GUEST_PARENT_ROUTES: [string, RegExp][] = [
+  ['GET', /^\/api\/auth\/(me|profiles)$/], ['POST', /^\/api\/auth\/(login|logout)$/], ['GET', /^\/api\/setup\/status$/],
+  ['GET', /^\/api\/tablet\/(session|access)$/],
+  ['GET', /^\/api\/me$/], ['PATCH', /^\/api\/me$/], ['POST', /^\/api\/me\/pin$/],
+  ['GET', /^\/api\/guest\/overview$/], ['GET', /^\/api\/users\/\d+\/photo$/],
+  ['POST', /^\/api\/occurrences\/(validate|reject|\d+\/reject)$/], ['GET', /^\/api\/occurrences\/\d+\/history$/],
+  ['GET', /^\/api\/notifications(\/phone|\/count)?$/], ['POST', /^\/api\/notifications\/(read|read-all)$/],
+];
+export function guestParentAllowed(method: string, url: string): boolean {
+  const path = url.split('?')[0];
+  return GUEST_PARENT_ROUTES.some(([m, re]) => (m === method || (m === 'GET' && method === 'HEAD')) && re.test(path));
 }
 
 /** Réservé au super administrateur (gestion des comptes parents). */

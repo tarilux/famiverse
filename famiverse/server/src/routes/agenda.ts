@@ -120,7 +120,7 @@ export async function agendaRoutes(app: FastifyInstance, { db }: AppContext): Pr
       .all(...(u.role === 'child' ? [u.familyId, from, to, u.id] : [u.familyId, from, to])) as { id: number; title: string; date_to: string }[])
       .map((o) => ({ id: o.id, title: JSON.parse(o.title) as Record<string, string>, date: o.date_to }));
 
-    const members = (db.prepare("SELECT id, first_name, role FROM user WHERE family_id = ? AND status = 'active' ORDER BY role DESC, id").all(u.familyId) as
+    const members = (db.prepare("SELECT id, first_name, role FROM user WHERE family_id = ? AND status = 'active' AND NOT (role = 'parent' AND guest_stay_id IS NOT NULL) ORDER BY role DESC, id").all(u.familyId) as
       { id: number; first_name: string; role: string }[]).map((m) => ({ id: m.id, name: m.first_name, role: m.role }));
     return {
       today: t, from, to, canAdd: canAddAgenda(db, u), minAge: AGENDA_MIN_AGE, members,

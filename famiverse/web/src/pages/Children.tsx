@@ -9,6 +9,7 @@ import { useSession } from '../session';
 import { LevelCard } from './Home';
 import { AdjustCard, LedgerHistory } from './Ledger';
 import { ChildBadges } from './Badges';
+import { GuestsSection } from './Guests';
 
 const BANDS: AgeBand[] = ['little_explorer', 'young_adventurer', 'confirmed_explorer', 'great_strategist', 'young_adult'];
 const PERMS: Permission[] = ['pin.change', 'avatar.change', 'photo.upload', 'print.request'];
@@ -20,7 +21,8 @@ export function ChildrenList() {
   const [archived, setArchived] = useState(false);
   const [list, setList] = useState<Profile[] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => { api.children(archived).then((r) => setList(r.children)).catch((e) => setError(errText(e))); }, [archived]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [reload, setReload] = useState(0);
+  useEffect(() => { api.children(archived).then((r) => setList(r.children)).catch((e) => setError(errText(e))); }, [archived, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="stack" style={{ gap: 20 }}>
@@ -37,13 +39,14 @@ export function ChildrenList() {
           <button key={c.id} className={`card clickable row fam-card kc-${['violet', 'turq', 'rose', 'gold'][i % 4]}`} onClick={() => navigate(`/enfants/${c.id}`)} style={{ opacity: c.status === 'active' ? 1 : 0.6 }}>
             <Avatar profile={c} size={56} />
             <div className="stack" style={{ gap: 2, flex: 1 }}>
-              <b>{nm(c.firstName)}</b>
+              <b>{nm(c.firstName)}{c.guest ? <span className="chip" style={{ marginInlineStart: 6 }}>🎒 {t('guests.badge')}</span> : null}</b>
               <span className="dim small">{c.level ? t('family.levelLine', { age: c.age ?? 0, n: c.level.number }) : t('children.age', { n: c.age ?? 0 })}{c.status !== 'active' ? ` · ${t(`children.status.${c.status!}`)}` : ''}</span>
             </div>
             {c.balance && <b className="coin">🪙 {c.balance.coins} ›</b>}
           </button>
         ))}
       </div>
+      <GuestsSection onChange={() => setReload((n) => n + 1)} />
       <ParentsSection />
     </div>
   );
@@ -125,7 +128,7 @@ export function ChildDetail() {
         <Avatar profile={c} size={56} />
         <div>
           <h1 style={{ margin: 0 }}>{nm(c.firstName)}</h1>
-          <span className="dim small">{t('children.age', { n: c.age ?? 0 })} · {t(`children.status.${c.status!}`)}</span>
+          <span className="dim small">{t('children.age', { n: c.age ?? 0 })} · {t(`children.status.${c.status!}`)}{c.guest ? ` · 🎒 ${t('guests.badge')}` : ''}</span>
         </div>
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}

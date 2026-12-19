@@ -1,0 +1,97 @@
+import type { DB } from '../db.js';
+import { revokeAllSessions } from '../auth.js';
+import { audit } from './audit.js';
+import { addDays, isoNow, nowLocal } from './dates.js';
+import { removePhoto } from './photos.js';
+import { familyTimezone } from './profiles.js';
+import type { PrintService } from './print/service.js';
+import { guestTicket } from './print/tickets.js';
+
+/** Séjour d'un enfant invité (et de son parent invité). */
+export interface StayRow {
+  id: number; family_id: number; child_id: number; parent_id: number | null; date_from: string; date_to: string;
+  ticket: 'morning' | 'evening' | 'manual'; ticket_printed_at: string | null; purged_at: string | null; created_at: string;
+}
+
+/** Les invités restent un mois après leur départ, puis tout est effacé (décision de Papa, 19 déc. 2026). */
+export const KEEP_DAYS = 30;
+/** Heures de l'impression automatique du ticket de départ. */
+export const TICKET_MORNING = '08:00';
+export const TICKET_EVENING = '19:00';
+
+export type StayState = 'upcoming' | 'active' | 'ended';
+export const stayState = (s: Pick<StayRow, 'date_from' | 'date_to'>, today: string): StayState =>
+  today < s.date_from ? 'upcoming' : today > s.date_to ? 'ended' : 'active';
+export const purgeDate = (s: Pick<StayRow, 'date_to'>) => addDays(s.date_to, KEEP_DAYS + 1);
+
+/** Le ticket doit-il sortir maintenant ? (matin du départ, ou veille au soir ; jamais avant l'arrivée ni après le départ) */
+export function ticketDue(s: StayRow, nowL: string): boolean {
+  if (s.ticket_printed_at || s.ticket === 'manual') return false;
+  const today = nowL.slice(0, 10), hhmm = nowL.slice(11, 16);
+  if (today < s.date_from || today > s.date_to) return false;
+  if (s.ticket === 'morning') return today === s.date_to && hhmm >= TICKET_MORNING;
+  // Veille au soir ; séjour d'un seul jour (ou soir manqué) : le matin du départ.
+  if (today === addDays(s.date_to, -1)) return hhmm >= TICKET_EVENING;
+  return today === s.date_to && hhmm >= TICKET_MORNING;
+}
+
+export function printGuestTicket(db: DB, print: PrintService, s: StayRow, origin: 'manual' | 'auto', by: number | null): number {
+  const job = print.enqueue({ familyId: s.family_id, kind: 'progress_ticket', childId: s.child_id, spec: guestTicket(db, s.child_id, s), origin,
+    requestedBy: by, payload: { guestStayId: s.id } });
+  db.prepare('UPDATE guest_stay SET ticket_printed_at = ? WHERE id = ?').run(isoNow(), s.id);
+  audit(db, { familyId: s.family_id, actorId: by, action: 'guest.ticket', entityType: 'guest_stay', entityId: s.id, data: { job, origin } });
+  return job;
+}
+
+/** Ouvre ou ferme les comptes invités selon les dates du séjour (fermés : invisibles partout, connexion impossible). */
+export function syncStay(db: DB, s: StayRow, today: string): void {
+  if (s.purged_at) return;
+  const want = stayState(s, today) === 'active' ? 'active' : 'disabled';
+  const users = db.prepare("SELECT id, status FROM user WHERE guest_stay_id = ? AND status <> 'archived'").all(s.id) as { id: number; status: string }[];
+  for (const u of users) {
+    if (u.status === want) continue;
+    db.prepare('UPDATE user SET status = ?, updated_at = ? WHERE id = ?').run(want, isoNow(), u.id);
+    if (want === 'disabled') revokeAllSessions(db, u.id);
+  }
+}
+
+/**
+ * Effacement d'un séjour : prénoms, photos, notifications et réglages disparaissent ; les comptes sont archivés.
+ * Le registre des pièces et le journal ne s'effacent jamais (règle de sécurité de FAMIVERSE) : il n'y reste que des
+ * montants, rattachés à un compte devenu anonyme (« Invité »).
+ */
+export function purgeStay(db: DB, dataDir: string, s: StayRow, actorId: number | null): void {
+  db.transaction(() => {
+    const users = db.prepare('SELECT id, role, photo_path, birth_date FROM user WHERE guest_stay_id = ?').all(s.id) as
+      { id: number; role: string; photo_path: string | null; birth_date: string | null }[];
+    for (const u of users) {
+      removePhoto(dataDir, u.photo_path);
+      revokeAllSessions(db, u.id);
+      db.prepare(`UPDATE user SET first_name = 'Invité', first_name_ar = NULL, photo_path = NULL, photo_crop = NULL, avatar_key = NULL,
+          birth_date = CASE WHEN birth_date IS NULL THEN NULL ELSE substr(birth_date, 1, 4) || '-01-01' END, display_prefs = '{}',
+          status = 'archived', archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE id = ?`).run(isoNow(), isoNow(), u.id);
+      db.prepare('DELETE FROM notification WHERE recipient_id = ?').run(u.id);
+      db.prepare("DELETE FROM notification WHERE json_extract(payload, '$.childId') = ?").run(u.id);
+      db.prepare('DELETE FROM user_permission WHERE user_id = ?').run(u.id);
+    }
+    // Missions et habitudes données seulement à l'enfant invité : archivées.
+    db.prepare(`UPDATE task SET status = 'archived', archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE status <> 'archived'
+        AND id IN (SELECT task_id FROM task_assignee WHERE child_id = ?)
+        AND NOT EXISTS (SELECT 1 FROM task_assignee a WHERE a.task_id = task.id AND a.child_id <> ? AND a.removed_at IS NULL)`)
+      .run(isoNow(), isoNow(), s.child_id, s.child_id);
+    db.prepare('UPDATE guest_stay SET purged_at = ? WHERE id = ?').run(isoNow(), s.id);
+    audit(db, { familyId: s.family_id, actorId, action: 'guest.purge', entityType: 'guest_stay', entityId: s.id });
+  })();
+}
+
+/** Chaque minute : ouverture et fermeture des comptes, ticket de départ, effacement un mois après. */
+export function runGuests(db: DB, print: PrintService | null, dataDir: string, now = new Date()): void {
+  const stays = db.prepare('SELECT * FROM guest_stay WHERE purged_at IS NULL').all() as StayRow[];
+  for (const s of stays) {
+    const nowL = nowLocal(familyTimezone(db, s.family_id), now);
+    const today = nowL.slice(0, 10);
+    if (today >= purgeDate(s)) { purgeStay(db, dataDir, s, null); continue; }
+    syncStay(db, s, today);
+    if (print && ticketDue(s, nowL)) printGuestTicket(db, print, s, 'auto', null);
+  }
+}

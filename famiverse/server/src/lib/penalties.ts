@@ -60,7 +60,7 @@ export function sweepMissed(db: DB, now = new Date()): number {
     // Les occurrences d'avant la mise en service (deux jours de marge pour l'heure limite) ne sont même pas examinées.
     const rows = db.prepare(`SELECT o.id, o.child_id, o.scheduled_date, o.due_at, o.status, o.title_snapshot, u.first_name
       FROM occurrence o JOIN task t ON t.id = o.task_id JOIN user u ON u.id = o.child_id
-      WHERE t.family_id = ? AND o.status IN ('planned','rejected') AND t.status = 'active' AND u.status = 'active'
+      WHERE t.family_id = ? AND o.status IN ('planned','rejected') AND t.status = 'active' AND u.status = 'active' AND u.guest_stay_id IS NULL
         AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL) AND o.optional = 0 AND t.counts_missed = 1
         AND NOT EXISTS (SELECT 1 FROM pause p JOIN pause_child pc ON pc.pause_id = p.id
           WHERE pc.child_id = o.child_id AND o.scheduled_date BETWEEN p.date_from AND p.date_to)

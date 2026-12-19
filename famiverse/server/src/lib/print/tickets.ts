@@ -163,3 +163,48 @@ export function testTicket(settings: { density: string; autoCut: boolean }): Tic
     ],
   };
 }
+
+/** Textes du ticket de départ d'un enfant invité. */
+const GUEST_T = {
+  fr: {
+    bravo: 'Bravo {name} !', thanks: 'Merci pour ta visite 💜', stay: 'Séjour du {from} au {to}',
+    done: 'Missions réussies', coins: 'Pièces gagnées', xp: 'XP gagnés',
+    proud: 'Tu as été formidable, on est fiers de toi ! 🌟', encourage: 'Merci d’avoir joué avec nous, tu feras encore mieux la prochaine fois ! 💪',
+    back: 'Reviens vite nous voir !',
+  },
+  ar: {
+    bravo: 'أحسنت يا {name}!', thanks: 'شكرًا على زيارتك 💜', stay: 'الإقامة من {from} إلى {to}',
+    done: 'المهام الناجحة', coins: 'القطع المكتسبة', xp: 'نقاط الخبرة المكتسبة',
+    proud: 'كنت رائعًا، نحن فخورون بك! 🌟', encourage: 'شكرًا لأنك لعبت معنا، ستفعل أفضل في المرة القادمة! 💪',
+    back: 'عد لزيارتنا قريبًا!',
+  },
+};
+
+/** Ticket « Bravo » (ou d'encouragement) remis à l'enfant invité avant son départ. */
+export function guestTicket(db: DB, childId: number, stay: { date_from: string; date_to: string }): TicketSpec {
+  const c = child(db, childId);
+  const loc: Locale = c.locale === 'ar' ? 'ar' : 'fr';
+  const tx = GUEST_T[loc];
+  const tz = familyTimezone(db, c.family_id);
+  const from = localMidnightUtc(stay.date_from, tz), to = localMidnightUtc(addDays(stay.date_to, 1), tz);
+  const done = (db.prepare(`SELECT COUNT(*) AS n FROM occurrence WHERE child_id = ? AND status = 'validated' AND scheduled_date BETWEEN ? AND ?`)
+    .get(childId, stay.date_from, stay.date_to) as { n: number }).n;
+  const sum = (cur: 'coins' | 'xp') => (db.prepare(`SELECT COALESCE(SUM(CASE direction WHEN 'credit' THEN amount ELSE 0 END), 0) AS n FROM ledger_entry
+      WHERE child_id = ? AND currency = ? AND created_at >= ? AND created_at < ?`).get(childId, cur, from, to) as { n: number }).n;
+  const short = (d: string) => new Intl.DateTimeFormat(loc === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    .format(new Date(`${d}T12:00:00Z`));
+  const blocks: Block[] = [
+    { t: 'title', text: fill(tx.bravo, { name: c.first_name }) },
+    { t: 'subtitle', text: tx.thanks },
+    { t: 'small', text: fill(tx.stay, { from: short(stay.date_from), to: short(stay.date_to) }) },
+    { t: 'divider' },
+    { t: 'row', label: `✅ ${tx.done}`, value: String(done), bold: true },
+    { t: 'row', label: `🪙 ${tx.coins}`, value: String(sum('coins')), bold: true },
+    { t: 'row', label: `⚡ ${tx.xp}`, value: String(sum('xp')), bold: true },
+    ...levelBlocks(db, childId, T[loc], loc),
+    { t: 'divider' },
+    { t: 'text', text: done > 0 ? tx.proud : tx.encourage },
+    { t: 'space', h: 10 }, { t: 'center', text: tx.back },
+  ];
+  return { header: true, rtl: loc === 'ar', blocks };
+}
