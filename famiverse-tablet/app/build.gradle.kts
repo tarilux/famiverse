@@ -19,8 +19,8 @@ android {
         applicationId = "com.famiverse.tablet"
         minSdk = 28 // Redmi Pad SE 8.7 4G : Android 14
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     signingConfigs {

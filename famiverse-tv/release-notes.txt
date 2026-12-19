@@ -1,1 +1,1 @@
-Nouveau style : chaque diapo est une carte colorée avec un petit titre (Vacances, Anniversaire, Nouveau niveau…), et l'heure en petit en bas de la carte.
+Nouvelle icône : le logo de FAMIVERSE avec « TV », et une nouvelle bannière dans le menu de la télé. Diapos en cartes colorées avec un petit titre et l'heure en bas.

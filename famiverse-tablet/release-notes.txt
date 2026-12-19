@@ -1,1 +1,1 @@
-Réveil par la caméra seulement quand quelqu'un est près de la tablette (environ 70 cm par défaut), réglable dans 📺 Télé.
+Nouvelle icône : le logo de FAMIVERSE avec « TAB ».

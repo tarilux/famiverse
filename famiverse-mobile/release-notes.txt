@@ -1,1 +1,1 @@
-À la maison, l'appli passe par le Wi-Fi, sans Tailscale. Dehors, elle passe par Tailscale et demande de l'activer s'il est éteint. Le code PIN se tape une fois de chaque façon.
+Nouvelle icône : le logo de FAMIVERSE, le même que celui de l'appli web.

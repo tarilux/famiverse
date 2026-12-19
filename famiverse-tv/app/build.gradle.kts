@@ -20,8 +20,8 @@ android {
         applicationId = "com.famiverse.tv"
         minSdk = 26 // Mi Box S 1re génération : Android 8.1 puis 9
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.5.0"
     }
 
     signingConfigs {
