@@ -179,7 +179,9 @@ export function occDto(o: OccRow) {
 export const taskPhotoUrl = (taskId: number, p: string | null) => (p ? `/api/tasks/${taskId}/photo?v=${encodeURIComponent(p.split('/').pop()!)}` : null);
 
 function taskDto(db: DB, t: TaskRow & Record<string, unknown>) {
-  const kids = db.prepare('SELECT child_id FROM task_assignee WHERE task_id = ? AND removed_at IS NULL').all(t.id) as { child_id: number }[];
+  // Un compte archivé n'apparaît pas dans le formulaire : on ne le renvoie pas non plus (il bloquerait l'enregistrement).
+  const kids = db.prepare(`SELECT a.child_id FROM task_assignee a JOIN user u ON u.id = a.child_id
+      WHERE a.task_id = ? AND a.removed_at IS NULL AND u.status <> 'archived'`).all(t.id) as { child_id: number }[];
   return {
     id: t.id, kind: t.kind, templateId: t.template_id ?? null, title: j(t.title), description: j(t.description as string | null),
     categoryId: t.category_id ?? null, coins: t.coins, xp: t.xp, tags: j(t.tags as string), recurrence: j(t.recurrence),

@@ -134,7 +134,7 @@ export function MissionForm({ kind = 'mission' }: { kind?: Kind }) {
           setTask(tk);
           setF({
             templateId: tk.templateId, titleFr: tk.title.fr ?? '', titleAr: tk.title.ar ?? '', descFr: tk.description?.fr ?? '', descAr: tk.description?.ar ?? '',
-            categoryId: tk.categoryId, coins: tk.coins, xp: tk.xp, childIds: tk.childIds, recType: tk.recurrence.type,
+            categoryId: tk.categoryId, coins: tk.coins, xp: tk.xp, childIds: tk.childIds.filter((cid) => c.children.some((k) => k.id === cid)), recType: tk.recurrence.type,
             days: tk.recurrence.type === 'weekly' ? tk.recurrence.days : [], startDate: tk.startDate, endDate: tk.endDate ?? '', dueTime: tk.dueTime ?? '',
             dayMoment: (tk.dayMoment as DayMoment | null) ?? '', weeklyTarget: tk.weeklyTarget ? String(tk.weeklyTarget) : '', autoValidate: tk.autoValidate,
             optional: tk.optional, countsMissed: tk.countsMissed, picto: tk.picto ?? '',

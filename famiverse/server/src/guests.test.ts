@@ -174,4 +174,22 @@ describe('Missions des invités copiées d’un enfant de la famille', () => {
     // Le modèle doit être un enfant de la famille.
     expect((await call('PATCH', `/api/guests/${r.json.stay.id}`, f.papa, { modelChildId: yanis })).status).toBe(400);
   });
+
+  it('un invité effacé quitte les missions partagées : elles restent modifiables', async () => {
+    const db = kit.ctx.db;
+    const t = (await call('POST', '/api/tasks', f.papa, { startDate: today, coins: 2, xp: 2, title: { fr: 'Ranger le salon' }, recurrence: { type: 'daily' }, childIds: [f.linaId] })).json.task;
+    const r = await newGuest({ modelChildId: f.linaId, parent: null, child: { firstName: 'Ilyes', birthDate: '2016-03-03', pin: '4321' } });
+    const ilyes = r.json.stay.child.id;
+    expect((await call('GET', `/api/tasks/${t.id}`, f.papa)).json.task.childIds).toEqual(expect.arrayContaining([f.linaId, ilyes]));
+    expect((await call('DELETE', `/api/guests/${r.json.stay.id}`, f.papa)).status).toBe(200);
+    expect((db.prepare('SELECT COUNT(*) n FROM task_assignee WHERE child_id = ? AND removed_at IS NULL').get(ilyes) as { n: number }).n).toBe(0);
+    expect((await call('GET', `/api/tasks/${t.id}`, f.papa)).json.task.childIds).toEqual([f.linaId]);
+    // Cas déjà présent sur le Pi (invité effacé avant la correction) : caché dans la liste, puis retiré à l'enregistrement.
+    db.prepare('UPDATE task_assignee SET removed_at = NULL WHERE task_id = ? AND child_id = ?').run(t.id, ilyes);
+    const got = (await call('GET', `/api/tasks/${t.id}`, f.papa)).json.task;
+    expect(got.childIds).toEqual([f.linaId]);
+    const saved = await call('PATCH', `/api/tasks/${t.id}`, f.papa, { coins: 3, childIds: got.childIds });
+    expect(saved.status).toBe(200);
+    expect(saved.json.task.childIds).toEqual([f.linaId]);
+  });
 });

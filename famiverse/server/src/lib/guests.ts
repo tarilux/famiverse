@@ -81,6 +81,9 @@ export function purgeStay(db: DB, dataDir: string, s: StayRow, actorId: number |
         AND id IN (SELECT task_id FROM task_assignee WHERE child_id = ?)
         AND NOT EXISTS (SELECT 1 FROM task_assignee a WHERE a.task_id = task.id AND a.child_id <> ? AND a.removed_at IS NULL)`)
       .run(isoNow(), isoNow(), s.child_id, s.child_id);
+    // L'enfant effacé quitte aussi les missions partagées : sinon il y reste caché et bloque leur modification.
+    db.prepare(`UPDATE task_assignee SET removed_at = ? WHERE removed_at IS NULL
+        AND child_id IN (SELECT id FROM user WHERE guest_stay_id = ?)`).run(isoNow(), s.id);
     db.prepare('UPDATE guest_stay SET purged_at = ? WHERE id = ?').run(isoNow(), s.id);
     audit(db, { familyId: s.family_id, actorId, action: 'guest.purge', entityType: 'guest_stay', entityId: s.id });
   })();
