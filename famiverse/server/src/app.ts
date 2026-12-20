@@ -141,7 +141,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
       }
     }
     req.user = loadSessionUser(db, req.cookies[SESSION_COOKIE]);
-    if (req.user?.guestChildId != null && !guestParentAllowed(req.method, req.url)) throw new AppError(403, 'guest.forbidden');
+    if (req.user?.guestParent && !guestParentAllowed(req.method, req.url)) throw new AppError(403, 'guest.forbidden');
   });
 
   app.setErrorHandler((err, req, reply) => {

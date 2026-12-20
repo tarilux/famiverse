@@ -252,25 +252,29 @@ export interface Profile {
   level?: { number: number; name: Record<string, string>; xpThreshold: number; nextThreshold: number | null };
   permissions?: Record<Permission, boolean>;
   /** Invité (enfant ou parent) : dates du séjour. */
-  guest?: { stayId: number; dateFrom: string; dateTo: string; childId: number } | null;
+  guest?: { stayId: number; dateFrom: string; dateTo: string; childIds: number[] } | null;
 }
 
 export type GuestTicket = 'morning' | 'evening' | 'manual';
+/** Un enfant du séjour (frères et sœurs : plusieurs par séjour, un seul parent invité — Papa, 20 déc. 2026). */
+export type GuestChild = Profile & { modelChildId: number | null; ticketPrintedAt: string | null };
 export interface GuestStay {
-  id: number; dateFrom: string; dateTo: string; ticket: GuestTicket; ticketPrintedAt: string | null; modelChildId: number | null;
-  state: 'upcoming' | 'active' | 'ended'; purgeOn: string; child: Profile; parent: { id: number; firstName: string; locale: Locale } | null;
+  id: number; dateFrom: string; dateTo: string; ticket: GuestTicket;
+  state: 'upcoming' | 'active' | 'ended'; purgeOn: string; children: GuestChild[]; parent: { id: number; firstName: string; locale: Locale } | null;
 }
+export interface GuestChildIn { firstName: string; firstNameAr?: string | null; birthDate: string; locale: Locale; avatarKey: string | null; pin: string; modelChildId: number | null }
 export interface GuestCreate {
-  child: { firstName: string; firstNameAr?: string | null; birthDate: string; locale: Locale; avatarKey: string | null; pin: string };
+  children: GuestChildIn[];
   parent: { firstName: string; locale: Locale; pin: string } | null;
-  dateFrom: string; dateTo: string; ticket: GuestTicket; modelChildId: number | null;
+  dateFrom: string; dateTo: string; ticket: GuestTicket;
 }
 export interface GuestOcc { id: number; date: string; status: string; title: Text; coins: number; xp: number; submittedAt: string | null }
-export interface GuestOverview {
-  child: Profile; stay: { dateFrom: string; dateTo: string }; balance: { xp: number; coins: number };
+export interface GuestOverviewChild {
+  child: Profile; balance: { xp: number; coins: number };
   level: { number: number; name: Record<string, string>; xpThreshold: number; nextThreshold: number | null };
   pending: GuestOcc[]; today: GuestOcc[];
 }
+export interface GuestOverview { stay: { dateFrom: string; dateTo: string }; children: GuestOverviewChild[] }
 
 export interface Family { id: number; name: string; defaultLocale: Locale; timezone: string }
 
@@ -416,9 +420,13 @@ export const api = {
   parents: () => request<{ parents: Profile[] }>('GET', '/api/parents'),
   guests: () => request<{ today: string; stays: GuestStay[] }>('GET', '/api/guests'),
   createGuest: (b: GuestCreate) => request<{ stay: GuestStay }>('POST', '/api/guests', b),
-  updateGuest: (id: number, b: Partial<{ dateFrom: string; dateTo: string; ticket: GuestTicket; parent: GuestCreate['parent']; parentPin: string; modelChildId: number | null }>) =>
+  updateGuest: (id: number, b: Partial<{ dateFrom: string; dateTo: string; ticket: GuestTicket; parent: GuestCreate['parent']; parentPin: string }>) =>
     request<{ stay: GuestStay }>('PATCH', `/api/guests/${id}`, b),
-  printGuestTicket: (id: number) => request<{ jobId: number }>('POST', `/api/guests/${id}/ticket`),
+  addGuestChild: (id: number, b: GuestChildIn) => request<{ stay: GuestStay; childId: number }>('POST', `/api/guests/${id}/children`, b),
+  updateGuestChild: (id: number, childId: number, b: { modelChildId: number | null }) =>
+    request<{ stay: GuestStay }>('PATCH', `/api/guests/${id}/children/${childId}`, b),
+  printGuestTicket: (id: number, childId?: number) =>
+    request<{ jobId: number; jobIds: number[] }>('POST', `/api/guests/${id}/ticket`, childId ? { childId } : {}),
   deleteGuest: (id: number) => request<{ ok: true }>('DELETE', `/api/guests/${id}`),
   guestOverview: () => request<GuestOverview>('GET', '/api/guest/overview'),
   createParent: (b: { firstName: string; firstNameAr?: string | null; pin: string; locale: Locale }) => request<{ parent: Profile }>('POST', '/api/parents', b),

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { api, type GuestOverview, type GuestStay, type GuestTicket, type Profile } from '../api';
+import { api, type GuestChildIn, type GuestOverview, type GuestOverviewChild, type GuestStay, type GuestTicket, type Profile } from '../api';
 import { Logo } from '../components/Logo';
 import { Alert, Avatar, AvatarPicker, Confirm, LanguageSwitch, useErrorText } from '../components/ui';
 import { useI18n, type Locale } from '../i18n';
@@ -10,8 +10,10 @@ import { LevelCard } from './Home';
 
 /**
  * Enfants et parents invités (décisions de Papa, 19 déc. 2026) : les administrateurs créent le séjour (dates de début et de fin),
- * l'enfant invité participe comme les autres ; le parent invité suit et valide seulement son enfant ;
+ * l'enfant invité participe comme les autres ; le parent invité suit et valide seulement ses enfants ;
  * ticket « Bravo » avant le départ ; tout est effacé un mois après.
+ * Frères et sœurs (Papa, 20 déc. 2026) : un séjour peut compter plusieurs enfants, aux mêmes dates, avec un seul parent ;
+ * chacun son enfant modèle et son ticket ; on peut ajouter un frère ou une sœur ensuite.
  */
 const TICKETS: GuestTicket[] = ['morning', 'evening', 'manual'];
 const fmt = (d: string, locale: Locale) =>
@@ -28,6 +30,7 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [editDates, setEditDates] = useState<{ id: number; from: string; to: string } | null>(null);
   const [addParent, setAddParent] = useState<{ id: number; firstName: string; pin: string } | null>(null);
+  const [sibling, setSibling] = useState<number | null>(null);
   const [erase, setErase] = useState<GuestStay | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [kids, setKids] = useState<Profile[]>([]);
@@ -39,6 +42,7 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
     setMsg(null);
     try { await fn(); if (ok) setMsg({ kind: 'ok', text: ok }); await load(); void refreshNames(); onChange?.(); } catch (e) { setMsg({ kind: 'error', text: errText(e) }); }
   }
+  const names = (s: GuestStay) => s.children.map((c) => nm(c.firstName)).join(', ');
 
   return (
     <section className="stack" style={{ gap: 12 }}>
@@ -52,30 +56,39 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
         onDone={() => { setAdding(false); setMsg({ kind: 'ok', text: t('guests.created') }); void load(); void refreshNames(); onChange?.(); }} />}
       {stays?.length === 0 && !adding && <p className="dim">{t('guests.none')}</p>}
       <div className="stack" style={{ gap: 10 }}>
-        {stays?.map((s) => (
+        {stays?.map((s) => {
+          const printed = s.children.every((c) => c.ticketPrintedAt);
+          return (
           <div key={s.id} className="card stack" style={{ gap: 10, opacity: s.state === 'ended' ? 0.7 : 1 }}>
-            <div className="row" style={{ gap: 12 }}>
-              <button type="button" className="btn ghost" style={{ padding: 0, border: 0 }} onClick={() => navigate(`/enfants/${s.child.id}`)} aria-label={nm(s.child.firstName)}>
-                <Avatar profile={s.child} size={52} /></button>
-              <div className="stack" style={{ gap: 2, flex: 1, minWidth: 180 }}>
-                <b>{nm(s.child.firstName)} <span className={`chip ${s.state === 'active' ? 'ok' : ''}`}>{t(`guests.state.${s.state}`)}</span></b>
-                <span className="small">{t('guests.dates', { from: fmt(s.dateFrom, locale), to: fmt(s.dateTo, locale) })}</span>
-                <span className="small dim">{s.parent ? t('guests.withParent', { name: s.parent.firstName }) : t('guests.noParent')}</span>
-                {s.state === 'ended' && <span className="small dim">{t('guests.purgeOn', { date: fmt(s.purgeOn, locale) })}</span>}
-              </div>
-              {s.child.balance && <b className="coin">🪙 {s.child.balance.coins}</b>}
+            <div className="stack" style={{ gap: 2 }}>
+              <b>{names(s)} <span className={`chip ${s.state === 'active' ? 'ok' : ''}`}>{t(`guests.state.${s.state}`)}</span></b>
+              <span className="small">{t('guests.dates', { from: fmt(s.dateFrom, locale), to: fmt(s.dateTo, locale) })}</span>
+              <span className="small dim">{s.parent ? t('guests.withParent', { name: s.parent.firstName }) : t('guests.noParent')}</span>
+              {s.state === 'ended' && <span className="small dim">{t('guests.purgeOn', { date: fmt(s.purgeOn, locale) })}</span>}
             </div>
+            {s.children.map((c) => (
+              <div key={c.id} className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                <button type="button" className="btn ghost" style={{ padding: 0, border: 0 }} onClick={() => navigate(`/enfants/${c.id}`)} aria-label={nm(c.firstName)}>
+                  <Avatar profile={c} size={44} /></button>
+                <div className="stack" style={{ gap: 2, flex: 1, minWidth: 160 }}>
+                  <b>{nm(c.firstName)}{c.balance && <span className="coin small" style={{ marginInlineStart: 8 }}>🪙 {c.balance.coins}</span>}</b>
+                  {c.ticketPrintedAt && <span className="small dim">✔️ {t('guests.ticketPrinted')}</span>}
+                </div>
+                {s.state !== 'ended' && <label className="field" style={{ margin: 0, minWidth: 180 }}><span className="small">🎯 {t('guests.model')}</span>
+                  <select className="input" value={c.modelChildId ?? ''} onChange={(e) => void run(() => api.updateGuestChild(s.id, c.id, { modelChildId: e.target.value ? Number(e.target.value) : null }), t('common.saved'))}>
+                    <option value="">{t('guests.modelNone')}</option>
+                    {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}</option>)}
+                  </select></label>}
+              </div>
+            ))}
             <label className="field" style={{ margin: 0 }}><span>🎫 {t('guests.ticket')}</span>
               <select className="input" value={s.ticket} onChange={(e) => void run(() => api.updateGuest(s.id, { ticket: e.target.value as GuestTicket }), t('common.saved'))}>
                 {TICKETS.map((k) => <option key={k} value={k}>{t(`guests.ticket.${k}`)}</option>)}
               </select></label>
-            {s.state !== 'ended' && <label className="field" style={{ margin: 0 }}><span>🎯 {t('guests.model')}</span>
-              <select className="input" value={s.modelChildId ?? ''} onChange={(e) => void run(() => api.updateGuest(s.id, { modelChildId: e.target.value ? Number(e.target.value) : null }), t('common.saved'))}>
-                <option value="">{t('guests.modelNone')}</option>
-                {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}</option>)}
-              </select></label>}
-            {s.ticketPrintedAt && <span className="small dim">✔️ {t('guests.ticketPrinted')}</span>}
-            {editDates?.id === s.id ? (
+            {sibling === s.id ? (
+              <SiblingForm stay={s} kids={kids} today={today} onCancel={() => setSibling(null)}
+                onDone={() => { setSibling(null); setMsg({ kind: 'ok', text: t('guests.siblingAdded') }); void load(); void refreshNames(); onChange?.(); }} />
+            ) : editDates?.id === s.id ? (
               <form className="row" style={{ gap: 8, flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); const d = editDates; setEditDates(null);
                 void run(() => api.updateGuest(s.id, { dateFrom: d.from, dateTo: d.to }), t('common.saved')); }}>
                 <label className="field" style={{ margin: 0 }}><span>{t('guests.from')}</span>
@@ -99,37 +112,81 @@ export function GuestsSection({ onChange }: { onChange?: () => void }) {
             ) : (
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                 {s.state !== 'upcoming' && <button type="button" className="btn ghost small" onClick={() => void run(() => api.printGuestTicket(s.id), t('guests.ticketSent'))}>
-                  🖨️ {s.ticketPrintedAt ? t('guests.reprint') : t('guests.printNow')}</button>}
+                  🖨️ {s.children.length > 1 ? t(printed ? 'guests.reprintAll' : 'guests.printAll', { n: s.children.length }) : printed ? t('guests.reprint') : t('guests.printNow')}</button>}
+                {s.state !== 'ended' && s.children.length < 8 && <button type="button" className="btn ghost small" onClick={() => { setSibling(s.id); setMsg(null); }}>＋ {t('guests.addSibling')}</button>}
                 {s.state !== 'ended' && <button type="button" className="btn ghost small" onClick={() => setEditDates({ id: s.id, from: s.dateFrom, to: s.dateTo })}>📅 {t('guests.changeDates')}</button>}
                 {!s.parent && s.state !== 'ended' && <button type="button" className="btn ghost small" onClick={() => setAddParent({ id: s.id, firstName: '', pin: '' })}>＋ {t('guests.addParent')}</button>}
                 <button type="button" className="btn ghost small danger" onClick={() => setErase(s)}>🗑️ {t('guests.eraseNow')}</button>
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
-      {erase && <Confirm message={t('guests.confirmErase', { name: nm(erase.child.firstName) })} onCancel={() => setErase(null)}
+      {erase && <Confirm message={t('guests.confirmErase', { name: names(erase) })} onCancel={() => setErase(null)}
         onConfirm={() => { const s = erase; setErase(null); void run(() => api.deleteGuest(s.id), t('guests.erased')); }} />}
     </section>
   );
 }
 
+type ChildDraft = { firstName: string; firstNameAr: string; birthDate: string; locale: Locale; avatarKey: string | null; pin: string; model: string; modelTouched: boolean };
+const emptyChild = (locale: Locale): ChildDraft => ({ firstName: '', firstNameAr: '', birthDate: '', locale, avatarKey: null, pin: '', model: '', modelTouched: false });
+
+/** Par défaut, l'enfant modèle est l'enfant de la famille dont l'âge est le plus proche (modifiable). */
+function modelOf(c: ChildDraft, kids: Profile[]): string {
+  if (c.modelTouched) return c.model;
+  const b = Date.parse(c.birthDate);
+  const withAge = kids.filter((k) => k.birthDate);
+  if (!c.birthDate || !withAge.length || Number.isNaN(b)) return kids[0] ? String(kids[0].id) : '';
+  return String(withAge.reduce((a, k) => (Math.abs(Date.parse(k.birthDate!) - b) < Math.abs(Date.parse(a.birthDate!) - b) ? k : a)).id);
+}
+const childIn = (c: ChildDraft, kids: Profile[]): GuestChildIn => {
+  const m = modelOf(c, kids);
+  return { firstName: c.firstName, firstNameAr: c.firstNameAr.trim() || null, birthDate: c.birthDate, locale: c.locale, avatarKey: c.avatarKey, pin: c.pin, modelChildId: m ? Number(m) : null };
+};
+
+function LangSelect({ value, onChange }: { value: Locale; onChange: (l: Locale) => void }) {
+  const { t } = useI18n();
+  return (
+    <select className="input" value={value} onChange={(e) => onChange(e.target.value as Locale)}>
+      <option value="fr">{t('lang.fr')}</option><option value="ar">{t('lang.ar')}</option>
+    </select>
+  );
+}
+
+/** Les champs d'un enfant invité (prénom, âge, code, langue, avatar, enfant modèle). */
+function ChildFields({ c, set, kids, today }: { c: ChildDraft; set: (c: ChildDraft) => void; kids: Profile[]; today: string }) {
+  const { t, nm } = useI18n();
+  return (<>
+    <div className="grid2">
+      <label className="field"><span>{t('children.firstName')}</span>
+        <input className="input" required maxLength={40} value={c.firstName} onChange={(e) => set({ ...c, firstName: e.target.value })} /></label>
+      <label className="field"><span>{t('children.firstNameAr')}</span>
+        <input className="input" dir="rtl" lang="ar" maxLength={40} value={c.firstNameAr} onChange={(e) => set({ ...c, firstNameAr: e.target.value })} /></label>
+      <label className="field"><span>{t('children.birthDate')}</span>
+        <input className="input" type="date" required max={today} value={c.birthDate} onChange={(e) => set({ ...c, birthDate: e.target.value })} /></label>
+      <label className="field"><span>{t('children.pin')}</span>
+        <input className="input" type="password" inputMode="numeric" pattern="\d{4,6}" minLength={4} maxLength={6} required autoComplete="new-password"
+          value={c.pin} onChange={(e) => set({ ...c, pin: digits(e.target.value) })} /></label>
+      <label className="field"><span>{t('common.language')}</span><LangSelect value={c.locale} onChange={(l) => set({ ...c, locale: l })} /></label>
+    </div>
+    <div className="field"><span className="dim">{t('children.avatar')}</span>
+      <AvatarPicker value={c.avatarKey} onChange={(k) => set({ ...c, avatarKey: k })} /></div>
+    <label className="field"><span>🎯 {t('guests.model')}</span>
+      <select className="input" value={modelOf(c, kids)} onChange={(e) => set({ ...c, model: e.target.value, modelTouched: true })}>
+        <option value="">{t('guests.modelNone')}</option>
+        {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}{k.age != null ? ` (${t('children.age', { n: k.age })})` : ''}</option>)}
+      </select></label>
+  </>);
+}
+
 function GuestForm({ today, kids, onCancel, onDone }: { today: string; kids: Profile[]; onCancel: () => void; onDone: () => void }) {
-  const { t, locale, nm } = useI18n();
+  const { t, locale } = useI18n();
   const errText = useErrorText();
+  const [children, setChildren] = useState<ChildDraft[]>([emptyChild(locale)]);
   const [f, setF] = useState({
-    firstName: '', firstNameAr: '', birthDate: '', childLocale: locale as Locale, avatarKey: null as string | null, pin: '',
     withParent: true, parentName: '', parentPin: '', parentLocale: locale as Locale, dateFrom: today, dateTo: today, ticket: 'morning' as GuestTicket,
-    model: '' as string, modelTouched: false,
   });
-  // Par défaut : l'enfant de la famille dont l'âge est le plus proche (modifiable).
-  const closest = (birth: string) => {
-    const b = Date.parse(birth);
-    const withAge = kids.filter((k) => k.birthDate);
-    if (!withAge.length || Number.isNaN(b)) return kids[0] ? String(kids[0].id) : '';
-    return String(withAge.reduce((a, k) => (Math.abs(Date.parse(k.birthDate!) - b) < Math.abs(Date.parse(a.birthDate!) - b) ? k : a)).id);
-  };
-  const model = f.modelTouched ? f.model : (f.birthDate ? closest(f.birthDate) : (kids[0] ? String(kids[0].id) : ''));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
@@ -137,18 +194,13 @@ function GuestForm({ today, kids, onCancel, onDone }: { today: string; kids: Pro
     setBusy(true); setError('');
     try {
       await api.createGuest({
-        child: { firstName: f.firstName, firstNameAr: f.firstNameAr.trim() || null, birthDate: f.birthDate, locale: f.childLocale, avatarKey: f.avatarKey, pin: f.pin },
+        children: children.map((c) => childIn(c, kids)),
         parent: f.withParent ? { firstName: f.parentName, locale: f.parentLocale, pin: f.parentPin } : null,
-        dateFrom: f.dateFrom, dateTo: f.dateTo, ticket: f.ticket, modelChildId: model ? Number(model) : null,
+        dateFrom: f.dateFrom, dateTo: f.dateTo, ticket: f.ticket,
       });
       onDone();
     } catch (err) { setError(errText(err)); } finally { setBusy(false); }
   }
-  const lang = (v: Locale, set: (l: Locale) => void) => (
-    <select className="input" value={v} onChange={(e) => set(e.target.value as Locale)}>
-      <option value="fr">{t('lang.fr')}</option><option value="ar">{t('lang.ar')}</option>
-    </select>
-  );
   return (
     <form className="card stack" onSubmit={submit}>
       <h3 style={{ margin: 0 }}>🎒 {t('guests.new')}</h3>
@@ -158,26 +210,16 @@ function GuestForm({ today, kids, onCancel, onDone }: { today: string; kids: Pro
         <label className="field"><span>{t('guests.to')}</span>
           <input className="input" type="date" required min={f.dateFrom > today ? f.dateFrom : today} value={f.dateTo} onChange={(e) => setF({ ...f, dateTo: e.target.value })} /></label>
       </div>
-      <h4 style={{ margin: 0 }}>🧒 {t('guests.child')}</h4>
-      <div className="grid2">
-        <label className="field"><span>{t('children.firstName')}</span>
-          <input className="input" required maxLength={40} value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></label>
-        <label className="field"><span>{t('children.firstNameAr')}</span>
-          <input className="input" dir="rtl" lang="ar" maxLength={40} value={f.firstNameAr} onChange={(e) => setF({ ...f, firstNameAr: e.target.value })} /></label>
-        <label className="field"><span>{t('children.birthDate')}</span>
-          <input className="input" type="date" required max={today} value={f.birthDate} onChange={(e) => setF({ ...f, birthDate: e.target.value })} /></label>
-        <label className="field"><span>{t('children.pin')}</span>
-          <input className="input" type="password" inputMode="numeric" pattern="\d{4,6}" minLength={4} maxLength={6} required autoComplete="new-password"
-            value={f.pin} onChange={(e) => setF({ ...f, pin: digits(e.target.value) })} /></label>
-        <label className="field"><span>{t('common.language')}</span>{lang(f.childLocale, (l) => setF({ ...f, childLocale: l }))}</label>
-      </div>
-      <div className="field"><span className="dim">{t('children.avatar')}</span>
-        <AvatarPicker value={f.avatarKey} onChange={(k) => setF({ ...f, avatarKey: k })} /></div>
-      <label className="field"><span>🎯 {t('guests.model')}</span>
-        <select className="input" value={model} onChange={(e) => setF({ ...f, model: e.target.value, modelTouched: true })}>
-          <option value="">{t('guests.modelNone')}</option>
-          {kids.map((k) => <option key={k.id} value={k.id}>{nm(k.firstName)}{k.age != null ? ` (${t('children.age', { n: k.age })})` : ''}</option>)}
-        </select></label>
+      {children.map((c, i) => (
+        <div key={i} className="stack" style={{ gap: 8 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <h4 style={{ margin: 0 }}>🧒 {children.length > 1 ? t('guests.childN', { n: i + 1 }) : t('guests.child')}</h4>
+            {children.length > 1 && <button type="button" className="btn ghost small danger" onClick={() => setChildren(children.filter((_, j) => j !== i))}>✕ {t('guests.removeChild')}</button>}
+          </div>
+          <ChildFields c={c} kids={kids} today={today} set={(n) => setChildren(children.map((x, j) => (j === i ? n : x)))} />
+        </div>
+      ))}
+      {children.length < 8 && <div><button type="button" className="btn ghost" onClick={() => setChildren([...children, emptyChild(locale)])}>＋ {t('guests.addChild')}</button></div>}
       <p className="dim small" style={{ margin: 0 }}>{t('guests.modelHelp')}</p>
       <label className="check"><input type="checkbox" checked={f.withParent} onChange={(e) => setF({ ...f, withParent: e.target.checked })} />👤 {t('guests.withParentQ')}</label>
       {f.withParent && (
@@ -187,7 +229,7 @@ function GuestForm({ today, kids, onCancel, onDone }: { today: string; kids: Pro
           <label className="field"><span>{t('guests.parentPin')}</span>
             <input className="input" type="password" inputMode="numeric" pattern="\d{4,6}" minLength={4} maxLength={6} required autoComplete="new-password"
               value={f.parentPin} onChange={(e) => setF({ ...f, parentPin: digits(e.target.value) })} /></label>
-          <label className="field"><span>{t('common.language')}</span>{lang(f.parentLocale, (l) => setF({ ...f, parentLocale: l }))}</label>
+          <label className="field"><span>{t('common.language')}</span><LangSelect value={f.parentLocale} onChange={(l) => setF({ ...f, parentLocale: l })} /></label>
         </div>
       )}
       <p className="dim small" style={{ margin: 0 }}>{t('guests.parentHelp')}</p>
@@ -204,9 +246,34 @@ function GuestForm({ today, kids, onCancel, onDone }: { today: string; kids: Pro
   );
 }
 
-/** Page unique du parent invité : la progression de son enfant et ses missions à valider. */
+/** Ajouter un frère ou une sœur à un séjour déjà créé (mêmes dates, même parent). */
+function SiblingForm({ stay, kids, today, onCancel, onDone }: { stay: GuestStay; kids: Profile[]; today: string; onCancel: () => void; onDone: () => void }) {
+  const { t, locale } = useI18n();
+  const errText = useErrorText();
+  const [c, setC] = useState<ChildDraft>(emptyChild(locale));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try { await api.addGuestChild(stay.id, childIn(c, kids)); onDone(); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+  }
+  return (
+    <form className="stack" style={{ gap: 8 }} onSubmit={submit}>
+      <h4 style={{ margin: 0 }}>🧒 {t('guests.siblingTitle')}</h4>
+      <ChildFields c={c} set={setC} kids={kids} today={today} />
+      <Alert kind="error">{error}</Alert>
+      <div className="row">
+        <button className="btn gold small" disabled={busy}>{t('guests.addSibling')}</button>
+        <button type="button" className="btn ghost small" onClick={onCancel}>{t('common.cancel')}</button>
+      </div>
+    </form>
+  );
+}
+
+/** Page unique du parent invité : la progression de ses enfants et leurs missions à valider. */
 export function GuestParentApp() {
-  const { t, tr, nm, locale } = useI18n();
+  const { t, locale } = useI18n();
   const { user, logout, setUser } = useSession();
   const errText = useErrorText();
   const [o, setO] = useState<GuestOverview | null>(null);
@@ -222,7 +289,6 @@ export function GuestParentApp() {
     try { await fn(); setMsg({ kind: 'ok', text: ok }); await load(); } catch (e) { setMsg({ kind: 'error', text: errText(e) }); }
   }
   if (!user) return null;
-  const statusIco = (s: string) => ({ validated: '✅', submitted: '⏳', rejected: '🔁', missed: '⌛' } as Record<string, string>)[s] ?? '⬜';
   return (
     <div className="kid-ui">
       <header className="topbar">
@@ -235,49 +301,49 @@ export function GuestParentApp() {
       </header>
       <main className="shell stack" style={{ gap: 16 }}>
         <h1 style={{ margin: 0 }}>{t('guests.hello', { name: user.firstName })}</h1>
+        {o && <span className="small dim">{t('guests.dates', { from: fmt(o.stay.dateFrom, locale), to: fmt(o.stay.dateTo, locale) })}</span>}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-        {!o ? <p className="dim">{t('common.loading')}</p> : (<>
-          <section className="card stack">
-            <div className="row" style={{ gap: 12 }}>
-              <Avatar profile={o.child} size={64} />
-              <div className="stack" style={{ gap: 2 }}>
-                <h2 style={{ margin: 0 }}>{nm(o.child.firstName)}</h2>
-                <span className="small dim">{t('guests.dates', { from: fmt(o.stay.dateFrom, locale), to: fmt(o.stay.dateTo, locale) })}</span>
-              </div>
-            </div>
-            <div className="row">
-              <div className="stat"><b className="coin">🪙 {o.balance.coins}</b><span>{t('child.coins')}</span></div>
-              <div className="stat"><b className="xp">⚡ {o.balance.xp}</b><span>{t('child.xp')}</span></div>
-            </div>
-            {o.child.level && o.child.balance && <LevelCard child={o.child} />}
-          </section>
-          <section className="card stack">
-            <h2 style={{ margin: 0 }}>✅ {t('guests.toValidate')}</h2>
-            {o.pending.length === 0 ? <p className="dim" style={{ margin: 0 }}>{t('guests.nothingToValidate')}</p> : (<>
-              {o.pending.map((x) => (
-                <div key={x.id} className="occ-row">
-                  <div className="stack" style={{ gap: 2, flex: 1, minWidth: 160 }}>
-                    <b>{tr(x.title)}</b>
-                    <span className="small"><span className="coin">🪙 {x.coins}</span> · <span className="xp">⚡ {x.xp}</span></span>
-                  </div>
-                  <div className="row" style={{ gap: 6 }}>
-                    <button type="button" className="btn gold small" onClick={() => void act(() => api.validate([x.id]), t('guests.validated'))}>✅ {t('guests.validate')}</button>
-                    <button type="button" className="btn ghost small" onClick={() => void act(() => api.reject(x.id), t('guests.rejected'))}>🔁 {t('guests.redo')}</button>
-                  </div>
-                </div>
-              ))}
-              {o.pending.length > 1 && <div><button type="button" className="btn gold" onClick={() => void act(() => api.validate(o.pending.map((x) => x.id)), t('guests.validated'))}>
-                ✅ {t('guests.validateAll', { n: o.pending.length })}</button></div>}
-            </>)}
-          </section>
-          <section className="card stack">
-            <h2 style={{ margin: 0 }}>📋 {t('guests.todayMissions')}</h2>
-            {o.today.length === 0 ? <p className="dim" style={{ margin: 0 }}>{t('guests.noMissionToday')}</p> : o.today.map((x) => (
-              <div key={x.id} className="row" style={{ gap: 8 }}><span aria-hidden="true">{statusIco(x.status)}</span><span>{tr(x.title)}</span></div>
-            ))}
-          </section>
-        </>)}
+        {!o ? <p className="dim">{t('common.loading')}</p> : o.children.map((c) => <GuestChildCard key={c.child.id} c={c} act={act} />)}
       </main>
     </div>
+  );
+}
+
+function GuestChildCard({ c, act }: { c: GuestOverviewChild; act: (fn: () => Promise<unknown>, ok: string) => Promise<void> }) {
+  const { t, tr, nm } = useI18n();
+  const statusIco = (s: string) => ({ validated: '✅', submitted: '⏳', rejected: '🔁', missed: '⌛' } as Record<string, string>)[s] ?? '⬜';
+  return (
+    <section className="card stack">
+      <div className="row" style={{ gap: 12 }}>
+        <Avatar profile={c.child} size={64} />
+        <h2 style={{ margin: 0 }}>{nm(c.child.firstName)}</h2>
+      </div>
+      <div className="row">
+        <div className="stat"><b className="coin">🪙 {c.balance.coins}</b><span>{t('child.coins')}</span></div>
+        <div className="stat"><b className="xp">⚡ {c.balance.xp}</b><span>{t('child.xp')}</span></div>
+      </div>
+      {c.child.level && c.child.balance && <LevelCard child={c.child} />}
+      <h3 style={{ margin: 0 }}>✅ {t('guests.toValidate')}</h3>
+      {c.pending.length === 0 ? <p className="dim" style={{ margin: 0 }}>{t('guests.nothingToValidate')}</p> : (<>
+        {c.pending.map((x) => (
+          <div key={x.id} className="occ-row">
+            <div className="stack" style={{ gap: 2, flex: 1, minWidth: 160 }}>
+              <b>{tr(x.title)}</b>
+              <span className="small"><span className="coin">🪙 {x.coins}</span> · <span className="xp">⚡ {x.xp}</span></span>
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              <button type="button" className="btn gold small" onClick={() => void act(() => api.validate([x.id]), t('guests.validated'))}>✅ {t('guests.validate')}</button>
+              <button type="button" className="btn ghost small" onClick={() => void act(() => api.reject(x.id), t('guests.rejected'))}>🔁 {t('guests.redo')}</button>
+            </div>
+          </div>
+        ))}
+        {c.pending.length > 1 && <div><button type="button" className="btn gold" onClick={() => void act(() => api.validate(c.pending.map((x) => x.id)), t('guests.validated'))}>
+          ✅ {t('guests.validateAll', { n: c.pending.length })}</button></div>}
+      </>)}
+      <h3 style={{ margin: 0 }}>📋 {t('guests.todayMissions')}</h3>
+      {c.today.length === 0 ? <p className="dim" style={{ margin: 0 }}>{t('guests.noMissionToday')}</p> : c.today.map((x) => (
+        <div key={x.id} className="row" style={{ gap: 8 }}><span aria-hidden="true">{statusIco(x.status)}</span><span>{tr(x.title)}</span></div>
+      ))}
+    </section>
   );
 }

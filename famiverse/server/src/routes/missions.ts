@@ -226,11 +226,15 @@ export async function missionRoutes(app: FastifyInstance, ctx: AppContext) {
     return t;
   }
 
+  /** Le parent invité ne voit que les enfants de son séjour. */
+  const guestChildOf = (u: SessionUser, childId: number) =>
+    Boolean(db.prepare("SELECT 1 FROM user WHERE id = ? AND role = 'child' AND guest_stay_id = ?").get(childId, u.guestStayId));
+
   /** Occurrence accessible : celle d'un enfant de la famille (parent) ou la sienne (enfant). Sinon 404. */
   function getOcc(u: SessionUser, id: number): OccRow {
     const o = db.prepare(`${OCC_SELECT} WHERE o.id = ?`).get(id) as OccRow | undefined;
     if (!o || o.family_id !== u.familyId || (u.role === 'child' && o.child_id !== u.id)
-      || (u.guestChildId !== null && o.child_id !== u.guestChildId)) throw notFound('occurrence.not_found');
+      || (u.guestParent && !guestChildOf(u, o.child_id))) throw notFound('occurrence.not_found');
     return o;
   }
 

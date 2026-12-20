@@ -18,8 +18,8 @@ export interface SessionUser {
   deviceId: number | null;
   /** Séjour d'un invité (enfant ou parent invité), sinon null. */
   guestStayId: number | null;
-  /** Parent invité : l'enfant qu'il suit (le seul qu'il voit). Sinon null. */
-  guestChildId: number | null;
+  /** Parent invité : il ne voit et ne valide que les enfants de son séjour. */
+  guestParent: boolean;
 }
 
 declare module 'fastify' {
@@ -52,8 +52,8 @@ export function loadSessionUser(db: DB, token: string | undefined): SessionUser 
   if (!token || token.length > 100) return null;
   const row = db.prepare(`
     SELECT s.id AS sessionId, s.last_seen_at, u.id, u.family_id AS familyId, u.role, u.admin_level AS adminLevel, u.first_name AS firstName, u.locale, s.device_id AS deviceId,
-      u.guest_stay_id AS guestStayId, CASE WHEN u.role = 'parent' THEN g.child_id END AS guestChildId
-    FROM session s JOIN user u ON u.id = s.user_id LEFT JOIN guest_stay g ON g.id = u.guest_stay_id
+      u.guest_stay_id AS guestStayId, (u.role = 'parent' AND u.guest_stay_id IS NOT NULL) AS guestParent
+    FROM session s JOIN user u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.status = 'active'
   `).get(sha256(token), nowIso()) as (SessionUser & { last_seen_at: string }) | undefined;
   if (!row) return null;
@@ -67,7 +67,7 @@ export function loadSessionUser(db: DB, token: string | undefined): SessionUser 
     db.prepare('UPDATE session SET last_seen_at = ? WHERE id = ?').run(nowIso(), row.sessionId);
   }
   const { last_seen_at: _ignored, ...user } = row;
-  return user;
+  return { ...user, guestParent: Boolean(user.guestParent) };
 }
 
 export function requireUser(req: FastifyRequest): SessionUser {
@@ -77,7 +77,7 @@ export function requireUser(req: FastifyRequest): SessionUser {
 
 export function requireParent(req: FastifyRequest): SessionUser {
   const u = requireUser(req);
-  if (u.role !== 'parent' || u.guestChildId !== null) throw forbidden();
+  if (u.role !== 'parent' || u.guestParent) throw forbidden();
   return u;
 }
 

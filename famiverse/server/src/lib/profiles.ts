@@ -88,7 +88,9 @@ export function profileDto(db: DB, u: UserRow) {
 }
 
 function guestOf(db: DB, stayId: number) {
-  const g = db.prepare('SELECT id, date_from, date_to, child_id FROM guest_stay WHERE id = ?').get(stayId) as
-    { id: number; date_from: string; date_to: string; child_id: number } | undefined;
-  return g ? { stayId: g.id, dateFrom: g.date_from, dateTo: g.date_to, childId: g.child_id } : null;
+  const g = db.prepare('SELECT id, date_from, date_to FROM guest_stay WHERE id = ?').get(stayId) as
+    { id: number; date_from: string; date_to: string } | undefined;
+  if (!g) return null;
+  const childIds = (db.prepare('SELECT child_id FROM guest_stay_child WHERE stay_id = ? ORDER BY added_at, child_id').all(stayId) as { child_id: number }[]).map((c) => c.child_id);
+  return { stayId: g.id, dateFrom: g.date_from, dateTo: g.date_to, childIds };
 }
