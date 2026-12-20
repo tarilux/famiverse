@@ -54,7 +54,7 @@ const T = {
     birthdays: 'Anniversaires', today: 'Aujourd’hui !', tomorrow: 'Demain', inDays: 'Dans {n} jours', turns: '{n} ans',
     countdown: 'Compte à rebours', daysLeft: 'Plus que {n} jours', dayLeft: 'C’est demain !', message: 'Un mot des parents',
     bed: '🌙 {name} : au lit à {t}', pairTitle: 'Relier cette télé', pairTitleTablet: 'Relier cette tablette', pairText: 'Entrez le code donné dans FAMIVERSE (Accueil → 📺 Télé).', pairBtn: 'Relier',
-    pairBad: 'Code refusé. Vérifiez-le dans FAMIVERSE.', pairScan: 'Scannez ce QR code avec l’appareil photo du téléphone d’un parent, puis confirmez.', pairOr: 'Ou, dans FAMIVERSE → 📺 Télé, tapez le code :', pairManual: 'J’ai un ancien code de box', pairQrBack: '← Revenir au QR code', offline: 'Pas de connexion au Pi',
+    pairBad: 'Code refusé. Vérifiez-le dans FAMIVERSE.', pairScan: 'Scannez ce QR code avec l’appareil photo du téléphone d’un parent, puis confirmez.', pairOr: 'Ou, dans FAMIVERSE → 📱 Tablette, tapez le code :', off: 'FAMIVERSE TV est arrêtée pour le moment. Vous pouvez désinstaller l’appli de cette télé.', pairManual: 'J’ai un ancien code de box', pairQrBack: '← Revenir au QR code', offline: 'Pas de connexion au Pi',
     effort: 'Encore un petit effort !', soon: 'Bientôt un nouveau niveau', onlyXp: 'Plus que {n} XP pour atteindre le prochain niveau !',
     levelUp: 'Nouveau niveau !', reached: '{name} passe au niveau {n}', successes: 'Dernières réussites', goals: 'Objectif atteint !', together: 'Bravo {names} !',
     hbd: 'Joyeux anniversaire {name} !', hbdAge: '{n} ans aujourd’hui 🎉', holidays: 'Bonnes vacances !', holidaysFor: 'Bonnes vacances {names} !',
@@ -66,7 +66,7 @@ const T = {
     birthdays: 'أعياد الميلاد', today: 'اليوم!', tomorrow: 'غداً', inDays: 'بعد {n} أيام', turns: '{n} سنة',
     countdown: 'العد التنازلي', daysLeft: 'بقي {n} يوماً', dayLeft: 'غداً!', message: 'كلمة من الوالدين',
     bed: '🌙 {name}: النوم على الساعة {t}', pairTitle: 'ربط هذا التلفاز', pairTitleTablet: 'ربط هذا الجهاز اللوحي', pairText: 'أدخل الرمز المعطى في FAMIVERSE.', pairBtn: 'ربط',
-    pairBad: 'الرمز غير صحيح.', pairScan: 'امسحوا رمز QR هذا بكاميرا هاتف أحد الوالدين ثم أكّدوا.', pairOr: 'أو اكتبوا في FAMIVERSE ← التلفاز الرمز:', pairManual: 'لدي رمز قديم', pairQrBack: '← العودة إلى رمز QR', offline: 'لا اتصال بالخادم',
+    pairBad: 'الرمز غير صحيح.', pairScan: 'امسحوا رمز QR هذا بكاميرا هاتف أحد الوالدين ثم أكّدوا.', pairOr: 'أو اكتبوا في FAMIVERSE ← الجهاز اللوحي الرمز:', off: 'FAMIVERSE TV متوقف حاليًا. يمكنكم حذف التطبيق من هذا التلفاز.', pairManual: 'لدي رمز قديم', pairQrBack: '← العودة إلى رمز QR', offline: 'لا اتصال بالخادم',
     effort: 'مجهود صغير بعد!', soon: 'مستوى جديد قريباً', onlyXp: 'بقي {n} نقطة خبرة فقط للوصول إلى المستوى التالي!',
     levelUp: 'مستوى جديد!', reached: '{name} يصل إلى المستوى {n}', successes: 'آخر النجاحات', goals: 'تم بلوغ الهدف!', together: 'أحسنتم يا {names}!',
     hbd: 'عيد ميلاد سعيد يا {name}!', hbdAge: '{n} سنة اليوم 🎉', holidays: 'عطلة سعيدة!', holidaysFor: 'عطلة سعيدة يا {names}!',
@@ -147,6 +147,7 @@ const fmtTime = (hhmm: string, l: L) => (l === 'fr' ? hhmm.replace(/^0/, '').rep
 async function getFeed(code: string | null): Promise<Feed> {
   const r = await fetch('/api/tv/feed', { headers: code ? { Authorization: `TV ${code}` } : {}, cache: 'no-store', credentials: 'same-origin' });
   if (r.status === 401) throw new Error('code');
+  if (r.status === 410) throw new Error('off'); // télé arrêtée par Papa (20 déc. 2026)
   if (!r.ok) throw new Error('network');
   return r.json();
 }
@@ -172,12 +173,14 @@ export function Pair({ onCode, bad, kind: wanted }: { onCode: (c: string) => voi
   const [v, setV] = useState('');
   const [req, setReq] = useState<PairStart | null>(null);
   const [manual, setManual] = useState(false);
+  const [off, setOff] = useState(false);
   const kind = wanted ?? (new URLSearchParams(window.location.search).get('kind') === 'tablet' ? 'tablet' : 'tv');
   useEffect(() => {
     let stop = false, timer = 0;
     const start = async () => {
       try {
         const r = await fetch('/api/tv/pair/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }) });
+        if (r.status === 410) { if (!stop) setOff(true); return; }
         if (!r.ok) throw new Error();
         const p = await r.json() as PairStart;
         if (stop) return;
@@ -197,6 +200,7 @@ export function Pair({ onCode, bad, kind: wanted }: { onCode: (c: string) => voi
     void start();
     return () => { stop = true; window.clearTimeout(timer); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (off) return <TvOff />;
   return (
     <div className="tv tv-day tv-pair">
       {manual ? (
@@ -408,6 +412,7 @@ export function TvApp() {
 
   // Sans code : aperçu pour un parent connecté ; s'il n'y en a pas, écran « Relier cette télé ».
   const [preview, setPreview] = useState(code === null);
+  const [off, setOff] = useState(false);
   const load = useCallback(async () => {
     if (!code && !preview) return;
     try {
@@ -415,6 +420,7 @@ export function TvApp() {
       if (code) try { localStorage.setItem(FEED_KEY, JSON.stringify(f)); } catch { /* plein : tant pis */ }
       setFeed(f); setOffset(f.serverTime - Date.now()); setOffline(false); setBadCode(false);
     } catch (e) {
+      if ((e as Error).message === 'off') { localStorage.removeItem(CODE_KEY); localStorage.removeItem(FEED_KEY); setOff(true); return; }
       if ((e as Error).message !== 'code') {
         setOffline(true);
         // Le Pi ne répond plus : on garde le dernier affichage connu (même après un redémarrage de la box).
@@ -466,6 +472,7 @@ export function TvApp() {
     });
   }, [feed]);
 
+  if (off) return <TvOff />;
   if (!code && !preview) return <Pair bad={badCode} onCode={(c) => { localStorage.setItem(CODE_KEY, c); setBadCode(false); setCode(c); }} />;
   if (!feed) return <div className="tv tv-dark tv-center-screen">{offline ? T.fr.offline : '…'}</div>;
 
@@ -486,6 +493,16 @@ export function TvApp() {
       {bed.length > 0 && (
         <div className="tv-bed">{bed.map((c) => <span key={c.id}>{tt(l, 'bed', { name: nameIn(l, c.firstName), t: fmtTime(c.bedtime!, l) })}</span>)}</div>
       )}
+    </div>
+  );
+}
+
+/** FAMIVERSE TV arrêtée par Papa le 20 déc. 2026 (« jusqu'à nouvel ordre ») : la télé l'indique au lieu de rester vide. */
+function TvOff() {
+  return (
+    <div className="tv tv-dark tv-center-screen" style={{ flexDirection: 'column', gap: '3vh', textAlign: 'center', padding: '0 8vw' }}>
+      <div>{T.fr.off}</div>
+      <div dir="rtl" lang="ar">{T.ar.off}</div>
     </div>
   );
 }

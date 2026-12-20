@@ -5,6 +5,7 @@ import { api, type TabletAccess, type TvAdmin, type TvDevice, type TvPhoto, type
 type Display = Omit<TvSettings, 'message' | 'messageAt' | 'darkFrom' | 'darkTo'>;
 import { Alert, Confirm, useErrorText } from '../components/ui';
 import { useI18n } from '../i18n';
+import type { MessageKey } from '../i18n/fr';
 
 /** Page des parents pour FAMIVERSE TV : box reliées, message, mode sombre, heures du coucher, album photo de la télé. */
 export function TvAdminPage() {
@@ -59,13 +60,16 @@ export function TvAdminPage() {
       ok();
     } catch (err) { fail(err); } finally { setUploading(null); await load(); }
   }
+  // Télé arrêtée par Papa (20 déc. 2026, « jusqu'à nouvel ordre ») : la page ne garde que ce qui sert à la tablette.
+  const tv = data?.tvEnabled ?? false;
+  const k = (key: string) => (tv ? `tv.${key}` : `screen.${key}`) as MessageKey;
   const origin = window.location.origin.replace('https://', 'http://').replace(':8443', ':8090');
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row"><Link className="btn ghost small" to="/">{t('common.back')}</Link><h1 style={{ margin: 0 }}>📺 {t('tv.title')}</h1></div>
-      <p className="dim" style={{ margin: 0 }}>{t('tv.help')}</p>
-      <div className="row"><a className="btn ghost small" href="/tv" target="_blank" rel="noopener">{t('tv.preview')}</a>
+      <div className="row"><Link className="btn ghost small" to="/">{t('common.back')}</Link><h1 style={{ margin: 0 }}>{tv ? `📺 ${t('tv.title')}` : `📱 ${t('screen.title')}`}</h1></div>
+      <p className="dim" style={{ margin: 0 }}>{t(k('help'))}</p>
+      <div className="row">{tv && <a className="btn ghost small" href="/tv" target="_blank" rel="noopener">{t('tv.preview')}</a>}
         <a className="btn ghost small" href="/tablette?apercu" target="_blank" rel="noopener">{t('tablet.preview')}</a></div>
       <Alert kind={msg?.kind ?? 'ok'}>{msg?.text}</Alert>
 
@@ -80,10 +84,10 @@ export function TvAdminPage() {
       )}
 
       <section className="card stack">
-        <h2 style={{ margin: 0 }}>{t('tv.devices')}</h2>
-        <p className="small dim" style={{ margin: 0 }}>{t('tv.devicesHelp')}</p>
+        <h2 style={{ margin: 0 }}>{t(k('devices'))}</h2>
+        <p className="small dim" style={{ margin: 0 }}>{t(k('devicesHelp'))}</p>
         {data?.devices.length === 0 && <p className="dim">{t('tv.noDevice')}</p>}
-        {data?.devices.map((d) => (
+        {data?.devices.filter((d) => tv || !d.revoked).map((d) => (
           <div key={d.id} className="row" style={{ justifyContent: 'space-between', gap: 8, opacity: d.revoked ? 0.55 : 1 }}>
             <span><b>{d.name}</b> <span className="small dim">· {d.revoked ? t('tv.revoked') : d.lastSeenAt ? t('tv.lastSeen', { when: formatDate(d.lastSeenAt) }) : t('tv.neverSeen')}</span>
               {!d.revoked && <AppVersion d={d} latest={data.latest} />}</span>
@@ -91,54 +95,54 @@ export function TvAdminPage() {
           </div>
         ))}
         <div className="stack" style={{ gap: 6 }}>
-          <b>📷 {t('pair.howTitle')}</b>
-          <span className="small dim">{t('pair.howHelp')}</span>
+          <b>📷 {t(tv ? 'pair.howTitle' : 'screen.howTitle')}</b>
+          <span className="small dim">{t(tv ? 'pair.howHelp' : 'screen.howHelp')}</span>
           <Link className="btn gold" to="/relier" style={{ alignSelf: 'flex-start' }}>{t('pair.typeButton')}</Link>
         </div>
-        <span className="small dim">{t('tv.oldWay')}</span>
+        {tv && <><span className="small dim">{t('tv.oldWay')}</span>
         <form className="row" onSubmit={addDevice} style={{ gap: 8 }}>
           <input className="input" required maxLength={40} value={name} placeholder={t('tv.deviceNamePh')} aria-label={t('tv.deviceName')} onChange={(e) => setName(e.target.value)} style={{ flex: 1 }} />
           <button className="btn ghost">{t('tv.addDevice')}</button>
-        </form>
+        </form></>}
       </section>
 
       <TabletHours onError={fail} />
 
       <form className="card stack" onSubmit={saveSettings}>
-        <h2 style={{ margin: 0 }}>💌 {t('tv.message')}</h2>
+        <h2 style={{ margin: 0 }}>💌 {t(k('message'))}</h2>
         <textarea className="input" dir="auto" maxLength={200} rows={2} value={message} placeholder={t('tv.messagePh')} onChange={(e) => setMessage(e.target.value)} />
-        <p className="small dim" style={{ margin: 0 }}>{t('tv.messageHelp')}</p>
-        <h2 style={{ margin: '8px 0 0' }}>🌙 {t('tv.dark')}</h2>
+        <p className="small dim" style={{ margin: 0 }}>{t(k('messageHelp'))}</p>
+        {tv && <><h2 style={{ margin: '8px 0 0' }}>🌙 {t('tv.dark')}</h2>
         <p className="small dim" style={{ margin: 0 }}>{t('tv.darkHelp')}</p>
         <div className="grid2">
           <label className="field"><span>{t('tv.darkFrom')}</span><input className="input" type="time" required value={dark.from} onChange={(e) => setDark({ ...dark, from: e.target.value })} /></label>
           <label className="field"><span>{t('tv.darkTo')}</span><input className="input" type="time" required value={dark.to} onChange={(e) => setDark({ ...dark, to: e.target.value })} /></label>
-        </div>
+        </div></>}
         <div><button className="btn gold">{t('common.save')}</button></div>
       </form>
 
       {disp && (
         <form className="card stack" onSubmit={saveDisplay}>
           <h2 style={{ margin: 0 }}>🎛️ {t('tv.display')}</h2>
-          <p className="small dim" style={{ margin: 0 }}>{t('tv.displayHelp')}</p>
+          <p className="small dim" style={{ margin: 0 }}>{t(k('displayHelp'))}</p>
           <div className="grid2">
-            <label className="field"><span>{t('tv.language')}</span>
+            {tv && <label className="field"><span>{t('tv.language')}</span>
               <select className="input" value={disp.language} onChange={(e) => setDisp({ ...disp, language: e.target.value as Display['language'] })}>
                 <option value="alternate">{t('tv.lang.alternate')}</option><option value="fr">Français</option><option value="ar">العربية</option>
-              </select></label>
+              </select></label>}
             <label className="field"><span>{t('tv.slideSeconds')}</span>
               <input className="input" type="number" min={10} max={120} required value={disp.slideSeconds} onChange={(e) => setDisp({ ...disp, slideSeconds: Number(e.target.value) })} /></label>
-            <label className="field"><span>{t('tv.clock')}</span>
+            {tv && <label className="field"><span>{t('tv.clock')}</span>
               <select className="input" value={disp.clock} onChange={(e) => setDisp({ ...disp, clock: e.target.value as Display['clock'] })}>
                 {(['top-right', 'top-left', 'bottom-right', 'bottom-left'] as const).map((c) => <option key={c} value={c}>{t(`tv.clock.${c}`)}</option>)}
-              </select></label>
+              </select></label>}
           </div>
-          {([['photos', 'tv.showPhotos'], ['offers', 'tv.showOffers'], ['encouragements', 'tv.showEncouragements'], ['hideCoins', 'tv.hideCoins']] as const).map(([k, label]) => (
+          {tv && ([['photos', 'tv.showPhotos'], ['offers', 'tv.showOffers'], ['encouragements', 'tv.showEncouragements'], ['hideCoins', 'tv.hideCoins']] as const).map(([k, label]) => (
             <label key={k} className="row" style={{ gap: 8 }}>
               <input type="checkbox" checked={disp[k]} onChange={(e) => setDisp({ ...disp, [k]: e.target.checked })} /> {t(label)}
             </label>
           ))}
-          <h3 style={{ margin: '8px 0 0' }}>{t('tv.children')}</h3>
+          <h3 style={{ margin: '8px 0 0' }}>{t(k('children'))}</h3>
           <div className="row" style={{ gap: 6 }}>
             {data?.bedtimes.map((b) => {
               const shown = !disp.hiddenChildren.includes(b.childId);
@@ -155,17 +159,17 @@ export function TvAdminPage() {
                 onClick={() => setDisp({ ...disp, wakeCm: cm })}>{cm ? t('tv.wakeCm', { n: cm >= 100 ? `${cm / 100} m` : `${cm} cm` }) : t('tv.wakeFar')}</button>
             ))}
           </div>
-          <h3 style={{ margin: '8px 0 0' }}>😴 {t('tv.quiet')}</h3>
+          {tv && <><h3 style={{ margin: '8px 0 0' }}>😴 {t('tv.quiet')}</h3>
           <p className="small dim" style={{ margin: 0 }}>{t('tv.quietHelp')}</p>
           <div className="grid2">
             <label className="field"><span>{t('tv.darkFrom')}</span><input className="input" type="time" required value={disp.quietFrom} onChange={(e) => setDisp({ ...disp, quietFrom: e.target.value })} /></label>
             <label className="field"><span>{t('tv.darkTo')}</span><input className="input" type="time" required value={disp.quietTo} onChange={(e) => setDisp({ ...disp, quietTo: e.target.value })} /></label>
-          </div>
+          </div></>}
           <div><button className="btn gold">{t('common.save')}</button></div>
         </form>
       )}
 
-      <form className="card stack" onSubmit={saveBeds}>
+      {tv && <form className="card stack" onSubmit={saveBeds}>
         <h2 style={{ margin: 0 }}>🛏️ {t('tv.bedtimes')}</h2>
         <p className="small dim" style={{ margin: 0 }}>{t('tv.bedtimesHelp')}</p>
         <div className="grid2">
@@ -175,11 +179,11 @@ export function TvAdminPage() {
           ))}
         </div>
         <div><button className="btn gold">{t('common.save')}</button></div>
-      </form>
+      </form>}
 
       <section className="card stack">
-        <h2 style={{ margin: 0 }}>🖼️ {t('tv.photos')}</h2>
-        <p className="small dim" style={{ margin: 0 }}>{t('tv.photosHelp')}</p>
+        <h2 style={{ margin: 0 }}>🖼️ {t(k('photos'))}</h2>
+        <p className="small dim" style={{ margin: 0 }}>{t(k('photosHelp'))}</p>
         <label className="btn gold" style={{ alignSelf: 'flex-start' }}>
           {uploading ? t('tv.uploading', { n: uploading.n, total: uploading.total }) : t('tv.addPhoto')}
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={!!uploading} onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
@@ -254,7 +258,7 @@ function AppVersion({ d, latest }: { d: TvDevice; latest: TvAdmin['latest'] }) {
   const { t } = useI18n();
   // Pas de version reçue : ancienne appli 1.0.0 (elle ne l'envoie pas) ou page /tv dans un navigateur ; rien si jamais connecté.
   if (!d.app) return d.lastSeenAt ? <span className="small dim"> · {t('tv.app.web')}</span> : null;
-  const l = latest[d.app.kind];
+  const l = latest[d.app.kind as 'tablet'];
   const behind = !!l && d.app.versionCode !== null && l.versionCode > d.app.versionCode;
   return (
     <span className={`small ${behind ? '' : 'dim'}`}>

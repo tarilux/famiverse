@@ -106,6 +106,12 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     return p;
   };
 
+  /** Télé arrêtée (Papa, 20 déc. 2026) : réponse 410, l'écran de la télé affiche « FAMIVERSE TV est arrêtée ». */
+  const tvOff = () => new AppError(410, 'tv.disabled');
+  /** Genre d'écran : celui annoncé par l'appli, sinon celui du couplage ; les anciennes box reliées par code sont des télés. */
+  const kindOf = (d: DeviceRow): AppKind => d.app_kind
+    ?? ((db.prepare('SELECT kind FROM tv_pair_request WHERE device_id = ?').get(d.id) as { kind: AppKind } | undefined)?.kind ?? 'tv');
+
   /** La box TV qui appelle (code dans l'en-tête), sinon 401. */
   const requireTv = (req: FastifyRequest): DeviceRow => {
     const m = /^TV\s+([A-Za-z0-9-]{8,40})$/.exec(req.headers.authorization ?? '');
@@ -121,6 +127,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
       db.prepare('UPDATE tv_device SET app_kind = ?, app_version_code = ?, app_version_name = ? WHERE id = ?').run(a[1], Number(a[2]), a[3], d.id);
       Object.assign(d, { app_kind: a[1] as AppKind, app_version_code: Number(a[2]), app_version_name: a[3] });
     }
+    if (!config.tvEnabled && kindOf(d) === 'tv') throw tvOff();
     return d;
   };
   /** Nouvelle version à proposer à cet écran (plus récente que celle qu'il a), sinon null. */
@@ -129,7 +136,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     const v = latestVersion(config.dataDir, d.app_kind);
     return v && v.versionCode > d.app_version_code ? { versionCode: v.versionCode, versionName: v.versionName } : null;
   };
-  const latestDto = () => Object.fromEntries(APP_KINDS.map((k) => {
+  const latestDto = () => Object.fromEntries(APP_KINDS.filter((k) => config.tvEnabled || k !== 'tv').map((k) => {
     const v = latestVersion(config.dataDir, k);
     return [k, v ? { versionCode: v.versionCode, versionName: v.versionName, notes: v.notes } : null];
   }));
@@ -142,6 +149,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
       .all(u.familyId) as { id: number; first_name: string; bedtime: string | null }[];
     const photos = db.prepare('SELECT * FROM tv_photo WHERE family_id = ? ORDER BY COALESCE(taken_on, substr(created_at,1,10)) DESC, id DESC').all(u.familyId) as PhotoRow[];
     return {
+      tvEnabled: config.tvEnabled,
       latest: latestDto(),
       settings: settings(u.familyId),
       devices: devices.map(deviceDto),
@@ -186,6 +194,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
   // ------------------------------------------------------------------ Parents : box TV
   app.post('/api/tv/devices', async (req, reply) => {
     const u = requireParent(req);
+    if (!config.tvEnabled) throw tvOff(); // « Relier une box » par code : seulement pour les télés
     const { name } = z.object({ name: z.string().trim().min(1).max(40) }).strict().parse(req.body);
     const active = db.prepare('SELECT COUNT(*) n FROM tv_device WHERE family_id = ? AND revoked_at IS NULL').get(u.familyId) as { n: number };
     if (active.n >= 10) throw badRequest('tv.too_many_devices');
@@ -213,6 +222,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
   /** L'écran (sans compte) demande un couplage : QR code + code court de secours, valables 10 minutes. */
   app.post('/api/tv/pair/start', async (req) => {
     const { kind } = z.object({ kind: z.enum(['tv', 'tablet']).default('tv') }).strict().parse(req.body ?? {});
+    if (kind === 'tv' && !config.tvEnabled) throw tvOff();
     const now = isoNow();
     db.prepare("DELETE FROM tv_pair_request WHERE expires_at < datetime(?, '-1 day')").run(now); // ménage
     const open = db.prepare('SELECT COUNT(*) n FROM tv_pair_request WHERE expires_at > ? AND approved_at IS NULL').get(now) as { n: number };
@@ -344,6 +354,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
   // ------------------------------------------------------------------ La box TV : tout ce qu'il faut afficher
   app.get('/api/tv/feed', async (req) => {
     // Aperçu pour un parent connecté (bouton « Voir l'écran de la télé ») ; sinon, une box avec son code.
+    if (!config.tvEnabled) throw tvOff();
     if (!req.headers.authorization && req.user?.role === 'parent') return { ...buildFeed(req.user.familyId, ''), appUpdate: null };
     const d = requireTv(req);
     return { ...buildFeed(d.family_id, d.name), appUpdate: pendingUpdate(d) };
@@ -370,6 +381,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
   // Appli mobile : pour toute personne connectée de la famille (parents et enfants), pas d'écran relié.
   const appKind = (req: FastifyRequest): AppKind => {
     const { kind } = z.object({ kind: z.enum(APP_KINDS) }).parse(req.params);
+    if (kind === 'tv' && !config.tvEnabled) throw tvOff();
     if (kind === 'mobile') requireUser(req); else requireTv(req);
     return kind;
   };

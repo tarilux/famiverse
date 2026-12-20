@@ -14,7 +14,7 @@ const bytes = (n: number) => (n < 1024 * 1024 ? `${Math.max(n ? 1 : 0, Math.roun
 
 const SHORTCUTS: [string, string, MessageKey][] = [
   ['/enfants', '👨‍👩‍👧', 'adm.go.profiles'], ['/missions', '🎯', 'nav.missions'], ['/boutique', '🎁', 'nav.rewards'],
-  ['/impression', '🖨️', 'print.title'], ['/documents', '📄', 'doc.title'], ['/anniversaires', '🎂', 'bday.title'], ['/tele', '📺', 'tv.title'], ['/sauvegardes', '💾', 'bk.title'], ['/journal', '📜', 'act.parentCard'],
+  ['/impression', '🖨️', 'print.title'], ['/documents', '📄', 'doc.title'], ['/anniversaires', '🎂', 'bday.title'], ['/tele', '📱', 'screen.title'], ['/sauvegardes', '💾', 'bk.title'], ['/journal', '📜', 'act.parentCard'],
 ];
 
 /** Connexion sécurisée : télécharger le certificat de la maison, l'installer, passer à l'adresse https. */

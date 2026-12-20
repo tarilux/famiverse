@@ -28,6 +28,8 @@ export interface Config {
   tlsHosts: string;
   /** Seule adresse dont on croit « X-Forwarded-For » (accès à distance par Tailscale), ou null. */
   trustedProxy: string | null;
+  /** FAMIVERSE TV (box Android TV). Arrêtée par Papa le 20 déc. 2026 « jusqu'à nouvel ordre » : seule la tablette reste. TV_ENABLED=1 la rallume. */
+  tvEnabled: boolean;
 }
 
 function bool(v: string | undefined, def: boolean): boolean {
@@ -53,5 +55,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     httpsPort: env.HTTPS_PORT ? Number(env.HTTPS_PORT) : null,
     tlsHosts: env.TLS_HOSTS || 'localhost,127.0.0.1',
     trustedProxy: trustedProxy(env.TRUSTED_PROXY),
+    tvEnabled: bool(env.TV_ENABLED, false),
   };
 }

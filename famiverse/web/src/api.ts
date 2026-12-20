@@ -101,7 +101,7 @@ export interface TvDevice {
 }
 export interface AppLatest { versionCode: number; versionName: string; notes: string }
 export interface TvPhoto { id: number; caption: string | null; takenOn: string | null; createdAt: string; url: string }
-export interface TvAdmin { latest: { tv: AppLatest | null; tablet: AppLatest | null }; settings: TvSettings; devices: TvDevice[]; bedtimes: { childId: number; firstName: string; bedtime: string | null }[]; photos: TvPhoto[] }
+export interface TvAdmin { tvEnabled: boolean; latest: { tv?: AppLatest | null; tablet: AppLatest | null }; settings: TvSettings; devices: TvDevice[]; bedtimes: { childId: number; firstName: string; bedtime: string | null }[]; photos: TvPhoto[] }
 export interface Delegation {
   id: number; status: 'proposed' | 'accepted' | 'refused' | 'withdrawn' | 'cancelled'; occurrenceId: number; newOccurrenceId: number | null;
   fromChildId: number; fromName: string; toChildId: number; toName: string; title: Text; date: string; kind: 'mission' | 'habit';

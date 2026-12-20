@@ -21,7 +21,7 @@ export interface Kit {
 
 export async function createKit(over: Partial<Config> = {}): Promise<Kit> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'famiverse-test-'));
-  const app = await buildApp({ ...loadConfig({}), dataDir, printerDevice: `file:${path.join(dataDir, 'printer')}`, backgroundJobs: false, ...over }, { logger: false });
+  const app = await buildApp({ ...loadConfig({}), dataDir, printerDevice: `file:${path.join(dataDir, 'printer')}`, backgroundJobs: false, tvEnabled: true, ...over }, { logger: false });
   const call: Kit['call'] = async (method, url, opts = {}) => {
     const res = await app.inject({
       method: method as 'GET', url,

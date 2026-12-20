@@ -60,6 +60,6 @@ publish_app() { # $1 = dossier du projet de l'appli sur le PC, $2 = tv ou tablet
   "${SSH[@]}" "docker exec famiverse sh -c 'cd /data/updates/$2 && mv .tmp-$name.apk $name.apk && mv .tmp-$name.json $name.json'"
   echo "✓ Appli $2 $name déposée (proposée aux écrans à la prochaine ouverture ; notification aux parents dans la minute)."
 }
-publish_app famiverse-tv tv
+# publish_app famiverse-tv tv   # FAMIVERSE TV arrêtée par Papa le 20 déc. 2026 (« jusqu'à nouvel ordre »)
 publish_app famiverse-tablet tablet
 publish_app famiverse-mobile mobile
