@@ -28,8 +28,8 @@
 .tb-weather .tb-dim { font-size: 2vh; font-weight: 700; }
 .tb-wicon { font-size: 6vh; line-height: 1; }
 
-.tb-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); gap: 1.4vw; }
-.tb-children { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.4vw; min-height: 0; }
+.tb-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vh; }
+.tb-children { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4vw; min-height: 0; height: 100%; }
 
 /* Colonne d'un enfant : carte blanche bordée de sa couleur */
 .tb-child { --c: #b7a6ff; --p: #ece6ff; border: 2.5px solid var(--c); box-shadow: 0 5px 0 var(--c); padding: 2vh 1.2vw; }
@@ -42,6 +42,8 @@
 .tb-prog .tb-bar { flex: 1; }
 .tb-prog .tb-count { font-size: 2.2vh; padding: 0.4vh 0.9vw; }
 .tb-count { font-weight: 900; white-space: nowrap; background: var(--p); border-radius: 999px; padding: 0.7vh 1vw; }
+.tb-face-btn { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; flex: none; min-width: 44px; min-height: 44px; }
+.tb-face-btn:active { transform: scale(0.92); }
 .tv-face.tb-face { width: 7.2vh; height: 7.2vh; font-size: 4vh; border: 0; background: var(--p); box-shadow: 0 6px 16px rgba(124, 77, 255, 0.3); }
 .tb-bar { display: block; height: 1.25vh; border-radius: 999px; background: #f1ecff; overflow: hidden; }
 .tb-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7fdcd2, #f6c453); }
@@ -72,25 +74,37 @@
 .tb-board .tb-next { margin: auto 0 0; padding-top: 1vh; border-top: 2px dashed #ece6ff; font-size: 2.25vh; font-weight: 800; color: #6e6690; }
 .tb-bravo { font-weight: 900; text-align: center; color: #4e9a1b; }
 
-/* Plus de 3 enfants (par exemple avec un enfant invité) : 3 colonnes visibles, on glisse du doigt pour voir les autres
-   (décision de Papa, 20 déc. 2026). Les colonnes s'arrêtent bien alignées ; une flèche indique qu'il y en a d'autres. */
-.tb-kids { position: relative; min-height: 0; display: flex; }
-.tb-kids > .tb-children { flex: 1; min-width: 0; }
-.tb-children.tb-scroll { grid-auto-columns: calc((100% - 2.8vw) / 3); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 6px; }
-.tb-children.tb-scroll::-webkit-scrollbar { display: none; }
-.tb-scroll > .tb-child { scroll-snap-align: start; }
-.tb-more { position: absolute; inset-inline-end: calc(-0.7vw - 2.25vh); top: 50%; transform: translateY(-50%); pointer-events: none;
-  display: grid; place-items: center; width: 4.5vh; height: 4.5vh; border-radius: 50%; background: #fff; color: #7c4dff; font-size: 3vh; z-index: 1; font-weight: 900;
+/* Pages (décision de Papa, 20 déc. 2026) : enfants 3 par page, puis « Infos du jour ». On glisse d'une page à l'autre. */
+.tb-pager { position: relative; flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; }
+.tb-pager::-webkit-scrollbar { display: none; }
+.tb-page { flex: 0 0 100%; min-width: 0; min-height: 0; scroll-snap-align: start; scroll-snap-stop: always; box-sizing: border-box; padding: 0 0.3vw 7px; }
+.tb-more { position: fixed; inset-inline-end: 0.6vw; top: 58%; transform: translateY(-50%); pointer-events: none;
+  display: grid; place-items: center; width: 5vh; height: 5vh; border-radius: 50%; background: #fff; color: #7c4dff; font-size: 3.4vh; z-index: 2; font-weight: 900;
   box-shadow: 0 4px 14px rgba(80, 50, 160, 0.25); border: 2px solid #ece6ff; animation: tb-nudge 1.6s ease-in-out infinite; }
 .tv[dir='rtl'] .tb-more > span { display: inline-block; transform: scaleX(-1); }
 @keyframes tb-nudge { 50% { margin-inline-end: -0.5vw; } }
+.tb-dots { display: flex; justify-content: center; gap: 1vw; }
+.tb-dots button { min-height: 44px; padding: 0 1.6vw; border-radius: 999px; border: 2px solid #ece6ff; background: #fff; color: #6e6690; font: inherit; font-size: 2.1vh; font-weight: 800; cursor: pointer; }
+.tb-dots button.on { background: #7c4dff; border-color: #7c4dff; color: #fff; }
 
-/* Colonne de droite */
-.tb-side { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; font-size: 2.1vh; }
-.tb-side h2 { font-size: 2.6vh; }
-.tb-side .tb-card { flex: 0 1 auto; overflow: hidden; gap: 0.6vh; padding-top: 1.6vh; padding-bottom: 1.6vh; }
-.tb-side .tb-grow { flex: 1 0 19vh; overflow-y: auto; }
+/* Page « Infos du jour » : repas, rendez-vous, compte à rebours, en grand */
+.tb-info { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); gap: 1.4vw; font-size: 2.8vh; }
+.tb-info h2 { font-size: 3.4vh !important; }
+.tb-info .tb-card { overflow-y: auto; scrollbar-width: none; gap: 1.4vh; padding: 2.4vh 1.6vw; }
+.tb-info .tb-line { padding-bottom: 1vh; border-bottom: 2px dashed #f1ecff; }
+.tb-info .tb-line:last-child { border-bottom: 0; }
+.tb-info .tb-when { min-width: 6vw; }
+
+/* Bouton de connexion : rond, doré, toujours visible en bas */
+.tb-login { position: absolute; bottom: 2vh; inset-inline-end: 2vw; z-index: 6; width: 14vh; height: 14vh; border-radius: 50%; border: 0.6vh solid #fff;
+  background: radial-gradient(circle at 35% 30%, #9d7bff, #6a3df0); color: #fff; font: inherit; font-size: 2.2vh; font-weight: 900; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3vh;
+  box-shadow: 0 0 0 0.5vh #f3cf7a, 0 8px 22px rgba(106, 61, 240, 0.45); animation: tb-glow 2.4s ease-in-out infinite; }
+.tb-login > span { font-size: 5.4vh; line-height: 1; }
+.tb-login:active { transform: scale(0.94); }
+@keyframes tb-glow { 50% { box-shadow: 0 0 0 1.1vh rgba(243, 207, 122, 0.55), 0 8px 22px rgba(106, 61, 240, 0.45); } }
+@media (prefers-reduced-motion: reduce) { .tb-login, .tb-more { animation: none; } }
 .tb-line { display: flex; gap: 0.8vw; align-items: baseline; }
 .tb-when { flex: none; min-width: 4.6vw; color: #6e6690; font-weight: 700; }
 .tb-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -98,7 +112,7 @@
 .tb-days { white-space: nowrap; color: #f07a2a; font-weight: 800; }
 
 /* Bas de l'écran */
-.tb-foot { display: flex; justify-content: space-between; align-items: center; font-size: 2.25vh; font-weight: 800; color: #6e6690; }
+.tb-foot { display: flex; justify-content: flex-start; align-items: center; padding-inline-end: 16vh; min-height: 44px; font-size: 2.25vh; font-weight: 800; color: #6e6690; }
 .tb-foot-btns { display: flex; align-items: center; gap: 1vw; }
 .tb-foot button { min-height: 44px; min-width: 44px; padding: 0 1.4vw; border-radius: 999px; border: 2px solid #f3cf7a; background: #fff; color: #2a1e5c; font: inherit; font-weight: 900; cursor: pointer; }
 .tb-foot button.tb-update { background: #ffd166; border-color: transparent; }

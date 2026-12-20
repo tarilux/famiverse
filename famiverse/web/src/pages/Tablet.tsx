@@ -9,7 +9,8 @@ import './tablet.css';
 /**
  * Écran de la tablette (décisions de Papa des 9, 11 et 15 déc. 2026), page /tablette, sans connexion :
  * tableau du jour → photos après 2 min sans personne → veille après 5 min (horloge très sombre).
- * Quelqu'un approche (caméra, dans l'appli Android) : retour au tableau. Quelqu'un touche : page de connexion.
+ * Quelqu'un approche (caméra, dans l'appli Android) ou touche l'écran : retour au tableau.
+ * Seul le bouton rond « Connexion » ouvre la page de connexion (décision de Papa, 20 déc. 2026).
  * Ensuite, TabletGuard (tablet.tsx) déconnecte après 5 min sans toucher et revient ici.
  */
 type L = 'fr' | 'ar';
@@ -43,7 +44,7 @@ const T = {
     missions: 'Missions du jour', none: 'Rien de prévu aujourd’hui', allDone: 'Tout est fait, bravo !', waiting: 'à valider', bonus: 'bonus', vacation: 'En vacances 🌴',
     meals: 'Repas', lunch: 'Midi', dinner: 'Soir', noMeal: 'Pas encore choisi', events: 'Rendez-vous', noEvent: 'Aucun rendez-vous', allDay: 'Journée',
     countdowns: 'Compte à rebours', inDays: 'dans {n} jours', tomorrow: 'demain', birthdayOf: 'Anniversaire de {name}', hbd: '🎂 Joyeux anniversaire {name} !',
-    rain: 'pluie {n} %', touch: 'Touchez l’écran pour vous connecter', other: 'العربية', offline: 'Pas de connexion au Pi',
+    rain: 'pluie {n} %', login: 'Connexion', loginAs: 'Se connecter : {name}', pageKids: 'Enfants', pageInfo: 'Infos du jour', other: 'العربية', offline: 'Pas de connexion au Pi',
     noLogin: 'Le Raspberry Pi ne répond pas : connexion impossible pour l’instant.',
     camera: 'La caméra surveille seulement si quelqu’un approche. Aucune image n’est gardée.', update: 'Mise à jour {v}',
     m_morning: 'Matin', m_after_school: 'Après l’école', m_evening: 'Soir', m_bedtime: 'Coucher', next: 'Ensuite', momentDone: 'Fini pour ce moment 👍',
@@ -53,7 +54,7 @@ const T = {
     missions: 'مهام اليوم', none: 'لا شيء مبرمج اليوم', allDone: 'تم كل شيء، أحسنت!', waiting: 'في انتظار التأكيد', bonus: 'إضافية', vacation: 'في عطلة 🌴',
     meals: 'الوجبات', lunch: 'الغداء', dinner: 'العشاء', noMeal: 'لم تُختر بعد', events: 'المواعيد', noEvent: 'لا مواعيد', allDay: 'طوال اليوم',
     countdowns: 'العد التنازلي', inDays: 'بعد {n} يوماً', tomorrow: 'غداً', birthdayOf: 'عيد ميلاد {name}', hbd: '🎂 عيد ميلاد سعيد يا {name}!',
-    rain: 'مطر {n}%', touch: 'المسوا الشاشة لتسجيل الدخول', other: 'Français', offline: 'لا اتصال بالخادم',
+    rain: 'مطر {n}%', login: 'الدخول', loginAs: 'دخول {name}', pageKids: 'الأطفال', pageInfo: 'معلومات اليوم', other: 'Français', offline: 'لا اتصال بالخادم',
     noLogin: 'الخادم لا يستجيب: تعذر تسجيل الدخول الآن.',
     camera: 'الكاميرا ترصد فقط اقتراب شخص. لا تُحفظ أي صورة.', update: 'التحديث {v}',
     m_morning: 'الصباح', m_after_school: 'بعد المدرسة', m_evening: 'المساء', m_bedtime: 'قبل النوم', next: 'بعد ذلك', momentDone: 'انتهى هذا الوقت 👍',
@@ -127,7 +128,7 @@ export function splitByMoment(list: Mission[], now: Moment) {
   return { shown, later };
 }
 
-function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l: L; now: Moment; idx: number }) {
+function ChildColumn({ c, list: all, l, now, idx, onLogin }: { c: Kid; list: Mission[]; l: L; now: Moment; idx: number; onLogin: (id: number) => void }) {
   const done = all.filter((m) => m.state === 'done').length;
   const { shown: list, later } = splitByMoment(all, now);
   const cur = MOMENTS.indexOf(now);
@@ -136,7 +137,9 @@ function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l
   return (
     <section className={`tb-card tb-child tb-c${idx % 4} ${c.firstName.length > 12 ? 'tb-xlong' : c.firstName.length > 7 ? 'tb-long' : ''} ${many ? 'tb-many' : ''}`}>
       {/* Le compteur est sur la ligne de la barre : le prénom garde toute la largeur et n'est plus coupé (20 déc. 2026). */}
-      <header><Face c={c} /><h2>{nameIn(l, c.firstName)}</h2></header>
+      {/* Toucher sa photo : connexion directe à son profil, il ne reste que le code (décision de Papa, 20 déc. 2026). */}
+      <header><button type="button" className="tb-face-btn" aria-label={tt(l, 'loginAs', { name: nameIn(l, c.firstName) })}
+        onClick={(e) => { e.stopPropagation(); onLogin(c.id); }}><Face c={c} /></button><h2>{nameIn(l, c.firstName)}</h2></header>
       {all.length > 0 && <div className="tb-prog"><span className="tb-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.round((done / all.length) * 100))}%` }} /></span>
         <span className="tb-count" dir="ltr">{done} / {all.length}</span></div>}
       {all.length > 0 && <p className="tb-moment">{MOMENT_ICON[now]} {tt(l, `m_${now}` as keyof typeof T.fr)}</p>}
@@ -165,39 +168,54 @@ function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l
   );
 }
 
-/** Colonnes des enfants : au plus 3 visibles, on glisse du doigt pour les autres (décision de Papa, 20 déc. 2026).
- *  Une flèche montre qu'il reste des enfants à voir ; 💡 sans toucher pendant 30 s, on revient au premier. */
-const VISIBLE = 3;
+/**
+ * Pages de la tablette (décisions de Papa, 20 déc. 2026) : les enfants 3 par page, puis une page « Infos du jour »
+ * (repas, rendez-vous, compte à rebours). On glisse du doigt d'une page à l'autre ; les points en bas montrent la page.
+ * 💡 Sans toucher pendant 30 s, on revient à la première page.
+ */
+const PER_PAGE = 3;
 const BACK_AFTER_MS = 30_000;
-function KidsRow({ label, children }: { label: string; children: ReactNode[] }) {
+function Pager({ pages, labels, dotsLabel }: { pages: ReactNode[]; labels: string[]; dotsLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(children.length > VISIBLE);
-  const scroll = children.length > VISIBLE;
+  const [cur, setCur] = useState(0);
   useEffect(() => {
     const el = ref.current;
-    if (!el || !scroll) return;
+    if (!el) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
-      setMore(Math.abs(el.scrollLeft) + el.clientWidth < el.scrollWidth - 8); // scrollLeft est négatif en arabe
+      setCur(Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth))); // scrollLeft est négatif en arabe
       clearTimeout(t);
       t = setTimeout(() => el.scrollTo({ left: 0, behavior: 'smooth' }), BACK_AFTER_MS);
     };
-    check();
     el.addEventListener('scroll', check, { passive: true });
     return () => { el.removeEventListener('scroll', check); clearTimeout(t); };
-  }, [scroll]);
+  }, []);
+  const go = (i: number) => (e: MouseEvent) => {
+    e.stopPropagation();
+    const el = ref.current;
+    if (el) el.scrollTo({ left: (getComputedStyle(el).direction === 'rtl' ? -1 : 1) * i * el.clientWidth, behavior: 'smooth' });
+  };
   return (
-    <div className="tb-kids">
-      <div ref={ref} className={`tb-children ${scroll ? 'tb-scroll' : ''}`} aria-label={label}>{children}</div>
-      {scroll && more && <span className="tb-more" aria-hidden="true"><span>›</span></span>}
-    </div>
+    <>
+      <div ref={ref} className="tb-pager">
+        {pages.map((p, i) => <div key={i} className="tb-page" aria-label={labels[i]} aria-hidden={i !== cur}>{p}</div>)}
+        {cur < pages.length - 1 && <span className="tb-more" aria-hidden="true"><span>›</span></span>}
+      </div>
+      {pages.length > 1 && (
+        <nav className="tb-dots" aria-label={dotsLabel}>
+          {labels.map((x, i) => <button key={i} type="button" className={i === cur ? 'on' : ''} aria-current={i === cur} onClick={go(i)}>{x}</button>)}
+        </nav>
+      )}
+    </>
   );
 }
 
-interface ViewProps { b: Board; l: L; hm: string; date: string; cam: boolean; onLang: () => void; onUpdate: (() => void) | null }
-function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
+interface ViewProps { b: Board; l: L; hm: string; date: string; cam: boolean; onLang: () => void; onUpdate: (() => void) | null; onLogin: (id?: number) => void }
+function BoardView({ b, l, hm, date, cam, onLang, onUpdate, onLogin }: ViewProps) {
   const w = b.weather ? weatherLook(b.weather.code, b.weather.isDay) : null;
-  const only = (f: () => void) => (e: MouseEvent) => { e.stopPropagation(); f(); }; // ces boutons n'ouvrent pas la connexion
+  const only = (f: () => void) => (e: MouseEvent) => { e.stopPropagation(); f(); };
+  const kidPages: Kid[][] = [];
+  for (let i = 0; i < b.children.length; i += PER_PAGE) kidPages.push(b.children.slice(i, i + PER_PAGE));
   return (
     <div className="tb-board">
       <header className="tb-head">
@@ -214,45 +232,49 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
         )}
       </header>
       <main className="tb-main">
-        <KidsRow label={tt(l, 'missions')}>
-          {b.children.map((c, i) => <ChildColumn key={c.id} idx={i} c={c} l={l} now={momentAt(hm)} list={b.missions.find((m) => m.childId === c.id)?.missions ?? []} />)}
-        </KidsRow>
-        <div className="tb-side">
-          <section className="tb-card">
-            <h2>🍽️ {tt(l, 'meals')}</h2>
-            {(['lunch', 'dinner'] as const).map((k) => (
-              <p key={k} className="tb-line"><span className="tb-when">{tt(l, k)}</span>
-                <span className="tb-what">{b.meals[k] ? <b><bdi>{b.meals[k]}</bdi></b> : <span className="tb-dim">{tt(l, 'noMeal')}</span>}</span></p>
-            ))}
-          </section>
-          <section className="tb-card tb-grow">
-            <h2>📅 {tt(l, 'events')}</h2>
-            {b.events.length === 0 && <p className="tb-dim">{tt(l, 'noEvent')}</p>}
-            {b.events.map((e) => (
-              <p key={e.id} className="tb-line"><span className="tb-when">{e.time ? <bdi dir="ltr">{e.time}</bdi> : tt(l, 'allDay')}</span>
-                <span className="tb-what">{CATEGORY[e.category] ?? '📌'} <b><bdi>{e.title}</bdi></b>
-                  <small className="tb-dim">{[e.persons.map((x) => nameIn(l, x)).join(', '), e.place].filter(Boolean).map((x) => ` · ${x}`).join('')}</small></span></p>
-            ))}
-          </section>
-          {b.countdowns.length > 0 && (
+        <Pager dotsLabel={tt(l, 'missions')} labels={[...kidPages.map((_, i) => kidPages.length > 1 ? `👧 ${i + 1}` : `👧 ${tt(l, 'pageKids')}`), `📋 ${tt(l, 'pageInfo')}`]} pages={[
+          ...kidPages.map((kids, p) => (
+            <div key={p} className="tb-children" aria-label={tt(l, 'missions')}>
+              {kids.map((c, i) => <ChildColumn key={c.id} idx={p * PER_PAGE + i} c={c} l={l} now={momentAt(hm)} list={b.missions.find((m) => m.childId === c.id)?.missions ?? []} onLogin={onLogin} />)}
+            </div>
+          )),
+          <div key="info" className="tb-info">
             <section className="tb-card">
+              <h2>🍽️ {tt(l, 'meals')}</h2>
+              {(['lunch', 'dinner'] as const).map((k) => (
+                <p key={k} className="tb-line"><span className="tb-when">{tt(l, k)}</span>
+                  <span className="tb-what">{b.meals[k] ? <b><bdi>{b.meals[k]}</bdi></b> : <span className="tb-dim">{tt(l, 'noMeal')}</span>}</span></p>
+              ))}
+            </section>
+            <section className="tb-card tb-grow">
+              <h2>📅 {tt(l, 'events')}</h2>
+              {b.events.length === 0 && <p className="tb-dim">{tt(l, 'noEvent')}</p>}
+              {b.events.map((e) => (
+                <p key={e.id} className="tb-line"><span className="tb-when">{e.time ? <bdi dir="ltr">{e.time}</bdi> : tt(l, 'allDay')}</span>
+                  <span className="tb-what">{CATEGORY[e.category] ?? '📌'} <b><bdi>{e.title}</bdi></b>
+                    <small className="tb-dim">{[e.persons.map((x) => nameIn(l, x)).join(', '), e.place].filter(Boolean).map((x) => ` · ${x}`).join('')}</small></span></p>
+              ))}
+            </section>
+            <section className="tb-card tb-grow">
               <h2>⏳ {tt(l, 'countdowns')}</h2>
+              {b.countdowns.length === 0 && <p className="tb-dim">—</p>}
               {b.countdowns.map((c) => (
                 <p key={c.key} className="tb-line"><span className="tb-what"><bdi>{c.kind === 'birthday' ? `🎂 ${tt(l, 'birthdayOf', { name: nameIn(l, tr(l, c.title)) })}` : tr(l, c.title)}</bdi></span>
                   <b className="tb-days">{c.inDays === 1 ? tt(l, 'tomorrow') : tt(l, 'inDays', { n: c.inDays })}</b></p>
               ))}
             </section>
-          )}
-        </div>
+          </div>,
+        ]} />
       </main>
       <footer className="tb-foot">
-        <span>👆 {tt(l, 'touch')}</span>
         <span className="tb-foot-btns">
-          {cam && <span className="tb-cam" title={tt(l, 'camera')} role="img" aria-label={tt(l, 'camera')}>📷</span>}
-          {onUpdate && b.appUpdate && <button type="button" className="tb-update" onClick={only(onUpdate)}>⬆️ {tt(l, 'update', { v: b.appUpdate.versionName })}</button>}
           <button type="button" onClick={only(onLang)}>{tt(l, 'other')}</button>
+          {onUpdate && b.appUpdate && <button type="button" className="tb-update" onClick={only(onUpdate)}>⬆️ {tt(l, 'update', { v: b.appUpdate.versionName })}</button>}
+          {cam && <span className="tb-cam" title={tt(l, 'camera')} role="img" aria-label={tt(l, 'camera')}>📷</span>}
         </span>
       </footer>
+      {/* Bouton de connexion rond, sur toutes les pages (décision de Papa, 20 déc. 2026). */}
+      <button type="button" className="tb-login" onClick={only(() => onLogin())}><span aria-hidden="true">🔑</span>{tt(l, 'login')}</button>
     </div>
   );
 }
@@ -354,15 +376,15 @@ export function TabletApp() {
     }
   }, [idx, mode, board, urls, request]);
 
-  // Toucher : page de connexion (un seul toucher suffit, même en veille), toujours sans session déjà ouverte.
-  async function open() {
+  // Bouton « Connexion » : page de connexion, toujours sans session déjà ouverte.
+  async function open(profile?: number) {
     if (opening.current) return;
     if (preview) { window.location.assign('/tele'); return; }
     opening.current = true;
     native()?.setMode?.('session');
     try {
       if (!(await postLogout(6000)).ok) throw new Error('logout');
-      window.location.assign('/');
+      window.location.assign(profile ? `/?profil=${profile}` : '/');
     } catch {
       opening.current = false;
       native()?.setMode?.('board');
@@ -378,7 +400,10 @@ export function TabletApp() {
   if (!board) return <div className="tv tb tv-center-screen">{offline ? T.fr.offline : '…'}</div>;
 
   const { hm, date, iso } = parts(now + offset, board.family.timezone, lang);
-  const screen = { dir: lang === 'ar' ? 'rtl' as const : 'ltr' as const, lang, onClick: () => void open() };
+  // Seul le bouton rond « Connexion » ouvre la connexion (décision de Papa, 20 déc. 2026) : toucher la veille ou les photos
+  // ramène seulement le tableau, toucher le tableau le garde éveillé.
+  const wake = () => { setSeen(Date.now()); setNow(Date.now()); };
+  const screen = { dir: lang === 'ar' ? 'rtl' as const : 'ltr' as const, lang, onClick: wake };
   const cam = native()?.camera?.() === 'on';
   if (mode === 'sleep') {
     // Horloge très sombre, déplacée chaque minute pour ne pas marquer l'écran.
@@ -408,8 +433,8 @@ export function TabletApp() {
   const b: Board = board.today === iso ? board
     : { ...board, missions: [], events: [], meals: { lunch: null, dinner: null }, countdowns: [], birthdaysToday: [], weather: null };
   return (
-    <div className="tv tv-day tb" {...screen}>
-      <BoardView b={b} l={lang} hm={hm} date={date} cam={cam} onUpdate={native()?.update ? () => native()?.update?.() : null}
+    <div className="tv tv-day tb" {...screen} onPointerDown={wake}>
+      <BoardView b={b} l={lang} hm={hm} date={date} cam={cam} onLogin={(id) => void open(id)} onUpdate={native()?.update ? () => native()?.update?.() : null}
         onLang={() => { const n = lang === 'fr' ? 'ar' : 'fr'; localStorage.setItem(LANG_KEY, n); setLang(n); setSeen(Date.now()); }} />
       {offline && <div className="tv-offline" title={T[lang].offline}>●</div>}
       {noLogin && <div className="tb-toast" role="alert">{T[lang].noLogin}</div>}

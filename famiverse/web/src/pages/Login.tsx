@@ -17,7 +17,14 @@ export function Login() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api.profiles().then((r) => setProfiles(r.profiles)).catch((e) => setError(errText(e)));
+    api.profiles().then((r) => {
+      setProfiles(r.profiles);
+      // Depuis la tablette, toucher la photo d'un enfant ouvre directement son code (/?profil=3).
+      const id = Number(new URLSearchParams(window.location.search).get('profil'));
+      const p = id ? r.profiles.find((x) => x.id === id) : undefined;
+      if (p) { setSelected(p); setLocale(p.locale); }
+      if (id) window.history.replaceState(null, '', window.location.pathname);
+    }).catch((e) => setError(errText(e)));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sur la tablette : heures de connexion des enfants (le Pi refuse de toute façon hors de ces heures).
