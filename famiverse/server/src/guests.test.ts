@@ -41,6 +41,11 @@ describe('Enfants et parents invités', () => {
     expect((await call('GET', '/api/guests', nadia)).status).toBe(403);
     // Le parent invité n'apparaît pas dans la liste des parents de la maison.
     expect((await call('GET', '/api/parents', f.papa)).json.parents.some((p: any) => p.id === nadiaId)).toBe(false);
+    // Tablette et télé : les enfants de la maison d'abord (du plus grand au plus petit), puis les invités,
+    // même si l'invité (9 ans) est né entre Adam (11 ans) et Lina (4 ans) (décision de Papa, 20 déc. 2026).
+    const board = (await call('GET', '/api/tablet/board', f.papa)).json;
+    expect(board.children.map((c: any) => c.firstName)).toEqual(['Adam', 'Lina', 'Sami']);
+    expect((await call('GET', '/api/tv/feed', f.papa)).json.children.map((c: any) => c.id)).toEqual(board.children.map((c: any) => c.id));
   });
 
   it('le parent invité ne voit que la page de son enfant', async () => {

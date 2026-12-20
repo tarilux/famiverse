@@ -402,7 +402,8 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     const since = addDays(today, -RECENT_DAYS);
     const sinceUtc = localMidnightUtc(since, tz);
     const kids = (db.prepare(`SELECT u.id, u.first_name, u.first_name_ar, u.birth_date, u.avatar_key, u.photo_path, u.photo_crop, u.bedtime, b.xp_total, b.coins_balance
-      FROM user u JOIN child_balance b ON b.child_id = u.id WHERE u.family_id = ? AND u.role = 'child' AND u.status = 'active' ORDER BY u.birth_date`)
+      FROM user u JOIN child_balance b ON b.child_id = u.id WHERE u.family_id = ? AND u.role = 'child' AND u.status = 'active'
+      ORDER BY (u.guest_stay_id IS NOT NULL), u.birth_date`) // enfants de la maison d'abord, puis les invités (Papa, 20 déc. 2026)
       .all(fam) as { id: number; first_name: string; first_name_ar: string | null; birth_date: string; avatar_key: string | null; photo_path: string | null; photo_crop: string | null;
         bedtime: string | null; xp_total: number; coins_balance: number }[]).filter((k) => !hidden.has(k.id));
     const visible = new Set(kids.map((k) => k.id));
