@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { nameIn, useArabicNames } from '../names';
 import { AVATARS } from '../components/ui';
 import { IDLE, native, TABLET_FLAG, type ScreenMode } from '../tablet';
@@ -134,9 +134,11 @@ function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l
   const many = list.length > 6;
   const doneShown = list.filter((m) => m.state === 'done').length;
   return (
-    <section className={`tb-card tb-child tb-c${idx % 4} ${c.firstName.length > 8 ? 'tb-long' : ''} ${many ? 'tb-many' : ''}`}>
-      <header><Face c={c} /><h2>{nameIn(l, c.firstName)}</h2>{all.length > 0 && <span className="tb-count" dir="ltr">{done} / {all.length}</span>}</header>
-      {all.length > 0 && <span className="tb-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.round((done / all.length) * 100))}%` }} /></span>}
+    <section className={`tb-card tb-child tb-c${idx % 4} ${c.firstName.length > 12 ? 'tb-xlong' : c.firstName.length > 7 ? 'tb-long' : ''} ${many ? 'tb-many' : ''}`}>
+      {/* Le compteur est sur la ligne de la barre : le prénom garde toute la largeur et n'est plus coupé (20 déc. 2026). */}
+      <header><Face c={c} /><h2>{nameIn(l, c.firstName)}</h2></header>
+      {all.length > 0 && <div className="tb-prog"><span className="tb-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.round((done / all.length) * 100))}%` }} /></span>
+        <span className="tb-count" dir="ltr">{done} / {all.length}</span></div>}
       {all.length > 0 && <p className="tb-moment">{MOMENT_ICON[now]} {tt(l, `m_${now}` as keyof typeof T.fr)}</p>}
       {all.length === 0 ? <p className="tb-dim">{tt(l, c.onVacation ? 'vacation' : 'none')}</p> : list.length === 0 ? <p className="tb-dim">{tt(l, 'momentDone')}</p> : (
         <ul>
@@ -163,6 +165,35 @@ function ChildColumn({ c, list: all, l, now, idx }: { c: Kid; list: Mission[]; l
   );
 }
 
+/** Colonnes des enfants : au plus 3 visibles, on glisse du doigt pour les autres (décision de Papa, 20 déc. 2026).
+ *  Une flèche montre qu'il reste des enfants à voir ; 💡 sans toucher pendant 30 s, on revient au premier. */
+const VISIBLE = 3;
+const BACK_AFTER_MS = 30_000;
+function KidsRow({ label, children }: { label: string; children: ReactNode[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(children.length > VISIBLE);
+  const scroll = children.length > VISIBLE;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !scroll) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      setMore(Math.abs(el.scrollLeft) + el.clientWidth < el.scrollWidth - 8); // scrollLeft est négatif en arabe
+      clearTimeout(t);
+      t = setTimeout(() => el.scrollTo({ left: 0, behavior: 'smooth' }), BACK_AFTER_MS);
+    };
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    return () => { el.removeEventListener('scroll', check); clearTimeout(t); };
+  }, [scroll]);
+  return (
+    <div className="tb-kids">
+      <div ref={ref} className={`tb-children ${scroll ? 'tb-scroll' : ''}`} aria-label={label}>{children}</div>
+      {scroll && more && <span className="tb-more" aria-hidden="true"><span>›</span></span>}
+    </div>
+  );
+}
+
 interface ViewProps { b: Board; l: L; hm: string; date: string; cam: boolean; onLang: () => void; onUpdate: (() => void) | null }
 function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
   const w = b.weather ? weatherLook(b.weather.code, b.weather.isDay) : null;
@@ -183,9 +214,9 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate }: ViewProps) {
         )}
       </header>
       <main className="tb-main">
-        <div className="tb-children" aria-label={tt(l, 'missions')}>
+        <KidsRow label={tt(l, 'missions')}>
           {b.children.map((c, i) => <ChildColumn key={c.id} idx={i} c={c} l={l} now={momentAt(hm)} list={b.missions.find((m) => m.childId === c.id)?.missions ?? []} />)}
-        </div>
+        </KidsRow>
         <div className="tb-side">
           <section className="tb-card">
             <h2>🍽️ {tt(l, 'meals')}</h2>

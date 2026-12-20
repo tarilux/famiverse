@@ -35,8 +35,12 @@
 .tb-child { --c: #b7a6ff; --p: #ece6ff; border: 2.5px solid var(--c); box-shadow: 0 5px 0 var(--c); padding: 2vh 1.2vw; }
 .tb-c1 { --c: #ffb3c2; --p: #ffe6ec; } .tb-c2 { --c: #7fdcd2; --p: #e2f6f3; } .tb-c3 { --c: #f3cf7a; --p: #fff1cf; }
 .tb-child header { display: flex; align-items: center; gap: 0.9vw; }
-.tb-child h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.1; font-size: 3.75vh; }
-.tb-child.tb-long h2 { font-size: 2.9vh; }
+.tb-child h2 { flex: 1; min-width: 0; overflow-wrap: break-word; line-height: 1.1; font-size: 3.75vh; }
+.tb-child.tb-long h2 { font-size: 3vh; }
+.tb-child.tb-xlong h2 { font-size: 2.5vh; }
+.tb-prog { display: flex; align-items: center; gap: 0.8vw; }
+.tb-prog .tb-bar { flex: 1; }
+.tb-prog .tb-count { font-size: 2.2vh; padding: 0.4vh 0.9vw; }
 .tb-count { font-weight: 900; white-space: nowrap; background: var(--p); border-radius: 999px; padding: 0.7vh 1vw; }
 .tv-face.tb-face { width: 7.2vh; height: 7.2vh; font-size: 4vh; border: 0; background: var(--p); box-shadow: 0 6px 16px rgba(124, 77, 255, 0.3); }
 .tb-bar { display: block; height: 1.25vh; border-radius: 999px; background: #f1ecff; overflow: hidden; }
@@ -50,7 +54,7 @@
 .tb-child li { --b: #b7a6ff; --pp: #ece6ff; display: flex; gap: 0.9vw; align-items: center; line-height: 1.15; border: 2px solid var(--b); border-radius: 2.25vh; padding: 0.9vh 0.9vw; background: #fff; }
 .tb-k1 { --b: #7fdcd2 !important; --pp: #e2f6f3 !important; } .tb-k2 { --b: #f3cf7a !important; --pp: #fff1cf !important; } .tb-k3 { --b: #ffb3c2 !important; --pp: #ffe6ec !important; }
 .tb-pic { width: 5.5vh; height: 5.5vh; min-width: 5.5vh; border-radius: 50%; display: grid; place-items: center; font-size: 3vh; background: var(--pp); }
-.tb-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
+.tb-title { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; font-weight: 800; }
 .tb-title small { display: block; font-size: 1.9vh; font-weight: 800; color: #6e6690; }
 .tb-before { color: #f07a2a !important; }
 .tb-state { flex: none; }
@@ -67,6 +71,20 @@
 .tb-child.tb-many .tb-todo-dot { width: 3vh; height: 3vh; }
 .tb-board .tb-next { margin: auto 0 0; padding-top: 1vh; border-top: 2px dashed #ece6ff; font-size: 2.25vh; font-weight: 800; color: #6e6690; }
 .tb-bravo { font-weight: 900; text-align: center; color: #4e9a1b; }
+
+/* Plus de 3 enfants (par exemple avec un enfant invité) : 3 colonnes visibles, on glisse du doigt pour voir les autres
+   (décision de Papa, 20 déc. 2026). Les colonnes s'arrêtent bien alignées ; une flèche indique qu'il y en a d'autres. */
+.tb-kids { position: relative; min-height: 0; display: flex; }
+.tb-kids > .tb-children { flex: 1; min-width: 0; }
+.tb-children.tb-scroll { grid-auto-columns: calc((100% - 2.8vw) / 3); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 6px; }
+.tb-children.tb-scroll::-webkit-scrollbar { display: none; }
+.tb-scroll > .tb-child { scroll-snap-align: start; }
+.tb-more { position: absolute; inset-inline-end: calc(-0.7vw - 2.25vh); top: 50%; transform: translateY(-50%); pointer-events: none;
+  display: grid; place-items: center; width: 4.5vh; height: 4.5vh; border-radius: 50%; background: #fff; color: #7c4dff; font-size: 3vh; z-index: 1; font-weight: 900;
+  box-shadow: 0 4px 14px rgba(80, 50, 160, 0.25); border: 2px solid #ece6ff; animation: tb-nudge 1.6s ease-in-out infinite; }
+.tv[dir='rtl'] .tb-more > span { display: inline-block; transform: scaleX(-1); }
+@keyframes tb-nudge { 50% { margin-inline-end: -0.5vw; } }
 
 /* Colonne de droite */
 .tb-side { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; font-size: 2.1vh; }
