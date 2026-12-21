@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays } from './lib/dates.js';
+import { isPaused } from './lib/occurrences.js';
 import { sweepMissed } from './lib/penalties.js';
 import { createKit, seedFamily, type Kit } from './test/kit.js';
 
@@ -124,6 +125,37 @@ describe('Périodes de pause', () => {
     expect((await call('GET', '/api/pauses')).json.pauses.find((x: any) => x.id === r.json.pause.id).to).toBe(day(-1));
     expect(await open(f.linaId, day(-10), day(-1))).toHaveLength(0);
     expect((await call('GET', '/api/admin/check')).json.ok).toBe(true);
+  });
+});
+
+describe('Pause partielle (examens)', () => {
+  it('les missions gardées continuent, les autres sont en pause ; tout revient à l’arrêt', async () => {
+    const keep = await task({ kind: 'habit', recurrence: { type: 'daily' }, childIds: [f.adamId], title: { fr: 'Se brosser les dents' } });
+    const drop = await task({ recurrence: { type: 'daily' }, childIds: [f.adamId], title: { fr: 'Vider le lave-vaisselle' } });
+    const body = { childIds: [f.adamId], from: day(1), to: day(3), reason: 'Examens' };
+    expect((await call('POST', '/api/pauses', { ...body, keepTaskIds: [99999] })).json.error.code).toBe('pause.invalid_task');
+    const r = await call('POST', '/api/pauses', { ...body, keepTaskIds: [keep] });
+    expect(r.status).toBe(201);
+    expect(r.json.pause).toMatchObject({ partial: true, keep: [{ id: keep, title: { fr: 'Se brosser les dents' } }] });
+    const tasksOn = async (d: string) => (await open(f.adamId, d)).map((o) => o.taskId as number);
+    for (const d of [day(1), day(2), day(3)]) {
+      expect(await tasksOn(d)).toContain(keep);
+      expect(await tasksOn(d)).not.toContain(drop);
+    }
+    expect(await tasksOn(day(4))).toEqual(expect.arrayContaining([keep, drop]));
+    // Modifier la tâche en pause ne la fait pas revenir.
+    await call('PATCH', `/api/tasks/${drop}`, { coins: 8 });
+    expect(await tasksOn(day(2))).not.toContain(drop);
+    expect(isPaused(kit.ctx.db, f.adamId, day(2), drop)).toBe(true);
+    expect(isPaused(kit.ctx.db, f.adamId, day(2), keep)).toBe(false);
+    expect(isPaused(kit.ctx.db, f.linaId, day(2), drop)).toBe(false);
+    // L'enfant voit une pause « allégée », sans la liste ; l'agenda la marque aussi.
+    expect((await call('GET', '/api/pauses', undefined, f.adam)).json.pauses.find((x: any) => x.id === r.json.pause.id)).toMatchObject({ partial: true, keep: [] });
+    expect((await call('GET', '/api/pauses')).json.pauses.find((x: any) => x.id === r.json.pause.id).partial).toBe(true);
+    await call('POST', `/api/pauses/${r.json.pause.id}/end`);
+    for (const d of [day(1), day(2), day(3)]) expect(await tasksOn(d)).toEqual(expect.arrayContaining([keep, drop]));
+    expect(kit.ctx.db.prepare('SELECT COUNT(*) n FROM pause_keep').get()).toEqual({ n: 0 });
+    for (const t of [keep, drop]) await call('POST', `/api/tasks/${t}/status`, { status: 'archived', until: null });
   });
 });
 

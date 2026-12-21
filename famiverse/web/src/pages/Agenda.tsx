@@ -138,7 +138,7 @@ export function AgendaPage() {
             <span className="dim small"> · {p.from === p.to ? t(`agenda.period.${p.kind}`) : t('agenda.until', { date: dt.short(p.to) })}</span></div>
         ))}
         {pauses.map((p) => (
-          <div key={`z${p.id}`} className="agenda-mark">{pauseIcon(p.kind)} {t('agenda.pause', { names: p.children.join(', ') })}
+          <div key={`z${p.id}`} className="agenda-mark">{pauseIcon(p.kind)} {t(p.partial ? 'agenda.pauseLight' : 'agenda.pause', { names: p.children.join(', ') })}
             <span className="dim small"> · {t(`pause.kind.${p.kind}`)}{p.reason ? ` · ${p.reason}` : ''}{p.to !== d ? ` · ${t('agenda.until', { date: dt.short(p.to) })}` : ''}</span></div>
         ))}
         {bdays.map((b, i) => (
@@ -177,7 +177,7 @@ export function AgendaPage() {
     if (page.offers.some((o) => o.date === d)) m.push('mk-offer');
     return m.slice(0, 4);
   };
-  const off = (d: string) => page?.periods.some((p) => p.from <= d && p.to >= d) || page?.pauses.some((p) => p.from <= d && p.to >= d);
+  const off = (d: string) => page?.periods.some((p) => p.from <= d && p.to >= d) || page?.pauses.some((p) => !p.partial && p.from <= d && p.to >= d);
 
   return (
     <div className="stack" style={{ gap: 16 }}>

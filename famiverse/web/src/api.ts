@@ -15,7 +15,11 @@ export interface Goal {
   id: number; title: Text; targetCoins: number; collected: number; deadline: string | null; status: GoalStatus;
   createdAt: string; closedAt: string | null; children: { id: number; name: string; coins?: number }[]; mine?: number;
 }
-export interface Pause { id: number; from: string; to: string; reason: string | null; kind: PauseKind; children: { id: number; name: string }[] }
+export interface Pause {
+  id: number; from: string; to: string; reason: string | null; kind: PauseKind; children: { id: number; name: string }[];
+  /** Pause partielle (21 déc. 2026) : certaines missions continuent ; la liste n'est envoyée qu'aux parents. */
+  partial: boolean; keep: { id: number; title: Text }[];
+}
 export type OccStatus = 'planned' | 'submitted' | 'validated' | 'rejected' | 'excused' | 'cancelled' | 'missed';
 
 export interface Category { id: number; code: string | null; name: Text; icon: string | null; isLibrary: boolean }
@@ -72,7 +76,7 @@ export interface AgendaPage {
   items: { date: string; event: AgendaEvent }[];
   birthdays: { date: string; name: string; relation: string | null; age: number | null; isChild: boolean }[];
   periods: { kind: 'school_holiday' | 'public_holiday' | 'family_off'; label: Text; from: string; to: string }[];
-  pauses: { id: number; kind: PauseKind; from: string; to: string; reason: string | null; children: string[] }[];
+  pauses: { id: number; kind: PauseKind; from: string; to: string; reason: string | null; partial: boolean; children: string[] }[];
   offers: { id: number; title: Text; date: string }[];
 }
 export interface Countdown { key: string; kind: 'event' | 'school_holiday' | 'birthday'; title: string; date: string; inDays: number; eventId?: number }
@@ -514,7 +518,7 @@ export const api = {
   rejectMany: (ids: number[], note?: string) => request<{ rejected: number }>('POST', '/api/occurrences/reject', { ids, note }),
   excuseMany: (ids: number[]) => request<{ excused: number }>('POST', '/api/occurrences/excuse', { ids }),
   pauses: () => request<{ today: string; pauses: Pause[] }>('GET', '/api/pauses'),
-  createPause: (b: { childIds: number[]; from: string; to: string; reason?: string; kind: PauseKind }) => request<{ pause: Pause }>('POST', '/api/pauses', b),
+  createPause: (b: { childIds: number[]; from: string; to: string; reason?: string; kind: PauseKind; keepTaskIds?: number[] }) => request<{ pause: Pause }>('POST', '/api/pauses', b),
   endPause: (id: number) => request<{ ok: boolean }>('POST', `/api/pauses/${id}/end`),
   reject: (id: number, note?: string) => request<{ occurrence: Occurrence }>('POST', `/api/occurrences/${id}/reject`, { note }),
   excuse: (id: number, note?: string) => request<{ occurrence: Occurrence }>('POST', `/api/occurrences/${id}/excuse`, { note }),

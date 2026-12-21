@@ -104,7 +104,9 @@ function ParentHome() {
       <div className="kid-list">
         {children?.map((c, i) => {
           const n = counts(c.id);
-          const pause = currentFor(c.id);
+          const pauseAny = currentFor(c.id);
+          // Pause partielle : les missions gardées restent à faire, on garde donc le compteur.
+          const pause = pauseAny && !pauseAny.partial ? pauseAny : undefined;
           return (
             <button key={c.id} className={`card clickable kid-row kc-${KID_COLORS[i % KID_COLORS.length]}`} onClick={() => navigate(`/enfants/${c.id}`)}>
               <Avatar profile={c} size={48} />
@@ -121,6 +123,7 @@ function ParentHome() {
                   </div>
                 )}
                 {!pause && n.waiting > 0 && <span className="kid-sub">⏳ {t('parent.kidWaiting', { n: n.waiting })}</span>}
+                {pauseAny?.partial && <span className="kid-sub">✂️ {t('pause.lightUntil', { date: formatDate(pauseAny.to) })}</span>}
               </div>
               <span className="coin kid-coins">🪙 <b>{c.balance!.coins}</b></span>
             </button>
@@ -354,8 +357,8 @@ function ChildHome() {
       <KidGoalCard />
       <section className="stack" aria-label={t('child.todayMissions')}>
         {daily.length > 0 && <h2 className="kid-sec"><span aria-hidden="true">🧩</span>{t('kid.missions')} <span className="dim">({daily.filter(todo).length})</span></h2>}
-        {pause && <div className="card"><b>⏸️ {t('pause.childUntil', { date: formatDate(pause.to) })}</b>{pause.reason ? <p className="dim small">{pause.reason}</p> : null}</div>}
-        {list && daily.length === 0 && !pause && !bonus.length && <div className="card"><p>{t('child.noMissions')}</p></div>}
+        {pause && <div className="card"><b>{pause.partial ? `✂️ ${t('pause.childLight', { date: formatDate(pause.to) })}` : `⏸️ ${t('pause.childUntil', { date: formatDate(pause.to) })}`}</b>{pause.reason ? <p className="dim small">{pause.reason}</p> : null}</div>}
+        {list && daily.length === 0 && (!pause || pause.partial) && !bonus.length && <div className="card"><p>{t('child.noMissions')}</p></div>}
         {groups.map(({ m, items }) => {
           const key = m ?? 'none';
           const open = opened[key] ?? openByDefault(m, items);

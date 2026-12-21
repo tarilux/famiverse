@@ -1,4 +1,5 @@
 import type { DB } from '../db.js';
+import { pauseCoversSql } from './pauseSql.js';
 import { todayIn } from './age.js';
 import { addDays, eachDay, isoWeekday, localDateOf } from './dates.js';
 import { applyOptional } from './birthdays.js';
@@ -49,10 +50,9 @@ export function isSuspendedOn(t: TaskRow, date: string): boolean {
   return !t.suspended_until || date <= t.suspended_until;
 }
 
-/** L'enfant est-il en période de pause ce jour-là ? */
-export function isPaused(db: DB, childId: number, date: string): boolean {
-  return db.prepare(`SELECT 1 FROM pause p JOIN pause_child c ON c.pause_id = p.id
-    WHERE c.child_id = ? AND p.date_from <= ? AND p.date_to >= ?`).get(childId, date, date) !== undefined;
+/** Cette tâche de l'enfant est-elle en pause ce jour-là ? (une pause partielle peut garder la tâche) */
+export function isPaused(db: DB, childId: number, date: string, taskId: number): boolean {
+  return (db.prepare(`SELECT ${pauseCoversSql('?', '?', '?')} AS x`).get(childId, date, taskId) as { x: number }).x === 1;
 }
 
 /**
@@ -76,8 +76,9 @@ export function ensureOccurrences(db: DB, familyId: number, from: string, to: st
   );
   const exceptions = db.prepare('SELECT child_id, date, kind, postponed_to FROM task_exception WHERE task_id = ?');
   // Périodes de pause qui touchent la fenêtre demandée (aucune mission ces jours-là).
-  const pauses = db.prepare(`SELECT c.child_id, p.date_from, p.date_to FROM pause p JOIN pause_child c ON c.pause_id = p.id WHERE p.family_id = ?`)
-    .all(familyId) as { child_id: number; date_from: string; date_to: string }[];
+  const pauses = (db.prepare(`SELECT p.id, c.child_id, p.date_from, p.date_to FROM pause p JOIN pause_child c ON c.pause_id = p.id WHERE p.family_id = ?`)
+    .all(familyId) as { id: number; child_id: number; date_from: string; date_to: string }[])
+    .map((p) => ({ ...p, keep: new Set((db.prepare('SELECT task_id FROM pause_keep WHERE pause_id = ?').all(p.id) as { task_id: number }[]).map((k) => k.task_id)) }));
   const insert = db.prepare(
     `INSERT OR IGNORE INTO occurrence(task_id, child_id, scheduled_date, due_at, title_snapshot, coins_planned, xp_planned)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -118,7 +119,7 @@ export function ensureOccurrences(db: DB, familyId: number, from: string, to: st
           }
         }
         for (const d of finalDates) {
-          if (pauses.some((p) => p.child_id === child && p.date_from <= d && d <= p.date_to)) continue;
+          if (pauses.some((p) => p.child_id === child && p.date_from <= d && d <= p.date_to && !p.keep.has(t.id))) continue;
           const due = t.due_time ? `${d}T${t.due_time}` : null;
           created += insert.run(t.id, child, d, due, t.title, t.coins, t.xp).changes;
         }
@@ -168,7 +169,7 @@ export function rescheduleTask(db: DB, familyId: number, taskId: number): void {
       const auto = db.prepare(`SELECT o.id, o.child_id FROM occurrence o WHERE o.task_id = ? AND o.scheduled_date = ? AND o.status = 'cancelled'
         AND (SELECT e.note FROM occurrence_event e WHERE e.occurrence_id = o.id ORDER BY e.id DESC LIMIT 1) = 'task_changed'`).all(taskId, today) as { id: number; child_id: number }[];
       for (const o of auto) {
-        if (!assigned.has(o.child_id) || todayExc.some((e) => e.child_id === null || e.child_id === o.child_id) || isPaused(db, o.child_id, today)) continue;
+        if (!assigned.has(o.child_id) || todayExc.some((e) => e.child_id === null || e.child_id === o.child_id) || isPaused(db, o.child_id, today, taskId)) continue;
         db.prepare(`UPDATE occurrence SET status = 'planned', decided_at = NULL WHERE id = ?`).run(o.id);
         db.prepare(`INSERT INTO occurrence_event(occurrence_id, from_status, to_status, note) VALUES (?, 'cancelled', 'planned', 'task_resumed')`).run(o.id);
       }

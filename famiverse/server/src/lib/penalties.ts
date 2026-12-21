@@ -4,6 +4,7 @@ import { audit } from './audit.js';
 import { isoNow, nowLocal } from './dates.js';
 import { balance, record } from './ledger.js';
 import { notify, notifyParents } from './notify.js';
+import { pauseCoversSql } from './pauseSql.js';
 import { familyTimezone, getUser } from './profiles.js';
 
 /** Délai de grâce après l'heure limite (décision de Papa : 48 heures). */
@@ -62,8 +63,7 @@ export function sweepMissed(db: DB, now = new Date()): number {
       FROM occurrence o JOIN task t ON t.id = o.task_id JOIN user u ON u.id = o.child_id
       WHERE t.family_id = ? AND o.status IN ('planned','rejected') AND t.status = 'active' AND u.status = 'active' AND u.guest_stay_id IS NULL
         AND NOT (t.kind = 'habit' AND t.weekly_target IS NOT NULL) AND o.optional = 0 AND t.counts_missed = 1
-        AND NOT EXISTS (SELECT 1 FROM pause p JOIN pause_child pc ON pc.pause_id = p.id
-          WHERE pc.child_id = o.child_id AND o.scheduled_date BETWEEN p.date_from AND p.date_to)
+        AND NOT ${pauseCoversSql('o.child_id', 'o.scheduled_date', 'o.task_id')}
         AND o.scheduled_date >= date(?, '-2 days') AND o.scheduled_date <= ?
       ORDER BY o.scheduled_date, COALESCE(o.due_at, o.scheduled_date || 'T24:00'), o.id`)
       .all(f.id, sinceL.slice(0, 10), nowL.slice(0, 10)) as Candidate[];

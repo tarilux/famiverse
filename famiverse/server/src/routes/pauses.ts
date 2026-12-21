@@ -21,17 +21,25 @@ const Body = z.object({
   to: DateStr,
   reason: z.string().trim().max(120).optional(),
   kind: z.enum(['vacation', 'illness', 'travel', 'other']).default('other'),
+  /** Pause partielle : missions et habitudes qui continuent pendant la pause (vide = pause totale). */
+  keepTaskIds: z.array(z.number().int().positive()).max(300).default([]),
 }).strict();
 
 interface PauseRow { id: number; date_from: string; date_to: string; reason: string | null; kind: string }
 
-/** Périodes de pause : aucun travail demandé aux enfants choisis, du premier au dernier jour compris. */
+/** Périodes de pause : aucun travail demandé aux enfants choisis, du premier au dernier jour compris (sauf les tâches gardées d'une pause partielle). */
 export async function pauseRoutes(app: FastifyInstance, { db }: AppContext): Promise<void> {
   const childrenOf = (id: number) => db.prepare('SELECT u.id, u.first_name AS name FROM pause_child c JOIN user u ON u.id = c.child_id WHERE c.pause_id = ? ORDER BY u.first_name')
     .all(id) as { id: number; name: string }[];
-  const dto = (p: PauseRow, u: SessionUser) => ({
-    id: p.id, from: p.date_from, to: p.date_to, reason: p.reason, kind: p.kind, children: childrenOf(p.id).filter((c) => u.role === 'parent' || c.id === u.id),
-  });
+  const keptOf = (id: number) => (db.prepare('SELECT t.id, t.title FROM pause_keep k JOIN task t ON t.id = k.task_id WHERE k.pause_id = ? ORDER BY t.id')
+    .all(id) as { id: number; title: string }[]).map((t) => ({ id: t.id, title: JSON.parse(t.title) as Record<string, string> }));
+  const dto = (p: PauseRow, u: SessionUser) => {
+    const keep = keptOf(p.id);
+    return {
+      id: p.id, from: p.date_from, to: p.date_to, reason: p.reason, kind: p.kind, children: childrenOf(p.id).filter((c) => u.role === 'parent' || c.id === u.id),
+      partial: keep.length > 0, keep: u.role === 'parent' ? keep : [],
+    };
+  };
 
   /** Pauses en cours, à venir et récentes (31 jours). Un enfant ne voit que les siennes. */
   app.get('/api/pauses', async (req) => {
@@ -54,13 +62,18 @@ export async function pauseRoutes(app: FastifyInstance, { db }: AppContext): Pro
     for (const c of kids) {
       if (!db.prepare("SELECT 1 FROM user WHERE id = ? AND family_id = ? AND role = 'child' AND status = 'active'").get(c, u.familyId)) throw badRequest('pause.invalid_child');
     }
+    const keep = [...new Set(b.keepTaskIds)];
+    for (const t of keep) {
+      if (!db.prepare("SELECT 1 FROM task WHERE id = ? AND family_id = ? AND status <> 'archived'").get(t, u.familyId)) throw badRequest('pause.invalid_task');
+    }
     const id = db.transaction(() => {
       const pid = Number(db.prepare('INSERT INTO pause(family_id, date_from, date_to, reason, kind, created_by) VALUES (?,?,?,?,?,?)')
         .run(u.familyId, b.from, b.to, b.reason || null, b.kind, u.id).lastInsertRowid);
+      for (const t of keep) db.prepare('INSERT INTO pause_keep(pause_id, task_id) VALUES (?,?)').run(pid, t);
       for (const c of kids) {
         db.prepare('INSERT INTO pause_child(pause_id, child_id) VALUES (?,?)').run(pid, c);
-        applyPause(db, u.familyId, c, b.from, b.to, u.id);
-        audit(db, { familyId: u.familyId, actorId: u.id, action: 'pause.create', entityType: 'user', entityId: c, data: { from: b.from, to: b.to } });
+        applyPause(db, u.familyId, c, b.from, b.to, u.id, keep);
+        audit(db, { familyId: u.familyId, actorId: u.id, action: 'pause.create', entityType: 'user', entityId: c, data: { from: b.from, to: b.to, kept: keep.length } });
       }
       return pid;
     })();

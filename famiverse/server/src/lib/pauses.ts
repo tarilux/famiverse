@@ -13,14 +13,16 @@ interface Occ { id: number; child_id: number; scheduled_date: string; status: st
  * - oublis déjà comptés : excusés, pièces rendues ;
  * - signalées terminées ou validées : jamais touchées, l'enfant garde ce qu'il a fait.
  */
-export function applyPause(db: DB, familyId: number, childId: number, from: string, to: string, actorId: number): void {
+export function applyPause(db: DB, familyId: number, childId: number, from: string, to: string, actorId: number, keep: number[] = []): void {
   const today = todayIn(familyTimezone(db, familyId));
-  db.prepare(`DELETE FROM occurrence WHERE child_id = ? AND scheduled_date BETWEEN ? AND ? AND scheduled_date > ? AND status = 'planned'
+  // Pause partielle : les tâches gardées ne sont pas touchées.
+  const notKept = keep.length ? `AND task_id NOT IN (${keep.map(() => '?').join(',')})` : '';
+  db.prepare(`DELETE FROM occurrence WHERE child_id = ? AND scheduled_date BETWEEN ? AND ? AND scheduled_date > ? AND status = 'planned' ${notKept}
       AND NOT EXISTS (SELECT 1 FROM occurrence_event e WHERE e.occurrence_id = occurrence.id)
       AND NOT EXISTS (SELECT 1 FROM occurrence_delegation d WHERE d.occurrence_id = occurrence.id OR d.new_occurrence_id = occurrence.id)`)
-    .run(childId, from, to, today);
+    .run(childId, from, to, today, ...keep);
   const rows = db.prepare(`SELECT id, child_id, scheduled_date, status FROM occurrence
-    WHERE child_id = ? AND scheduled_date BETWEEN ? AND ? AND status IN ('planned','rejected','missed')`).all(childId, from, to) as Occ[];
+    WHERE child_id = ? AND scheduled_date BETWEEN ? AND ? AND status IN ('planned','rejected','missed') ${notKept}`).all(childId, from, to, ...keep) as Occ[];
   const at = isoNow();
   const statusOf = db.prepare('SELECT status FROM occurrence WHERE id = ?');
   for (const o of rows) {
@@ -50,7 +52,7 @@ export function resumeAfterPause(db: DB, familyId: number, childIds: number[], a
         AND (SELECT e.note FROM occurrence_event e WHERE e.occurrence_id = o.id ORDER BY e.id DESC LIMIT 1) = 'pause'`)
       .all(childId, today) as { id: number; scheduled_date: string; task_id: number; delegation_id: number | null; prev: string }[];
     for (const o of rows) {
-      if (isPaused(db, childId, o.scheduled_date)) continue; // couvert par une autre pause
+      if (isPaused(db, childId, o.scheduled_date, o.task_id)) continue; // couvert par une autre pause
       const t = db.prepare('SELECT * FROM task WHERE id = ?').get(o.task_id) as TaskRow;
       const assigned = o.delegation_id !== null
         || db.prepare('SELECT 1 FROM task_assignee WHERE task_id = ? AND child_id = ? AND removed_at IS NULL').get(o.task_id, childId) !== undefined;

@@ -99,7 +99,7 @@ export async function delegationRoutes(app: FastifyInstance, { db }: AppContext)
     if (db.prepare("SELECT 1 FROM occurrence_delegation WHERE occurrence_id = ? AND status IN ('proposed','accepted')").get(o.id)) {
       throw new AppError(409, 'delegation.exists');
     }
-    if (isPaused(db, to.id, o.scheduled_date)) throw new AppError(409, 'delegation.recipient_paused');
+    if (isPaused(db, to.id, o.scheduled_date, o.task_id)) throw new AppError(409, 'delegation.recipient_paused');
     if (recipientHasTask(o.task_id, to.id, o.scheduled_date)) throw new AppError(409, 'delegation.recipient_has_task');
     const id = db.transaction(() => {
       const r = db.prepare('INSERT INTO occurrence_delegation(occurrence_id, from_child_id, to_child_id) VALUES (?,?,?)').run(o.id, u.id, to.id);
@@ -133,7 +133,7 @@ export async function delegationRoutes(app: FastifyInstance, { db }: AppContext)
       close(d.id, 'cancelled', u.id);
       throw new AppError(409, 'delegation.stale');
     }
-    if (isPaused(db, u.id, o.scheduled_date)) throw new AppError(409, 'delegation.recipient_paused');
+    if (isPaused(db, u.id, o.scheduled_date, o.task_id)) throw new AppError(409, 'delegation.recipient_paused');
     if (recipientHasTask(o.task_id, u.id, o.scheduled_date)) throw new AppError(409, 'delegation.recipient_has_task');
     // Calculé sur les pièces de la tâche, sans le bonus d'une offre (pas de cumul) ; applyOffers garde ensuite le plus grand bonus.
     const coins = delegatedCoins(o.task_coins, o.xp_planned);

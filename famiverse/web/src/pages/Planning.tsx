@@ -106,7 +106,7 @@ export function Planning() {
       {isParent && children.length > 0 && <PauseManager kids={children} today={today} pauses={pauses} onChanged={() => { reload(); setVersion((v) => v + 1); }} />}
       <h2 style={{ margin: 0 }}>{title}</h2>
       {pauses.filter((p) => p.from <= to && p.to >= from && (childId === null || p.children.some((c) => c.id === childId))).map((p) => (
-        <span key={p.id} className="dim small">⏸️ {isParent ? `${p.children.map((c) => nm(c.name)).join(', ')} : ` : ''}{t('pause.line', { period: period(p) })}{p.reason ? ` · ${p.reason}` : ''}</span>
+        <span key={p.id} className="dim small">⏸️ {isParent ? `${p.children.map((c) => nm(c.name)).join(', ')} : ` : ''}{t(p.partial ? 'pause.lineLight' : 'pause.line', { period: period(p) })}{p.reason ? ` · ${p.reason}` : ''}</span>
       ))}
       <Alert kind="error">{error}</Alert>
       {list === null ? <p className="dim">{t('common.loading')}</p>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, type Pause, type PauseKind, type Profile } from '../api';
+import { api, type Pause, type PauseKind, type Profile, type Task } from '../api';
 
 export const PAUSE_KINDS: { kind: PauseKind; icon: string }[] = [
   { kind: 'vacation', icon: '🌴' }, { kind: 'illness', icon: '🤒' }, { kind: 'travel', icon: '✈️' }, { kind: 'other', icon: '⏸️' },
@@ -16,7 +16,7 @@ export function usePauseText() {
 
 /** Parent : créer une période de pause, voir celles en cours ou à venir, les arrêter. */
 export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile[]; today: string; pauses: Pause[]; onChanged: () => void }) {
-  const { nm, t } = useI18n();
+  const { nm, t, tr } = useI18n();
   const errText = useErrorText();
   const period = usePauseText();
   const [open, setOpen] = useState(false);
@@ -29,6 +29,21 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
   const [ending, setEnding] = useState<Pause | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Pause partielle : missions et habitudes gardées (les autres sont en pause).
+  const [partial, setPartial] = useState(false);
+  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [keep, setKeep] = useState<number[]>([]);
+  useEffect(() => {
+    if (!partial || tasks) return;
+    Promise.all([api.tasks('habit'), api.tasks('mission')])
+      .then(([h, m]) => setTasks([...h.tasks, ...m.tasks].filter((x) => x.status !== 'archived')))
+      .catch((e) => { setPartial(false); setError(errText(e)); });
+    // errText change à chaque affichage : on ne recharge que si « partielle » est choisie et la liste pas encore là.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partial, tasks]);
+  const theirTasks = (tasks ?? []).filter((x) => x.childIds.some((c) => chosen.includes(c)))
+    .sort((a, b) => a.kind.localeCompare(b.kind) || tr(a.title).localeCompare(tr(b.title)));
+  const kept = keep.filter((id) => theirTasks.some((x) => x.id === id));
   const active = pauses.filter((p) => p.to >= today);
   const allKids = kids.length > 0 && chosen.length === kids.length;
   const names = (ids: number[]) => kids.filter((k) => ids.includes(k.id)).map((k) => nm(k.firstName)).join(', ');
@@ -50,6 +65,7 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
           <span className="stack" style={{ gap: 2, flex: 1 }}>
             <b>{kindIcon(p.kind)} {p.children.map((c) => nm(c.name)).join(', ')}</b>
             <span className="dim small">{t(`pause.kind.${p.kind}`)} · {period(p)}{p.reason ? ` · ${p.reason}` : ''} · {t(p.from <= today ? 'pause.current' : 'pause.upcoming')}</span>
+            {p.partial && <span className="dim small">✂️ {t('pause.keeps', { list: p.keep.map((k) => tr(k.title)).join(', ') })}</span>}
           </span>
           <button type="button" className="btn ghost small" disabled={busy} onClick={() => setEnding(p)}>{t(p.from <= today ? 'pause.end' : 'pause.remove')}</button>
         </div>
@@ -81,18 +97,39 @@ export function PauseManager({ kids, today, pauses, onChanged }: { kids: Profile
           </div>
           <label className="field"><span>{t('pause.reason')}</span>
             <input className="input" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          <div className="row" role="radiogroup" aria-label={t('pause.scope')} style={{ gap: 6 }}>
+            <button type="button" role="radio" aria-checked={!partial} className={`pick-child ${!partial ? 'selected' : ''}`} onClick={() => setPartial(false)}>⏸️ {t('pause.scopeAll')}</button>
+            <button type="button" role="radio" aria-checked={partial} className={`pick-child ${partial ? 'selected' : ''}`} onClick={() => setPartial(true)}>✂️ {t('pause.scopePartial')}</button>
+          </div>
+          {partial && (
+            <div className="stack" style={{ gap: 6 }}>
+              <p className="dim small" style={{ margin: 0 }}>{t('pause.partialHelp')}</p>
+              {!chosen.length ? <p className="dim small" style={{ margin: 0 }}>{t('pause.pickKidsFirst')}</p>
+                : !tasks ? <p className="dim small" style={{ margin: 0 }}>…</p>
+                : theirTasks.map((x) => (
+                  <label key={x.id} className="check">
+                    <input type="checkbox" checked={keep.includes(x.id)}
+                      onChange={(e) => setKeep((k) => (e.target.checked ? [...k, x.id] : k.filter((id) => id !== x.id)))} />
+                    <span>{x.picto ?? x.pictoSuggested} {tr(x.title)} <span className="dim small">· {t(x.kind === 'habit' ? 'pause.habit' : 'pause.mission')}
+                      {chosen.length > 1 ? ` · ${kids.filter((k) => x.childIds.includes(k.id) && chosen.includes(k.id)).map((k) => nm(k.firstName)).join(', ')}` : ''}</span></span>
+                  </label>
+                ))}
+              {chosen.length > 0 && tasks && <b className="small">{t('pause.keptCount', { n: kept.length })}</b>}
+            </div>
+          )}
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
-            <button className="btn gold" disabled={busy || !chosen.length || !from || !to || to < from}>{t('pause.save')}</button>
+            <button className="btn gold" disabled={busy || !chosen.length || !from || !to || to < from || (partial && !kept.length)}>{t('pause.save')}</button>
           </div>
         </form>
       )}
       {confirm && (
-        <Confirm message={`${t('pause.confirm', { children: names(chosen), period: period({ from, to }) })}${from < today ? ` ${t('pause.confirmPast')}` : ''}`}
+        <Confirm message={`${t(partial ? 'pause.confirmPartial' : 'pause.confirm', { children: names(chosen), period: period({ from, to }), n: kept.length })}${from < today ? ` ${t('pause.confirmPast')}` : ''}`}
           onCancel={() => setConfirm(false)}
           onConfirm={() => {
             setConfirm(false);
-            void run(() => api.createPause({ childIds: chosen, from, to, reason: reason.trim() || undefined, kind }), () => { setOpen(false); setChosen([]); setReason(''); setKind('vacation'); });
+            void run(() => api.createPause({ childIds: chosen, from, to, reason: reason.trim() || undefined, kind, keepTaskIds: partial ? kept : [] }),
+              () => { setOpen(false); setChosen([]); setReason(''); setKind('vacation'); setPartial(false); setKeep([]); });
           }} />
       )}
       {ending && (

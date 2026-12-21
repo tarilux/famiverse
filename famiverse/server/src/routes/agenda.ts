@@ -113,6 +113,7 @@ export async function agendaRoutes(app: FastifyInstance, { db }: AppContext): Pr
         ${u.role === 'child' ? 'AND EXISTS (SELECT 1 FROM pause_child c WHERE c.pause_id = p.id AND c.child_id = ?)' : ''} ORDER BY p.date_from`)
       .all(...(u.role === 'child' ? [u.familyId, to, from, u.id] : [u.familyId, to, from])) as { id: number; date_from: string; date_to: string; kind: string; reason: string | null }[])
       .map((p) => ({ id: p.id, kind: p.kind, from: p.date_from, to: p.date_to, reason: u.role === 'parent' ? p.reason : null,
+        partial: db.prepare('SELECT 1 FROM pause_keep WHERE pause_id = ? LIMIT 1').get(p.id) !== undefined,
         children: (db.prepare('SELECT child_id FROM pause_child WHERE pause_id = ?').all(p.id) as { child_id: number }[]).map((c) => who.get(c.child_id) ?? '') }));
     // Fin des offres : un enfant voit seulement les offres qui le concernent (comme dans la boutique).
     const offers = (db.prepare(`SELECT o.id, o.title, o.date_to FROM offer o WHERE o.family_id = ? AND o.status = 'active' AND o.date_to BETWEEN ? AND ?
