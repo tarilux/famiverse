@@ -31,7 +31,7 @@ function useEventText() {
     const amount = [num(d.coins) ? `${num(d.coins)} 🪙` : '', num(d.xp) ? `${num(d.xp)} ⚡` : ''].filter(Boolean).join(' + ');
     // Un enfant qui modifie son propre profil ou sa photo : « a modifié son profil ».
     const self = e.actor && e.children.length === 1 && e.children[0].id === e.actor.id;
-    const key = self && e.action === 'profile.update' ? 'act.profile.self' : self && e.action.startsWith('photo.') ? 'act.photo.self' : keyFor(e.action, has);
+    const key = self && e.action === 'profile.update' ? 'act.profile.self' : self && e.action === 'profile.character' ? 'act.profile.character' : self && e.action.startsWith('photo.') ? 'act.photo.self' : keyFor(e.action, has);
     const text = t(key, {
       actor: e.actor?.name ? nm(e.actor.name) : 'FAMIVERSE', title, amount, cost: num(d.cost), to: num(d.to),
       child: e.children.map((c) => nm(c.name)).join(', '), action: e.action,

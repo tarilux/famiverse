@@ -108,6 +108,8 @@ export async function profileRoutes(app: FastifyInstance, ctx: AppContext) {
     if (body.avatarKey !== undefined) requireChildPermission(db, u, 'avatar.change');
     if (body.photoCrop !== undefined) requireChildPermission(db, u, 'photo.upload');
     applyPatch(u, getUser(db, u.id)!, body);
+    // Choisir un avatar simple, c'est vouloir le voir : le personnage reste gardé, mais ne s'affiche plus.
+    if (body.avatarKey) db.prepare('UPDATE user SET show_character = 0 WHERE id = ?').run(u.id);
     return { user: profileDto(db, getUser(db, u.id)!) };
   });
 
@@ -142,7 +144,7 @@ export async function profileRoutes(app: FastifyInstance, ctx: AppContext) {
 
   async function savePhoto(u: SessionUser, target: UserRow, req: FastifyRequest) {
     const rel = await receivePhoto(req, config.dataDir, target.id);
-    db.prepare('UPDATE user SET photo_path = ?, photo_crop = ?, updated_at = ? WHERE id = ?')
+    db.prepare('UPDATE user SET photo_path = ?, photo_crop = ?, show_character = 0, updated_at = ? WHERE id = ?')
       .run(rel, JSON.stringify({ x: 50, y: 50, zoom: 1 }), nowIso(), target.id);
     removePhoto(config.dataDir, target.photo_path);
     audit(db, { familyId: target.family_id, actorId: u.id, action: 'photo.replace', entityType: 'user', entityId: target.id });

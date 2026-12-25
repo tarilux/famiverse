@@ -1,5 +1,6 @@
 // Client de l'API FAMIVERSE. Le serveur est la seule source de vérité : l'interface n'affiche que ce qu'il renvoie.
 
+import type { Character } from './character/engine';
 import type { RichOp } from './components/rich';
 
 export type Locale = 'fr' | 'ar';
@@ -243,6 +244,9 @@ export interface Profile {
   avatarKey: string | null;
   photoUrl: string | null;
   photoCrop: Crop | null;
+  /** La vraie photo, même quand c'est le personnage qui s'affiche. */
+  ownPhoto?: { photoUrl: string | null; photoCrop: Crop | null };
+  character?: { made: boolean; shown: boolean };
   displayPrefs?: Record<string, unknown>;
   status?: 'active' | 'disabled' | 'archived';
   archivedAt?: string | null;
@@ -257,6 +261,12 @@ export interface Profile {
   permissions?: Record<Permission, boolean>;
   /** Invité (enfant ou parent) : dates du séjour. */
   guest?: { stayId: number; dateFrom: string; dateTo: string; childIds: number[] } | null;
+}
+
+/** Créateur de personnage : ce que la personne a créé et les pièces qu'elle a gagnées. */
+export interface CharacterState {
+  character: Character | null; show: boolean; hasPhoto: boolean; saved: Character[]; owned: string[];
+  level: number | null; coins: number | null; fetesUntil: string | null;
 }
 
 export type GuestTicket = 'morning' | 'evening' | 'manual';
@@ -406,6 +416,12 @@ export const api = {
     request<{ user: Profile }>('PATCH', '/api/me', b),
   changePin: (currentPin: string, newPin: string) => request<{ ok: true }>('POST', '/api/me/pin', { currentPin, newPin }),
   uploadMyPhoto: (file: File) => { const f = new FormData(); f.append('file', file); return request<{ user: Profile }>('POST', '/api/me/photo', f); },
+  character: () => request<CharacterState>('GET', '/api/me/character'),
+  saveCharacter: (character: Character) => request<{ user: Profile; state: CharacterState }>('PUT', '/api/me/character', { character }),
+  showCharacter: (show: boolean) => request<{ user: Profile }>('POST', '/api/me/character/show', { show }),
+  buyCharacterItem: (item: string) => request<{ user: Profile; state: CharacterState }>('POST', '/api/me/character/buy', { item }),
+  deleteSavedCharacter: (index: number) => request<CharacterState>('DELETE', `/api/me/character/saved/${index}`),
+  setCharacterFetes: (until: string | null) => request<CharacterState>('PUT', '/api/family/character-fetes', { until }),
   deleteMyPhoto: () => request<{ user: Profile }>('DELETE', '/api/me/photo'),
 
   children: (includeArchived = false) =>

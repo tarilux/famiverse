@@ -1,6 +1,7 @@
 import type { DB } from '../db.js';
 import { todayIn } from './age.js';
 import { audit } from './audit.js';
+import { syncItems } from './character/index.js';
 import { nowLocal } from './dates.js';
 import { notify } from './notify.js';
 import { familyTimezone, levelFor } from './profiles.js';
@@ -164,6 +165,7 @@ export function afterLedgerChange(db: DB, childId: number, xpBefore: number): vo
     audit(db, { familyId: fam, actorId: null, action: 'level.up', entityType: 'user', entityId: childId, data: { from: before.number, to: after.number } });
   }
   evaluateBadges(db, childId);
+  syncItems(db, childId); // pièces du personnage gagnées avec ce niveau ou ce badge
 }
 
 export const xpOf = (db: DB, childId: number) =>

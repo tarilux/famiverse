@@ -9,7 +9,7 @@ import { audit } from '../lib/audit.js';
 import { AppError } from '../lib/errors.js';
 import { verifyPin } from '../lib/pin.js';
 import { childAccess, screenOf } from '../lib/tabletAccess.js';
-import { getUser, photoUrl, profileDto, type UserRow } from '../lib/profiles.js';
+import { faceOf, getUser, profileDto, type UserRow } from '../lib/profiles.js';
 
 const LoginBody = z.object({
   userId: z.number().int().positive(),
@@ -24,12 +24,12 @@ export async function authRoutes(app: FastifyInstance, ctx: AppContext) {
   /** Profils affichés sur l'écran de connexion (actifs uniquement, sans données sensibles). */
   app.get('/api/auth/profiles', async () => {
     const rows = db.prepare(
-      "SELECT id, role, admin_level, first_name, first_name_ar, avatar_key, photo_path, photo_crop, locale FROM user WHERE status = 'active' ORDER BY role DESC, (admin_level = 'super_admin') DESC, first_name",
-    ).all() as Pick<UserRow, 'id' | 'role' | 'admin_level' | 'first_name' | 'first_name_ar' | 'avatar_key' | 'photo_path' | 'photo_crop' | 'locale'>[];
+      "SELECT id, role, admin_level, first_name, first_name_ar, avatar_key, photo_path, photo_crop, character, show_character, locale FROM user WHERE status = 'active' ORDER BY role DESC, (admin_level = 'super_admin') DESC, first_name",
+    ).all() as Pick<UserRow, 'id' | 'role' | 'admin_level' | 'first_name' | 'first_name_ar' | 'avatar_key' | 'photo_path' | 'photo_crop' | 'character' | 'show_character' | 'locale'>[];
     return {
       profiles: rows.map((r) => ({
         id: r.id, role: r.role, adminLevel: r.admin_level, firstName: r.first_name, firstNameAr: r.first_name_ar, avatarKey: r.avatar_key,
-        photoUrl: photoUrl(r), photoCrop: r.photo_crop ? JSON.parse(r.photo_crop) : null, locale: r.locale,
+        ...faceOf(r), locale: r.locale,
       })),
     };
   });

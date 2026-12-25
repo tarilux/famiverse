@@ -1,5 +1,6 @@
 import type { DB } from '../../db.js';
 import { todayIn } from '../age.js';
+import { characterBlock } from '../character/index.js';
 import { ensureOccurrences } from '../occurrences.js';
 import { familyTimezone, levelFor } from '../profiles.js';
 import { localMidnightUtc, addDays } from '../dates.js';
@@ -62,7 +63,7 @@ function levelBlocks(db: DB, childId: number, tx: (typeof T)[Locale], loc: Local
 }
 
 /** Ticket de missions : prénom, date, progression, message du parent, missions du jour à cocher, récompenses à venir. */
-export function missionTicket(db: DB, childId: number, opts: { date?: string; note?: string | null; noteBy?: string | null } = {}): TicketSpec {
+export function missionTicket(db: DB, childId: number, opts: { date?: string; note?: string | null; noteBy?: string | null; dataDir?: string } = {}): TicketSpec {
   const c = child(db, childId);
   const loc: Locale = c.locale === 'ar' ? 'ar' : 'fr';
   const tx = T[loc];
@@ -73,6 +74,7 @@ export function missionTicket(db: DB, childId: number, opts: { date?: string; no
   const done = occs.filter((o) => o.status === 'validated' || o.status === 'submitted').length;
 
   const blocks: Block[] = [
+    ...(opts.dataDir ? characterBlock(db, opts.dataDir, childId) : []),
     { t: 'title', text: c.first_name },
     { t: 'subtitle', text: dateLabel(date, loc) },
   ];

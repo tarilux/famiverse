@@ -51,6 +51,8 @@ import { bookRoutes } from './routes/books.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { parentRoutes } from './routes/parents.js';
 import { profileRoutes } from './routes/profiles.js';
+import { characterRoutes } from './routes/characters.js';
+import { runCharacters } from './lib/character/index.js';
 import { rewardRoutes } from './routes/rewards.js';
 import { systemRoutes } from './routes/system.js';
 
@@ -103,6 +105,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
       try { checkNewVersions(db, config.dataDir); } catch (e) { app.log.error(e, 'mises à jour des applis'); }
       try { runWeeklySummary(db); } catch (e) { app.log.error(e, 'bilan du dimanche'); }
       try { runGuests(db, print, config.dataDir); } catch (e) { app.log.error(e, 'invités'); }
+      try { runCharacters(db); } catch (e) { app.log.error(e, 'pièces des personnages'); }
       void print.kick();
       const fam = db.prepare('SELECT id FROM family ORDER BY id LIMIT 1').get() as { id: number } | undefined;
       const tz = fam ? familyTimezone(db, fam.id) : 'Africa/Casablanca';
@@ -161,7 +164,7 @@ export async function buildApp(config: Config, opts: { db?: DB; logger?: boolean
 
   await systemRoutes(app, ctx);
   await authRoutes(app, ctx);
-  await profileRoutes(app, ctx);
+  await profileRoutes(app, ctx); await characterRoutes(app, ctx);
   await missionRoutes(app, ctx); await ledgerRoutes(app, ctx); await badgeRoutes(app, ctx); await rewardRoutes(app, ctx); await notificationRoutes(app, ctx); await messageRoutes(app, ctx); await activityRoutes(app, ctx); await printRoutes(app, ctx); await backupRoutes(app, ctx); await adminRoutes(app, ctx); await documentRoutes(app, ctx); await delegationRoutes(app, ctx); await penaltyRoutes(app, ctx); await pauseRoutes(app, ctx); await goalRoutes(app, ctx); await offerRoutes(app, ctx); await libraryRoutes(app, ctx); await birthdayRoutes(app, ctx); await tvRoutes(app, ctx); await tabletAccessRoutes(app, ctx); await agendaRoutes(app, ctx); if (config.mealsEnabled) await mealRoutes(app, ctx); await bilanRoutes(app, ctx); await bookRoutes(app, ctx); await guestRoutes(app, ctx);
   await parentRoutes(app, ctx);
 

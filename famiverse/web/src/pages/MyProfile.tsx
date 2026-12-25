@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { CharacterCard } from '../components/CharacterCard';
 import { PhotoEditor } from '../components/PhotoEditor';
 import { Alert, AvatarPicker, useErrorText } from '../components/ui';
 import { useI18n } from '../i18n';
@@ -55,6 +56,7 @@ export function MyProfile() {
           <p className="dim small" style={{ margin: 0 }}>{t('profile.themeHelp')}</p>
           <Alert kind="error">{themeErr}</Alert>
         </section>
+        <CharacterCard allowed={can('avatar.change')} />
         <section className="card stack">
           <h2>{t('profile.photo')}</h2>
           {can('photo.upload') ? (

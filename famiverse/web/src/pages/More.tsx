@@ -5,15 +5,15 @@ import type { MessageKey } from '../i18n/fr';
 import { useSession } from '../session';
 
 /** Pages rangées dans « Plus » (décision de Papa, 17 déc. 2026 : la barre du bas garde 5 boutons). */
-export function moreLinks(role: 'parent' | 'child'): [string, MessageKey, string][] {
+export function moreLinks(role: 'parent' | 'child', guest = false): [string, MessageKey, string][] {
   const links: [string, MessageKey, string][] = role === 'parent'
     ? [['/bilan', 'bilan.title', '📊'], ['/lecture', 'read.parentTitle', '📖'], ['/planning', 'nav.planning', '📋'], ['/boutique', 'nav.rewards', '🛍️'], ['/agenda', 'agenda.homeCard', '📅'], ['/repas', 'meal.homeCard', '🍽️'],
       ['/messages', 'more.messages', '✉️'], ['/journal', 'act.parentCard', '📜'], ['/impression', 'print.title', '🖨️'], ['/documents', 'doc.homeCard', '📄'],
       ['/bibliotheque', 'lib.title', '📚'], ['/anniversaires', 'bday.title', '🎂'], ['/tele', 'screen.title', '📱'], ['/administration', 'adm.title', '⚙️'],
-      ['/appli', 'mobile.title', '📱'], ['/profil', 'nav.profile', '👤']]
+      ['/personnage', 'chr.title', '🎨'], ['/appli', 'mobile.title', '📱'], ['/profil', 'nav.profile', '👤']]
     : [['/lecture', 'read.title', '📖'], ['/planning', 'nav.planning', '📋'], ['/historique', 'ledger.seeHistory', '📜'], ['/documents', 'doc.mine', '📄'], ['/bibliotheque', 'lib.title', '📚'],
-      ['/repas', 'meal.title', '🍽️'], ['/appli', 'mobile.title', '📱'], ['/profil', 'nav.profile', '👤']];
-  return links.filter(([to]) => MEALS || to !== '/repas');
+      ['/repas', 'meal.title', '🍽️'], ['/personnage', 'chr.title', '🎨'], ['/appli', 'mobile.title', '📱'], ['/profil', 'nav.profile', '👤']];
+  return links.filter(([to]) => (MEALS || to !== '/repas') && (!guest || to !== '/personnage'));
 }
 
 export function MorePage() {
@@ -24,7 +24,7 @@ export function MorePage() {
     <div className="stack">
       <h1>{t('nav.more')}</h1>
       <div className="more-grid">
-        {moreLinks(user.role).map(([to, key, ico]) => (
+        {moreLinks(user.role, !!user.guest).map(([to, key, ico]) => (
           <Link key={to} className="card clickable more-tile" to={to}>
             <span className="more-ico" aria-hidden="true">{ico}</span>
             <b>{t(key)}</b>

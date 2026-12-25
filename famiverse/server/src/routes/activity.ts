@@ -30,7 +30,7 @@ const HIDDEN = ['auth.login'];
 const CHILD_ACTIONS = [
   'mission.create', 'habit.create', 'occurrence.submit', 'occurrence.unsubmit', 'occurrence.validate', 'occurrence.unvalidate', 'occurrence.reject', 'occurrence.excuse',
   'occurrence.cancel', 'ledger.adjust.credit', 'ledger.adjust.debit', 'ledger.correct', 'reward.request', 'reward.accept',
-  'reward.refuse', 'reward.cancel', 'reward.goal_create', 'reward.goal_contribute', 'reward.goal_reached', 'reward.goal_give', 'reward.goal_cancelled', 'reward.goal_expired', 'occurrence.missed', 'penalty.decide', 'penalty.cancel', 'penalty.recount', 'pause.create', 'pause.end', 'offer.create', 'offer.stop', 'message.send', 'badge.award', 'badge.revoke', 'badge.unlock', 'level.up',
+  'reward.refuse', 'reward.cancel', 'reward.goal_create', 'reward.goal_contribute', 'reward.goal_reached', 'reward.goal_give', 'reward.goal_cancelled', 'reward.goal_expired', 'reward.character_buy', 'occurrence.missed', 'penalty.decide', 'penalty.cancel', 'penalty.recount', 'pause.create', 'pause.end', 'offer.create', 'offer.stop', 'message.send', 'badge.award', 'badge.revoke', 'badge.unlock', 'level.up',
 ];
 
 export function categoryOf(action: string): Category {

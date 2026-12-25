@@ -9,7 +9,7 @@ import { notify, notifyParents } from '../lib/notify.js';
 import { delegatedCoins, isPaused } from '../lib/occurrences.js';
 import { applyOffers } from '../lib/offers.js';
 import { applyOptional } from '../lib/birthdays.js';
-import { photoUrl } from '../lib/profiles.js';
+import { faceOf, type FaceRow } from '../lib/profiles.js';
 import { OCC_SELECT, occDto, type OccRow } from './missions.js';
 
 /**
@@ -69,12 +69,12 @@ export async function delegationRoutes(app: FastifyInstance, { db }: AppContext)
     if (u.role === 'child') {
       const rows = db.prepare(`${D_SELECT} WHERE (d.to_child_id = ? OR d.from_child_id = ?) AND d.status = 'proposed' ORDER BY d.id`)
         .all(u.id, u.id) as DelegationRow[];
-      const siblings = db.prepare("SELECT id, first_name, avatar_key, photo_path, photo_crop FROM user WHERE family_id = ? AND role = 'child' AND status = 'active' AND id <> ? ORDER BY first_name")
-        .all(u.familyId, u.id) as { id: number; first_name: string; avatar_key: string | null; photo_path: string | null; photo_crop: string | null }[];
+      const siblings = db.prepare("SELECT id, first_name, avatar_key, photo_path, photo_crop, character, show_character FROM user WHERE family_id = ? AND role = 'child' AND status = 'active' AND id <> ? ORDER BY first_name")
+        .all(u.familyId, u.id) as (FaceRow & { first_name: string; avatar_key: string | null })[];
       return {
         incoming: rows.filter((d) => d.to_child_id === u.id).map(dto),
         outgoing: rows.filter((d) => d.from_child_id === u.id).map(dto),
-        siblings: siblings.map((s) => ({ id: s.id, firstName: s.first_name, avatarKey: s.avatar_key, photoUrl: photoUrl(s), photoCrop: s.photo_crop ? JSON.parse(s.photo_crop) : null })),
+        siblings: siblings.map((s) => ({ id: s.id, firstName: s.first_name, avatarKey: s.avatar_key, ...faceOf(s) })),
       };
     }
     // Parent : propositions sans réponse + délégations acceptées dont la mission n'est pas encore terminée.

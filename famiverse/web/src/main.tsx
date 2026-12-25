@@ -87,6 +87,7 @@ const TvApp = page(() => import('./pages/Tv'), 'TvApp');
 const TabletApp = page(() => import('./pages/Tablet'), 'TabletApp');
 const Validate = page(() => import('./pages/Validate'), 'Validate');
 const GuestParentApp = page(() => import('./pages/Guests'), 'GuestParentApp');
+const CharacterPage = page(() => import('./pages/Character'), 'CharacterPage');
 const MyProfile = page(() => import('./pages/MyProfile'), 'MyProfile');
 
 function App() {
@@ -102,6 +103,7 @@ function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="profil" element={<MyProfile />} />
+        <Route path="personnage" element={<CharacterPage />} />
         <Route path="planning" element={<Planning />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="messages" element={<MessagesPage />} />

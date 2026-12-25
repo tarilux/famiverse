@@ -59,7 +59,7 @@ export function runAutoPrint(db: DB, service: PrintService, now = new Date()): {
       const kids = db.prepare("SELECT id FROM user WHERE family_id = ? AND role = 'child' AND status = 'active' ORDER BY id").all(familyId) as { id: number }[];
       for (const k of kids) {
         if (!dayOccurrences(db, k.id, date).length) continue; // pas de mission : pas de ticket
-        jobs.push(service.enqueue({ familyId, kind: 'mission_ticket', childId: k.id, spec: missionTicket(db, k.id, { date }), origin: 'auto', requestedBy: null, payload: { date } }));
+        jobs.push(service.enqueue({ familyId, kind: 'mission_ticket', childId: k.id, spec: missionTicket(db, k.id, { date, dataDir: service.dataDir }), origin: 'auto', requestedBy: null, payload: { date } }));
         children.push(k.id);
       }
     }

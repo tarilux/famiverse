@@ -96,7 +96,7 @@ const GUEST_PARENT_ROUTES: [string, RegExp][] = [
   ['GET', /^\/api\/auth\/(me|profiles)$/], ['POST', /^\/api\/auth\/(login|logout)$/], ['GET', /^\/api\/setup\/status$/],
   ['GET', /^\/api\/tablet\/(session|access)$/],
   ['GET', /^\/api\/me$/], ['PATCH', /^\/api\/me$/], ['POST', /^\/api\/me\/pin$/],
-  ['GET', /^\/api\/guest\/overview$/], ['GET', /^\/api\/users\/\d+\/photo$/],
+  ['GET', /^\/api\/guest\/overview$/], ['GET', /^\/api\/users\/\d+\/(photo|character)$/],
   ['POST', /^\/api\/occurrences\/(validate|reject|\d+\/reject)$/], ['GET', /^\/api\/occurrences\/\d+\/history$/],
   ['GET', /^\/api\/notifications(\/phone|\/count)?$/], ['POST', /^\/api\/notifications\/(read|read-all)$/],
 ];

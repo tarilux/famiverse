@@ -1,6 +1,8 @@
+import crypto from 'node:crypto';
 import type { DB } from '../db.js';
 import { childPermissions } from '../auth.js';
 import { ageOn, bandForAge, todayIn } from './age.js';
+import { ENGINE_VERSION } from './character/engine.js';
 
 export interface UserRow {
   id: number;
@@ -14,6 +16,9 @@ export interface UserRow {
   avatar_key: string | null;
   photo_path: string | null;
   photo_crop: string | null;
+  character: string | null;
+  show_character: number;
+  characters_saved: string;
   locale: 'fr' | 'ar';
   display_prefs: string;
   status: 'active' | 'disabled' | 'archived';
@@ -34,6 +39,20 @@ export function photoUrl(u: Pick<UserRow, 'id' | 'photo_path'>): string | null {
   // Le nom du fichier change à chaque nouvelle photo : sert d'identifiant de version pour le cache.
   return u.photo_path ? `/api/users/${u.id}/photo?v=${encodeURIComponent(u.photo_path.split('/').pop()!)}` : null;
 }
+
+/** Colonnes à lire pour savoir quel visage afficher. */
+export type FaceRow = Pick<UserRow, 'id' | 'photo_path' | 'photo_crop' | 'character' | 'show_character'>;
+
+/**
+ * Image affichée partout pour une personne : son personnage si elle l'a choisi, sinon sa photo (Papa, 25 déc. 2026).
+ * Sans image, l'écran montre son avatar simple ou la première lettre de son prénom.
+ */
+export function faceOf(u: FaceRow): { photoUrl: string | null; photoCrop: { x: number; y: number; zoom: number } | null } {
+  if (u.show_character && u.character) return { photoUrl: `/api/users/${u.id}/character?v=${characterHash(u.character)}`, photoCrop: null };
+  return { photoUrl: photoUrl(u), photoCrop: u.photo_crop ? JSON.parse(u.photo_crop) : null };
+}
+/** Change avec le personnage ou avec le dessin : sert de nom de fichier et de version pour le cache. */
+export const characterHash = (json: string) => crypto.createHash('sha1').update(`${ENGINE_VERSION}:${json}`).digest('hex').slice(0, 12);
 
 interface LevelRow { number: number; name: string; xp_threshold: number }
 
@@ -61,8 +80,10 @@ export function profileDto(db: DB, u: UserRow) {
     firstNameAr: u.first_name_ar,
     locale: u.locale,
     avatarKey: u.avatar_key,
-    photoUrl: photoUrl(u),
-    photoCrop: u.photo_crop ? JSON.parse(u.photo_crop) : null,
+    ...faceOf(u),
+    // La photo elle-même (réglages du profil), même quand c'est le personnage qui s'affiche.
+    ownPhoto: { photoUrl: photoUrl(u), photoCrop: u.photo_crop ? JSON.parse(u.photo_crop) : null },
+    character: { made: !!u.character, shown: !!u.character && u.show_character === 1 },
     displayPrefs: JSON.parse(u.display_prefs),
     status: u.status,
     archivedAt: u.archived_at,

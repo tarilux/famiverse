@@ -13,7 +13,8 @@ export function PhotoEditor({ profile, onUpload, onCrop, onRemove, disabled }: {
 }) {
   const { t } = useI18n();
   const errText = useErrorText();
-  const [crop, setCrop] = useState<Crop>(profile.photoCrop ?? { x: 50, y: 50, zoom: 1 });
+  const own = profile.ownPhoto ?? profile; // la photo elle-même, pas le personnage
+  const [crop, setCrop] = useState<Crop>(own.photoCrop ?? { x: 50, y: 50, zoom: 1 });
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const drag = useRef<{ x: number; y: number; crop: Crop } | null>(null);
@@ -23,7 +24,7 @@ export function PhotoEditor({ profile, onUpload, onCrop, onRemove, disabled }: {
     setBusy(true); setMsg(null);
     try {
       const p = await fn();
-      setCrop(p.photoCrop ?? { x: 50, y: 50, zoom: 1 });
+      setCrop((p.ownPhoto ?? p).photoCrop ?? { x: 50, y: 50, zoom: 1 });
       if (okText) setMsg({ kind: 'ok', text: okText });
     } catch (e) { setMsg({ kind: 'error', text: errText(e) }); } finally { setBusy(false); }
   }
@@ -43,10 +44,10 @@ export function PhotoEditor({ profile, onUpload, onCrop, onRemove, disabled }: {
 
   return (
     <div className="stack">
-      {profile.photoUrl ? (
+      {own.photoUrl ? (
         <>
           <div className="cropper" onPointerDown={disabled ? undefined : onDown} onPointerMove={onMove} onPointerUp={() => { drag.current = null; }}>
-            <img src={profile.photoUrl} alt="" draggable={false}
+            <img src={own.photoUrl} alt="" draggable={false}
               style={{ objectPosition: `${crop.x}% ${crop.y}%`, transform: `scale(${crop.zoom})`, transformOrigin: `${crop.x}% ${crop.y}%` }} />
           </div>
           <p className="dim small" style={{ textAlign: 'center' }}>{t('profile.cropHelp')}</p>
@@ -61,7 +62,7 @@ export function PhotoEditor({ profile, onUpload, onCrop, onRemove, disabled }: {
         </>
       ) : (
         <div className="row">
-          <Avatar profile={profile} size={72} />
+          <Avatar profile={{ ...profile, photoUrl: null }} size={72} />
           <button className="btn small" disabled={busy || disabled} onClick={() => fileInput.current?.click()}>{t('profile.importPhoto')}</button>
         </div>
       )}

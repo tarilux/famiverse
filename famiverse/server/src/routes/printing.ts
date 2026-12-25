@@ -33,7 +33,7 @@ export async function printRoutes(app: FastifyInstance, { db, print }: AppContex
     return j;
   };
   const ticketFor = (kind: 'mission_ticket' | 'progress_ticket', childId: number, note?: string | null, noteBy?: string | null) =>
-    kind === 'mission_ticket' ? missionTicket(db, childId, { note, noteBy }) : progressTicket(db, childId);
+    kind === 'mission_ticket' ? missionTicket(db, childId, { note, noteBy, dataDir: print.dataDir }) : progressTicket(db, childId);
 
   // ------------------------------------------------------------------ État et réglages (parents)
   app.get('/api/print/status', async (req) => {

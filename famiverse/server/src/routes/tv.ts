@@ -15,7 +15,7 @@ import { addDays, isoNow, localMidnightUtc } from '../lib/dates.js';
 import { offerRemaining, type OfferRow } from '../lib/offers.js';
 import { AppError, badRequest, notFound } from '../lib/errors.js';
 import { detectImage, MAX_PHOTO_BYTES, MIME_BY_EXT } from '../lib/photos.js';
-import { familyTimezone, levelFor, photoUrl } from '../lib/profiles.js';
+import { faceOf, familyTimezone, levelFor } from '../lib/profiles.js';
 import { hashTvCode } from '../lib/tabletAccess.js';
 import { WeatherService } from '../lib/weather.js';
 
@@ -413,10 +413,10 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
     const hidden = new Set(s.hiddenChildren);
     const since = addDays(today, -RECENT_DAYS);
     const sinceUtc = localMidnightUtc(since, tz);
-    const kids = (db.prepare(`SELECT u.id, u.first_name, u.first_name_ar, u.birth_date, u.avatar_key, u.photo_path, u.photo_crop, u.bedtime, b.xp_total, b.coins_balance
+    const kids = (db.prepare(`SELECT u.id, u.first_name, u.first_name_ar, u.birth_date, u.avatar_key, u.photo_path, u.photo_crop, u.character, u.show_character, u.bedtime, b.xp_total, b.coins_balance
       FROM user u JOIN child_balance b ON b.child_id = u.id WHERE u.family_id = ? AND u.role = 'child' AND u.status = 'active'
       ORDER BY (u.guest_stay_id IS NOT NULL), u.birth_date`) // enfants de la maison d'abord, puis les invités (Papa, 20 déc. 2026)
-      .all(fam) as { id: number; first_name: string; first_name_ar: string | null; birth_date: string; avatar_key: string | null; photo_path: string | null; photo_crop: string | null;
+      .all(fam) as { id: number; first_name: string; first_name_ar: string | null; birth_date: string; avatar_key: string | null; photo_path: string | null; photo_crop: string | null; character: string | null; show_character: number;
         bedtime: string | null; xp_total: number; coins_balance: number }[]).filter((k) => !hidden.has(k.id));
     const visible = new Set(kids.map((k) => k.id));
     // Prénoms en arabe : envoyés à part (la télé 1.2.1 choisit selon la langue de la diapo). Les télés plus anciennes
@@ -442,7 +442,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
       const toNext = level.nextThreshold === null ? null : level.nextThreshold - k.xp_total;
       return {
         id: k.id, firstName: shown(k.first_name, k.first_name_ar), firstNameAr: k.first_name_ar ?? k.first_name, age: ageOn(k.birth_date, today), avatarKey: k.avatar_key,
-        photoUrl: photoUrl(k), photoCrop: k.photo_crop ? JSON.parse(k.photo_crop) : null,
+        ...faceOf(k),
         xp: k.xp_total, coins: s.hideCoins ? null : k.coins_balance, level, xpToNext: toNext,
         encourage: s.encouragements && toNext !== null && toNext > 0 && toNext <= ENCOURAGE_XP,
         levelUp: level.number > before.number,

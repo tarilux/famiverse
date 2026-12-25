@@ -76,7 +76,7 @@ export function purgeStay(db: DB, dataDir: string, s: StayRow, actorId: number |
     for (const u of users) {
       removePhoto(dataDir, u.photo_path);
       revokeAllSessions(db, u.id);
-      db.prepare(`UPDATE user SET first_name = 'Invité', first_name_ar = NULL, photo_path = NULL, photo_crop = NULL, avatar_key = NULL,
+      db.prepare(`UPDATE user SET first_name = 'Invité', first_name_ar = NULL, photo_path = NULL, photo_crop = NULL, avatar_key = NULL, character = NULL, show_character = 0, characters_saved = '[]',
           birth_date = CASE WHEN birth_date IS NULL THEN NULL ELSE substr(birth_date, 1, 4) || '-01-01' END, display_prefs = '{}',
           status = 'archived', archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE id = ?`).run(isoNow(), isoNow(), u.id);
       db.prepare('DELETE FROM notification WHERE recipient_id = ?').run(u.id);

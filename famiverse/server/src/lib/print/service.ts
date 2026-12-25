@@ -17,7 +17,7 @@ export class PrintService {
   private running: Promise<void> | null = null;
   readonly dir: string;
 
-  constructor(private db: DB, readonly printer: Printer, dataDir: string, private log?: { error: (o: unknown, m: string) => void }) {
+  constructor(private db: DB, readonly printer: Printer, readonly dataDir: string, private log?: { error: (o: unknown, m: string) => void }) {
     this.dir = path.join(dataDir, 'prints');
     fs.mkdirSync(this.dir, { recursive: true });
     // Un travail « en cours » lors d'un arrêt du serveur n'est pas relancé seul (risque de double impression).
