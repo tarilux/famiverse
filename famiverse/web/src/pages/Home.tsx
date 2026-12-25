@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ReadingCard } from './Reading';
 import { BirthdayStrip } from './Birthdays';
 import { AgendaStrip } from './Agenda';
+import { MEALS } from '../features';
 import { MenuStrip } from './Meals';
 import { Link, useNavigate } from 'react-router';
 import { api, type DayMoment, type Delegation, type Goal, type Occurrence, type Profile, type Reward, type Sibling } from '../api';
@@ -51,18 +52,21 @@ function ParentHome() {
   const navigate = useNavigate();
   const errText = useErrorText();
   const [children, setChildren] = useState<Profile[] | null>(null);
-  const [pending, setPending] = useState<number | null>(null);
+  const [pendingList, setPendingList] = useState<Occurrence[] | null>(null);
+  const pending = pendingList?.length ?? null;
   const [rewardPending, setRewardPending] = useState(0);
   const [today, setToday] = useState<Occurrence[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
     Promise.all([api.children(), api.pending(), api.occurrences(), api.rewardRequests({ status: 'pending' })])
-      .then(([c, p, o, r]) => { setChildren(c.children); setPending(p.occurrences.length); setToday(o.occurrences); setRewardPending(r.requests.length); })
+      .then(([c, p, o, r]) => { setChildren(c.children); setPendingList(p.occurrences); setToday(o.occurrences); setRewardPending(r.requests.length); })
       .catch((e) => setError(errText(e)));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = (id: number) => {
     const mine = today.filter((o) => o.childId === id && o.status !== 'cancelled' && o.status !== 'excused');
-    return { done: mine.filter((o) => o.status === 'validated').length, total: mine.length, waiting: mine.filter((o) => o.status === 'submitted').length };
+    return { done: mine.filter((o) => o.status === 'validated').length, total: mine.length, 
+      // Toutes les missions signalées pas encore validées, même celles des jours précédents (Papa, 25 déc. 2026).
+      waiting: (pendingList ?? []).filter((o) => o.childId === id).length };
   };
   const longDate = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-MA' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
@@ -122,7 +126,7 @@ function ParentHome() {
                     <div style={{ width: `${Math.round((n.done / n.total) * 100)}%` }} />
                   </div>
                 )}
-                {!pause && n.waiting > 0 && <span className="kid-sub">⏳ {t('parent.kidWaiting', { n: n.waiting })}</span>}
+                {n.waiting > 0 && <span className="kid-sub">⏳ {t('parent.kidWaiting', { n: n.waiting })}</span>}
                 {pauseAny?.partial && <span className="kid-sub">✂️ {t('pause.lightUntil', { date: formatDate(pauseAny.to) })}</span>}
               </div>
               <span className="coin kid-coins">🪙 <b>{c.balance!.coins}</b></span>
@@ -131,7 +135,7 @@ function ParentHome() {
         })}
       </div>
       <AgendaStrip />
-      <MenuStrip />
+      {MEALS && <MenuStrip />}
       <BirthdayStrip />
       <OfferStrip />
       <GoalStrip />
@@ -394,7 +398,7 @@ function ChildHome() {
       )}
       <ChildMessagesCard />
       <AgendaStrip />
-      <MenuStrip />
+      {MEALS && <MenuStrip />}
       <BirthdayStrip />
       <div className="card"><LevelCard child={me} /></div>
       <OfferStrip />

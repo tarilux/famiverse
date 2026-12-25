@@ -14,6 +14,7 @@ import { Setup } from './pages/Setup';
 import { isTablet, TabletGuard } from './tablet';
 import './tabletGuard.css';
 import { SessionProvider, useSession } from './session';
+import { MEALS } from './features';
 import './styles.css';
 
 const RELOAD_KEY = 'famiverse.chunkReload';
@@ -108,7 +109,7 @@ function App() {
         <Route path="bibliotheque" element={<LibraryPage />} />
         <Route path="anniversaires" element={<BirthdaysPage />} />
         <Route path="agenda" element={<AgendaPage />} />
-        <Route path="repas" element={<MealsPage />} />
+        {MEALS && <Route path="repas" element={<MealsPage />} />}
         <Route path="plus" element={<MorePage />} />
         <Route path="appli" element={<MobileAppPage />} />
         <Route path="lecture" element={<ReadingPage />} />

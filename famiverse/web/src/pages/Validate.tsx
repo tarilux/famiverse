@@ -12,6 +12,7 @@ export function Validate() {
   const { nm, t, tr, formatDate } = useI18n();
   const errText = useErrorText();
   const [pending, setPending] = useState<Occurrence[]>([]);
+  const [today, setToday] = useState('');
   const [todayOpen, setTodayOpen] = useState<Occurrence[]>([]);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [confirm, setConfirm] = useState<Occurrence[] | null>(null);
@@ -34,13 +35,14 @@ export function Validate() {
 
   const load = useCallback(async () => {
     try {
-      const [p, today, d, pen, c, rv] = await Promise.all([api.pending(), api.occurrences(), api.delegations(), api.penalties(), api.children(), api.validatedRecent()]);
+      const [p, day, d, pen, c, rv] = await Promise.all([api.pending(), api.occurrences(), api.delegations(), api.penalties(), api.children(), api.validatedRecent()]);
       setRecent(rv.occurrences);
       setKids(c.children);
       setPending(p.occurrences);
       setPenalties({ month: pen.penalties.filter((x) => x.status !== 'pending_parent'), pending: pen.pending });
       setDelegations(d.delegations ?? []);
-      setTodayOpen(today.occurrences.filter((o) => o.status === 'planned' || o.status === 'rejected'));
+      setToday(day.today);
+      setTodayOpen(day.occurrences.filter((o) => o.status === 'planned' || o.status === 'rejected'));
       setLoaded(true);
     } catch (e) { setMsg({ kind: 'error', text: errText(e) }); }
   }, [errText]);
@@ -105,7 +107,9 @@ export function Validate() {
         <b>{withChild ? `${nm(o.childName)} — ` : ''}{tr(o.title)}</b>
         <span className="small">
           +{o.coinsPlanned} 🪙{o.offer ? ` ${t('offer.chip', { m: String(o.offer.multiplier).replace('.', ',') })}` : ''} · +{o.xpPlanned} ⚡
-          {o.date && withChild ? <span className="dim"> · {formatDate(o.date)}</span> : null}{o.status === 'rejected' ? <span className="dim"> · {t('occ.status.rejected')}</span> : null}
+          {o.date && withChild ? <span className="dim"> · {formatDate(o.date)}</span> : null}
+          {/* Signalée un jour précédent et pas encore validée (Papa, 25 déc. 2026) : elle reste ici, avec sa date. */}
+          {!withChild && today && o.date < today ? <b> · 📅 {t('validate.fromDay', { date: formatDate(o.date) })}</b> : null}{o.status === 'rejected' ? <span className="dim"> · {t('occ.status.rejected')}</span> : null}
         </span>
         {o.delegated && o.delegation && <span className="small deleg-note">{t('deleg.fromSibling', { name: o.delegation.fromName })}</span>}
         {menu === o.id && (

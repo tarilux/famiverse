@@ -371,7 +371,7 @@ export async function tvRoutes(app: FastifyInstance, { db, config }: AppContext)
       device: f.device, family: f.family, serverTime: f.serverTime, today: f.today, message: f.message, photos: f.photos, slideSeconds: f.display.slideSeconds, wakeCm: settings(fam).wakeCm,
       children: f.children.map((c) => ({ id: c.id, firstName: c.firstName, avatarKey: c.avatarKey, photoUrl: c.photoUrl, photoCrop: c.photoCrop, onVacation: c.onVacation })),
       birthdaysToday: f.birthdays.filter((b) => b.inDays === 0).map((b) => ({ name: b.name, age: b.age })),
-      ...dayBoard(db, fam, f.today, f.children.map((c) => c.id)),
+      ...dayBoard(db, fam, f.today, f.children.map((c) => c.id), config.mealsEnabled),
       weather: weather.current(f.today), appUpdate: d ? pendingUpdate(d) : null,
     };
   });

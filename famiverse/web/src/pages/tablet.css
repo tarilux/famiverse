@@ -90,6 +90,7 @@
 
 /* Page « Infos du jour » : repas, rendez-vous, compte à rebours, en grand */
 .tb-info { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); gap: 1.4vw; font-size: 2.8vh; }
+.tb-info2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tb-info h2 { font-size: 3.4vh !important; }
 .tb-info .tb-card { overflow-y: auto; scrollbar-width: none; gap: 1.4vh; padding: 2.4vh 1.6vw; }
 .tb-info .tb-line { padding-bottom: 1vh; border-bottom: 2px dashed #f1ecff; }

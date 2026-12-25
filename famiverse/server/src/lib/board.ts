@@ -14,7 +14,7 @@ export interface BoardMission { title: Record<string, string>; picto: string | n
   /** Moment de la journée (null = « Dans la journée ») : la tablette montre le moment en cours (décision de Papa, 17 déc. 2026). */
   moment: string | null }
 
-export function dayBoard(db: DB, familyId: number, today: string, childIds: number[]) {
+export function dayBoard(db: DB, familyId: number, today: string, childIds: number[], withMeals: boolean) {
   const q = db.prepare(`SELECT o.title_snapshot, o.status, o.optional, t.kind, t.picto, t.moment AS day_moment, t.due_time, c.code AS category
     FROM occurrence o JOIN task t ON t.id = o.task_id LEFT JOIN category c ON c.id = t.category_id
     WHERE o.book_id IS NULL AND o.child_id = ? AND o.scheduled_date = ? AND o.status IN ('planned','submitted','validated','rejected') ORDER BY o.id`);
@@ -48,7 +48,8 @@ export function dayBoard(db: DB, familyId: number, today: string, childIds: numb
   const count = (l: 'fr' | 'ar') => countdowns(db, familyId, today, false, l).filter((c) => c.inDays > 0);
   const ar = new Map(count('ar').map((c) => [c.key, c.title]));
   return {
-    missions, meals: { lunch: meal('lunch'), dinner: meal('dinner') }, events,
+    missions, // Toujours un objet : une tablette restée sur l'ancienne page planterait avec null.
+    meals: withMeals ? { lunch: meal('lunch'), dinner: meal('dinner') } : { lunch: null, dinner: null }, events,
     countdowns: count('fr').slice(0, COUNTDOWN_MAX).map((c) => ({ key: c.key, kind: c.kind, title: { fr: c.title, ar: ar.get(c.key) ?? c.title }, inDays: c.inDays })),
   };
 }

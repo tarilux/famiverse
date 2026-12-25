@@ -159,6 +159,19 @@ describe('Pause partielle (examens)', () => {
   });
 });
 
+describe('Validation oubliée par le parent', () => {
+  it('une mission signalée reste à valider les jours suivants, sans oubli, et se valide encore', async () => {
+    const db = kit.ctx.db;
+    const t = await task({ childIds: [f.adamId], title: { fr: 'Signalée il y a 10 jours' } });
+    const o = (await occs(f.adamId, today)).find((x) => x.taskId === t);
+    expect((await call('POST', `/api/occurrences/${o.id}/submit`, undefined, f.adam)).status).toBe(200);
+    db.prepare('UPDATE occurrence SET scheduled_date = ?, submitted_at = ? WHERE id = ?').run(day(-10), `${day(-10)}T18:00:00Z`, o.id);
+    sweepMissed(db);
+    expect((await call('GET', '/api/occurrences/pending')).json.occurrences.find((x: any) => x.id === o.id)).toMatchObject({ status: 'submitted', date: day(-10) });
+    expect((await call('POST', '/api/occurrences/validate', { ids: [o.id] })).json.validated).toBe(1);
+  });
+});
+
 describe('Actions groupées', () => {
   const some = async (n: number) => {
     const ids: number[] = [];

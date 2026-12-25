@@ -1695,6 +1695,7 @@ const fr = {
   "validate.all": "✓ Tout valider",
   "validate.nothingFor": "Rien à valider 👍",
   "validate.one": "Valider",
+  "validate.fromDay": "du {date}",
   "validate.more": "Plus d’actions",
   "family.levelLine": "{age} ans · Niveau {n}",
   "bravo.owned": "{n} badges",

@@ -30,6 +30,8 @@ export interface Config {
   trustedProxy: string | null;
   /** FAMIVERSE TV (box Android TV). Arrêtée par Papa le 20 déc. 2026 « jusqu'à nouvel ordre » : seule la tablette reste. TV_ENABLED=1 la rallume. */
   tvEnabled: boolean;
+  /** Repas et courses. Retirés par Papa le 25 déc. 2026 (presque jamais utilisés) ; code et données gardés. MEALS_ENABLED=1 rallume le serveur (et MEALS dans web/src/features.ts). */
+  mealsEnabled: boolean;
 }
 
 function bool(v: string | undefined, def: boolean): boolean {
@@ -56,5 +58,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tlsHosts: env.TLS_HOSTS || 'localhost,127.0.0.1',
     trustedProxy: trustedProxy(env.TRUSTED_PROXY),
     tvEnabled: bool(env.TV_ENABLED, false),
+    mealsEnabled: bool(env.MEALS_ENABLED, false),
   };
 }

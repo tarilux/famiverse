@@ -1696,6 +1696,7 @@ const ar: Record<MessageKey, string> = {
   "parent.tileRewards": "مكافآت مطلوبة",
   "validate.all": "✓ صادِق على الكل",
   "validate.nothingFor": "لا شيء للمصادقة 👍",
+  "validate.fromDay": "يوم {date}",
   "validate.one": "مصادقة",
   "validate.more": "إجراءات أخرى",
   "family.levelLine": "{age} سنة · المستوى {n}",

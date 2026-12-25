@@ -1,3 +1,4 @@
+import { MEALS } from '../features';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { nameIn, useArabicNames } from '../names';
 import { AVATARS } from '../components/ui';
@@ -238,14 +239,14 @@ function BoardView({ b, l, hm, date, cam, onLang, onUpdate, onLogin }: ViewProps
               {kids.map((c, i) => <ChildColumn key={c.id} idx={p * PER_PAGE + i} c={c} l={l} now={momentAt(hm)} list={b.missions.find((m) => m.childId === c.id)?.missions ?? []} onLogin={onLogin} />)}
             </div>
           )),
-          <div key="info" className="tb-info">
-            <section className="tb-card">
+          <div key="info" className={`tb-info ${MEALS ? '' : 'tb-info2'}`}>
+            {MEALS && <section className="tb-card">
               <h2>🍽️ {tt(l, 'meals')}</h2>
               {(['lunch', 'dinner'] as const).map((k) => (
                 <p key={k} className="tb-line"><span className="tb-when">{tt(l, k)}</span>
                   <span className="tb-what">{b.meals[k] ? <b><bdi>{b.meals[k]}</bdi></b> : <span className="tb-dim">{tt(l, 'noMeal')}</span>}</span></p>
               ))}
-            </section>
+            </section>}
             <section className="tb-card tb-grow">
               <h2>📅 {tt(l, 'events')}</h2>
               {b.events.length === 0 && <p className="tb-dim">{tt(l, 'noEvent')}</p>}
